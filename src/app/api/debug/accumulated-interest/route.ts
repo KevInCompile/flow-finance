@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 import { authMiddleware } from '../../middleware/auth'
 
 export const GET = authMiddleware(async (_, session) => {

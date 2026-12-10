@@ -5,8 +5,6 @@ import Card from './Card'
 import ModalNewAccount from './Modal/ModalNewAccount'
 import useAccounts from './hooks/useAccounts'
 import SkeletonAccount from './loading'
-import Image from 'next/image'
-import Gift from '@/../public/empty.gif'
 import OpenButton from './OpenButton/OpenButton'
 
 export default function Accounts() {
@@ -27,12 +25,7 @@ export default function Accounts() {
             <></>
           ) : data.length === 0 ? (
             <div className="flex flex-col gap-3 items-center m-auto w-full">
-              <Image
-                src={Gift}
-                alt="Sin items"
-                className="rounded-md px-5 md:px-0"
-                priority
-              />
+              <img src="/mascot/ghost-empty.svg" alt="" className="h-56 w-56" />
               <small className="opacity-50 italic font-medium text-white">
                 You haven&apos;t registered anything yet! Enter your asset
                 accounts

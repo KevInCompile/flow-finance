@@ -1,4 +1,4 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 
 export async function insertNewSavingGoal(data: any) {
   const { moneySaved: ms, goal: g, nameGoal, user_id } = data

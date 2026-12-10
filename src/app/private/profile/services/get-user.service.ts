@@ -6,8 +6,8 @@ export async function getUser() {
       },
     })
     const response = await fetching.json()
-    if (!response.result) return [new Error('Server error')]
-    return [undefined, response.result]
+    if (!fetching.ok) return [new Error('Server error')]
+    return [undefined, response.result ?? null]
   } catch (error) {
     if (error) return [error]
   }

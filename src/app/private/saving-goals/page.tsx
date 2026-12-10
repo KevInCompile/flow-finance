@@ -5,8 +5,6 @@ import SavingGoalCard from './components/saving-goal-card'
 import ModalNewSavingGoal from './modal/modal-new-saving-goal'
 import useSavingGoals from './hooks/useSavingGoals'
 import SkeletonAccount from '../accounts/loading'
-import Image from 'next/image'
-import Gift from '@/../public/empty.gif'
 import OpenButton from '../accounts/OpenButton/OpenButton'
 
 export default function SavingGoals() {
@@ -27,12 +25,7 @@ export default function SavingGoals() {
             <></>
           ) : data.length === 0 ? (
             <div className="flex flex-col gap-3 items-center m-auto w-full">
-              <Image
-                src={Gift}
-                alt="Sin items"
-                className="rounded-md px-5 md:px-0"
-                priority
-              />
+              <img src="/mascot/ghost-empty.svg" alt="" className="h-56 w-56" />
               <small className="opacity-50 italic font-medium text-white">
                 ¡No has registrado ninguna meta de ahorro aún! Comienza a crear
                 tus objetivos financieros.

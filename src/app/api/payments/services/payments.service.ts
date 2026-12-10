@@ -1,4 +1,4 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 
 const SELECT_PAYMENTS = (id: string) => sql`SELECT debts_id, pay_value FROM payments WHERE id = ${id}`
 

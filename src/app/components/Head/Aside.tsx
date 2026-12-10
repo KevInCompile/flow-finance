@@ -9,7 +9,7 @@ import Link from "next/link";
 import "./assets/aside.css";
 import SavingIcon from "@/app/icons/IconsAside/SavingIcon";
 import BlogIcon from "@/app/icons/IconsAside/BlogIcon";
-import { ChartBar, ChartBarStacked } from "lucide-react";
+import { ChartBarStacked, Settings } from "lucide-react";
 
 export default function Aside() {
   const { data: session } = useSession();
@@ -78,6 +78,12 @@ export default function Aside() {
             <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
               <BlogIcon />
               <span>Blog</span>
+            </li>
+          </Link>
+          <Link href={`/private/settings`} className="bg-transparent">
+            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
+              <Settings />
+              <span>Configuración</span>
             </li>
           </Link>
           <li className="absolute bottom-0 w-full justify-center opacity-50 text-sm">

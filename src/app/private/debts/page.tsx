@@ -5,8 +5,6 @@ import OpenButton from '../accounts/OpenButton/OpenButton'
 import ModalNewDebt from './Modal/ModalNewDebt'
 import useDebts from './hooks/useDebts'
 import CardDebt from './components/card/CardDebt'
-import Gift from '@/../public/empty.gif'
-import Image from 'next/image'
 
 export default function Debts() {
   const { data, loading, setData, actionDelete } = useDebts()
@@ -40,15 +38,7 @@ export default function Debts() {
           </div>
         ) : data?.length === 0 || data?.length === undefined ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="relative w-64 h-64 mb-6">
-              <Image
-                src={Gift}
-                alt="Sin deudas"
-                fill
-                className="object-contain rounded-lg"
-                priority
-              />
-            </div>
+            <img src="/mascot/ghost-empty.svg" alt="" className="mb-6 h-56 w-56" />
             <h3 className="text-xl font-semibold text-white mb-2">No tienes deudas registradas</h3>
             <p className="text-gray-400 mb-6 max-w-md">
               Comienza agregando tu primera deuda para llevar un control detallado de tus obligaciones financieras.

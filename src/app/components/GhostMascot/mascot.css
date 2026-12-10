@@ -1,0 +1,41 @@
+.ghost-mascot {
+  display: block;
+  width: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.ghost-mascot-pass {
+  width: 4.5rem;
+  filter: drop-shadow(0 10px 16px rgba(168, 85, 247, 0.25));
+  animation: mascot-pass 0.95s ease forwards;
+}
+
+.page-ghost {
+  position: fixed;
+  z-index: 40;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  pointer-events: none;
+}
+
+@keyframes mascot-pass {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-mascot-pass {
+    animation: none;
+  }
+}

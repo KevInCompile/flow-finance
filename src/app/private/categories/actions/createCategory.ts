@@ -1,7 +1,7 @@
 'use server'
 
 import { getSession } from "@/app/api/session";
-import { sql } from "@vercel/postgres";
+import { sql } from "@/lib/db";
 
 export async function createCategory(formData: FormData) {
   const session = await getSession()

@@ -1,0 +1,27 @@
+.entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: #131313;
+}
+
+.loader-ghost {
+  width: min(46vw, 10.5rem);
+  height: auto;
+}
+
+.entrance-out {
+  animation: entrance-out 0.45s ease forwards;
+}
+
+@keyframes entrance-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrance-out {
+    animation: none;
+  }
+}

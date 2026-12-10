@@ -1,4 +1,4 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'

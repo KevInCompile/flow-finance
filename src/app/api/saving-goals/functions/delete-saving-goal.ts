@@ -1,4 +1,4 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 import { DELETE_SAVING_GOAL } from '../services/saving-goals.service'
 
 export async function deleteSavingGoal(id: string, user_id: string) {

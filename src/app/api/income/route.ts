@@ -1,4 +1,4 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import { getSession } from '../session'
 import { authMiddleware } from '../middleware/auth'
@@ -7,13 +7,12 @@ export const POST = authMiddleware(async (request, session) => {
   const form = await request.json()
   const { typeIncome, value: valueString, accountId, date } = form
   const value = parseFloat(valueString)
+  const dateRegister = /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ? date : new Date().toISOString().slice(0, 10)
 
   try {
-    // Insert income
-    await sql`INSERT INTO incomes (user_id, type_income, account_id, value, date) VALUES (${session.user?.id}, ${typeIncome}, ${accountId}, ${value}, ${date})`
-    // Recuperar el ultimo registro de ese usuario
+    await sql`INSERT INTO incomes (user_id, type_income, account_id, value, date) VALUES (${session.user?.id}, ${typeIncome}, ${accountId}, ${value}, ${dateRegister})`
     const { rows } =
-      await sql`SELECT I.id, I.value, I.type_income, I.date, C.name as account, I.account_id FROM incomes as I INNER JOIN accounts as C ON I.account_id = C.id where I.user_id = ${session.user?.id} ORDER BY Id DESC LIMIT 1`
+      await sql`SELECT I.id, I.value, I.type_income, I.date as date_register, C.name as account, I.account_id FROM incomes as I INNER JOIN accounts as C ON I.account_id = C.id where I.user_id = ${session.user?.id} ORDER BY Id DESC LIMIT 1`
     // Eliminar el valor sumado de la cuenta
     await sql`UPDATE accounts SET value = value + ${value} where id = ${accountId}`
 

@@ -18,29 +18,35 @@ interface Props {
   setExpenses: React.Dispatch<SetStateAction<ExpenseModel[]>>
 }
 
-const INITIAL_STATE = {
+const today = () => {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+const emptyForm = () => ({
   description: '',
   categoryid: 0,
   accountid: 0,
   value: '',
-}
+  date: today(),
+})
 
 export default function DialogNewExpense(props: Props) {
   const { accounts, setIncomes, typeAction, setAccounts, setExpenses } = props
   const [loading, setLoading] = useState(false)
   const { categories } = useCategories()
 
-  const fecha = new Date().toISOString().split('T')[0]
-
-  const [data, setData] = useState(INITIAL_STATE)
+  const [data, setData] = useState(emptyForm)
   const [open, setOpen] = useState(false)
 
   const sendMove = async (e: React.ChangeEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (typeAction === 'expense') {
-      return handleExpenseHelper(data, fecha, data.value, setLoading, setExpenses, addNewValue)
+      return handleExpenseHelper(data, data.date, data.value, setLoading, setExpenses, addNewValue)
     } else {
-      return handleIncomeHelper(data, data.value, fecha, setLoading, setIncomes, addNewValue)
+      return handleIncomeHelper(data, data.value, data.date, setLoading, setIncomes, addNewValue)
     }
   }
 
@@ -53,7 +59,7 @@ export default function DialogNewExpense(props: Props) {
   }
 
   const addNewValue = (type: string) => {
-    return addNewValueHelper(type, accounts, data.accountid, data.value, setOpen, setData, setAccounts, INITIAL_STATE)
+    return addNewValueHelper(type, accounts, data.accountid, data.value, setOpen, setData, setAccounts, emptyForm())
   }
 
   return (
@@ -143,6 +149,19 @@ export default function DialogNewExpense(props: Props) {
               </select>
             </div>
           )}
+          <div className="flex flex-col gap-1 pb-2">
+            <span>
+              Fecha <span className="text-red-500">*</span>
+            </span>
+            <input
+              type="date"
+              name="date"
+              value={data.date}
+              onChange={handleChange}
+              required
+              className="h-12 rounded-md border-2 border-white bg-transparent px-3 text-white outline-none [color-scheme:dark]"
+            />
+          </div>
           <div className="flex flex-col gap-1 pb-2">
             <span>Descripción</span>
             <textarea

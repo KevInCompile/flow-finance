@@ -1,6 +1,10 @@
 import type { NextAuthOptions } from 'next-auth'
 import GoogleProvider from 'next-auth/providers/google'
-import { sql } from '@vercel/postgres'
+import { installNeonRetry } from '@/lib/neon-retry'
+import { isLocalDatabase } from '@/lib/db'
+import { ensureUser } from '@/lib/user-lookup'
+
+installNeonRetry()
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -10,49 +14,35 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async signIn({ user, account, profile }) {
+    async signIn({ user }) {
       try {
-        if (!user.email) {
-          return false
-        }
-
-        // Check if user exists in our users table
-        const { rows } = await sql`
-          SELECT id FROM users WHERE email = ${user.email}
-        `
-
-        if (rows.length === 0) {
-          // Create new user
-          await sql`
-            INSERT INTO users (email, username) 
-            VALUES (${user.email}, ${user.name || user.email.split('@')[0]})
-          `
-        }
-
+        if (!user.email) return false
+        await ensureUser(user.email, user.name || user.email.split('@')[0])
         return true
       } catch (error) {
         console.error('Error in signIn callback:', error)
         return false
       }
     },
-    async session({ session, token }) {
+    async jwt({ token, user }) {
+      const email = user?.email || token.email
+      if (!email) return token
+      if (!isLocalDatabase() && token.id) return token
       try {
-        if (session.user?.email) {
-          // Get user ID from database
-          const { rows } = await sql`
-            SELECT id, username FROM users WHERE email = ${session.user.email}
-          `
-
-          if (rows.length > 0) {
-            session.user.id = rows[0].id
-            session.user.name = rows[0].username
-          }
-        }
-        return session
+        const row = await ensureUser(email, user?.name || token.name || email.split('@')[0])
+        token.id = row.id
+        token.name = row.username
       } catch (error) {
-        console.error('Error in session callback:', error)
-        return session
+        console.error('Error in jwt callback:', error)
       }
+      return token
+    },
+    async session({ session, token }) {
+      if (token.id) {
+        session.user.id = token.id
+        if (token.name) session.user.name = token.name
+      }
+      return session
     },
   },
 }

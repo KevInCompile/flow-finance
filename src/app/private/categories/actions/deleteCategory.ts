@@ -1,6 +1,6 @@
 'use server'
 
-import { sql } from "@vercel/postgres"
+import { sql } from "@/lib/db"
 
 export async function deleteCategory(id: number) {
   try {

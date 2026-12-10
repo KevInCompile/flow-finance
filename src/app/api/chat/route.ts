@@ -1,21 +1,86 @@
-import { deepseek } from '@ai-sdk/deepseek';
-import { generateText } from 'ai';
-import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server'
+import { authMiddleware } from '../middleware/auth'
+import { completeText } from '@/lib/ai/complete'
+import { getAiSettings } from '@/lib/ai/settings'
 
-export async function POST(req: Request) {
-  const form = await req.json();
-  const { expenses, incomes, currency } = form;
+type CategoryTotal = { name: string; total: number }
+type LargeExpense = { description: string; category: string; value: number }
 
-  const model = deepseek('deepseek-chat');
+export const POST = authMiddleware(async (request, session) => {
+  if (!session.user?.id) return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+
+  const settings = await getAiSettings(session.user.id)
+  if (!settings) {
+    return NextResponse.json(
+      { error: 'missing_key', message: 'Configura una API key para pedir el consejo.' },
+      { status: 409 },
+    )
+  }
+
+  const body = await request.json().catch(() => null)
+  const currency = String(body?.currency ?? 'COP').slice(0, 8)
+  const month = String(body?.month ?? '').slice(0, 40)
+  const incomeTotal = Number(body?.incomeTotal)
+  const expenseTotal = Number(body?.expenseTotal)
+  const byCategory = sanitizeCategories(body?.byCategory)
+  const largest = sanitizeLargest(body?.largest)
+
+  if (!Number.isFinite(incomeTotal) || !Number.isFinite(expenseTotal)) {
+    return NextResponse.json({ error: 'Faltan los totales del mes' }, { status: 400 })
+  }
+  if (incomeTotal === 0 && expenseTotal === 0) {
+    return NextResponse.json({ error: 'No hay movimientos este mes' }, { status: 400 })
+  }
+
+  const prompt = [
+    `Mes: ${month}`,
+    `Moneda: ${currency}`,
+    `Ingresos del mes: ${incomeTotal}`,
+    `Gastos del mes: ${expenseTotal}`,
+    `Saldo del mes (ingresos menos gastos): ${incomeTotal - expenseTotal}`,
+    `Gastos por categoría: ${JSON.stringify(byCategory)}`,
+    `Gastos más grandes: ${JSON.stringify(largest)}`,
+  ].join('\n')
 
   try {
-    const { text } = await generateText({
-      prompt: `Eres como un asesor financiero, te voy a dar mis ingresos y gastos, dime como puedo mejorar mi presupuesto o que puedo mejorar con eso, teniendo encuenta la divisa tambien, ingresos: ${expenses}, gastos: ${incomes}, moneda: ${currency}`,
-      model
-    });
-    return NextResponse.json({message: text}, {status: 200})
+    const text = await completeText({
+      provider: settings.provider,
+      model: settings.model,
+      apiKey: settings.apiKey,
+      baseURL: settings.baseUrl,
+      system:
+        'Eres un asesor financiero directo y breve. Respondes en español, en Markdown, sin saludos largos. Usas solo los números que te pasan. Estructura la respuesta en tres partes: qué está pasando, qué gasto se ve fuera de lugar, y una acción concreta para esta semana. No inventes cifras ni productos financieros.',
+      prompt,
+    })
+    return NextResponse.json({ message: text })
   } catch (error) {
-    console.error(error)
-    return NextResponse.json({ error: 'An error occurred'}, { status: 500 })
+    const message = error instanceof Error ? error.message : 'No se pudo generar el consejo'
+    return NextResponse.json({ error: message }, { status: 502 })
   }
+})
+
+function sanitizeCategories(value: unknown): CategoryTotal[] {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, 20).flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const name = String((item as CategoryTotal).name ?? '').slice(0, 60)
+    const total = Number((item as CategoryTotal).total)
+    if (!name || !Number.isFinite(total)) return []
+    return [{ name, total }]
+  })
+}
+
+function sanitizeLargest(value: unknown): LargeExpense[] {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, 8).flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const row = item as LargeExpense
+    const valueNumber = Number(row.value)
+    if (!Number.isFinite(valueNumber)) return []
+    return [{
+      description: String(row.description ?? '').slice(0, 80),
+      category: String(row.category ?? '').slice(0, 60),
+      value: valueNumber,
+    }]
+  })
 }

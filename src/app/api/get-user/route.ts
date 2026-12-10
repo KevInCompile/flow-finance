@@ -1,6 +1,8 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import { authMiddleware } from '../middleware/auth'
+
+const ALLOWED_CURRENCIES = ['USD', 'EUR', 'GBP', 'COP', 'MXN', 'ARS', 'BRL', 'CLP', 'PEN']
 
 export const GET = authMiddleware(async (_, session) => {
   try {
@@ -14,11 +16,13 @@ export const GET = authMiddleware(async (_, session) => {
 export const POST = authMiddleware(async (req, session) => {
   const { currency } = await req.json()
 
-  if (currency === '') return NextResponse.json({ error: 'Currency is required' }, { status: 400 })
+  if (!ALLOWED_CURRENCIES.includes(currency)) {
+    return NextResponse.json({ error: 'Elige una divisa de la lista' }, { status: 400 })
+  }
 
   try {
     await updateUserCurrency(session.user?.id!, currency)
-    return NextResponse.json({ message: 'Currency updated successfully' }, { status: 200 })
+    return NextResponse.json({ message: 'Currency updated successfully', result: currency }, { status: 200 })
   } catch (error) {
     return NextResponse.json({ error }, { status: 500 })
   }
@@ -30,5 +34,9 @@ async function getUserCurrency(user_id: string) {
 }
 
 async function updateUserCurrency(user_id: string, currency: string) {
-  await sql`INSERT INTO user_currency_preferences (user_id, currency) VALUES (${user_id}, ${currency})`
+  await sql`
+    INSERT INTO user_currency_preferences (user_id, currency)
+    VALUES (${user_id}, ${currency})
+    ON CONFLICT (user_id) DO UPDATE SET currency = EXCLUDED.currency
+  `
 }

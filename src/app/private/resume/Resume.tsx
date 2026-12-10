@@ -16,6 +16,7 @@ import WrapperTable from "./components/TableTransactions/WrapperTable";
 import RegisterSalaryModal from "./components/Modals/RegisterSalary";
 import useSalary from "./hooks/useSalary";
 import { formatCurrency } from "./utils/formatPrice";
+import AiAdvice from "./components/AiAdvice/AiAdvice";
 
 const BentoInformation = dynamic(
   () => import("./components/BentoInformation/BentoInformation"),
@@ -30,7 +31,6 @@ export default function Resume() {
   const [mesActual, setMesActual] = useState(0);
   const [anioActual, setAnioActual] = useState(new Date().getFullYear());
   const [tour, setTour] = useState(false);
-  // const [showAI, setShowAI] = useState(false);
 
   const currentDate = new Date();
   const monthName = monthNames[mesActual];
@@ -134,20 +134,17 @@ export default function Resume() {
             loadingAccounts={loadingAccounts}
             setExpenses={setExpenses}
           />
-          {/*{showAI ? (
-            <AIResponse totalMoney={totalMoney}  />
-          ) : (*/}
-            <WrapperTable
-              transactionsFilterForDate={transactionsFilterForDate}
-              loadingExpenses={loadingExpenses}
-              monthCurrent={mesActual}
-              deleteIncome={deleteIncome}
-              setAccounts={setAccounts}
-              accounts={accounts}
-              deleteExpense={deleteExpense}
-            />
-          {/*)}*/}
+          <WrapperTable
+            transactionsFilterForDate={transactionsFilterForDate}
+            loadingExpenses={loadingExpenses}
+            monthCurrent={mesActual}
+            deleteIncome={deleteIncome}
+            setAccounts={setAccounts}
+            accounts={accounts}
+            deleteExpense={deleteExpense}
+          />
         </div>
+        <AiAdvice transactions={transactionsFilterForDate} monthName={monthName} />
       </section>
       <Tour runTour={tour} />
     </>

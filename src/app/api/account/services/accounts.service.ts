@@ -1,4 +1,4 @@
-import { sql } from "@vercel/postgres";
+import { sql } from "@/lib/db";
 import { accountType } from "../types/account.type";
 
 const INSERT_ACCOUNTS = (account: accountType) =>

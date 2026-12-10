@@ -1,12 +1,21 @@
 "use client";
 
 import { signIn, useSession, signOut } from "next-auth/react";
+import { useEffect, useState } from "react";
 import MenuIcon from "@/app/icons/MenuIcon";
 import Aside from "./Aside";
 import GoogleIcon from "@/app/icons/GoogleIcon";
 
 export default function Head() {
   const { data: session } = useSession();
+  const [currency, setCurrency] = useState("COP");
+
+  useEffect(() => {
+    const readCurrency = () => setCurrency(localStorage.getItem("userCurrency") || "COP");
+    readCurrency();
+    window.addEventListener("currency-changed", readCurrency);
+    return () => window.removeEventListener("currency-changed", readCurrency);
+  }, []);
 
   const handleSignIn = (provider: string) => {
     signIn(provider);
@@ -60,7 +69,7 @@ export default function Head() {
                 Divisa:
               </span>
               <span className="text-xs md:text-sm font-bold text-purple-600">
-                {localStorage.getItem("userCurrency") || "COP"}
+                {currency}
               </span>
             </div>
             <button

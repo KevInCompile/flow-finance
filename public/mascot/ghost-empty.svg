@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Fantasma cabizbajo buscando con una lupa">
+<style>
+.em-body,.em-rarm,.em-rslv,.em-rext,.em-rcur,.em-rclo,.em-larm,.em-lslv,.em-lext,.em-lcur,.em-lclo{transform-box:view-box;animation-duration:4s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+@media (prefers-reduced-motion:reduce){.em-body,.em-rarm,.em-rslv,.em-rext,.em-rcur,.em-rclo,.em-larm,.em-lslv,.em-lext,.em-lcur,.em-lclo,.gh-tw{animation:none!important}}
+.gh-tw{transform-box:fill-box;transform-origin:center;animation:gh-tw 2.4s ease-in-out infinite}.gh-tw:nth-of-type(2n){animation-delay:-1.2s}@keyframes gh-tw{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55);opacity:.55}}
+.em-body{transform-origin:115px 175px;animation-name:em-body}
+.em-rarm{transform-origin:152px 108px;animation-name:em-rarm}.em-rslv{transform-origin:152px 108px;animation-name:em-rslv}.em-rext{animation-name:em-rext}.em-rcur{transform-origin:176px 110px;animation-name:em-rcur}.em-rclo{transform-origin:176px 110px;animation-name:em-rclo}
+.em-larm{transform-origin:152px 108px;animation-name:em-larm}.em-lslv{transform-origin:152px 108px;animation-name:em-lslv}.em-lext{animation-name:em-lext}.em-lcur{transform-origin:176px 110px;animation-name:em-lcur}.em-lclo{transform-origin:176px 110px;animation-name:em-lclo}
+@keyframes em-body{0%{transform:translate(0px,0px) rotate(0deg) scale(1,1)}30%{transform:translate(0px,3px) rotate(-1deg) scale(1,1)}50%{transform:translate(0px,6px) rotate(-2deg) scale(1,1)}65%{transform:translate(0px,5px) rotate(-2deg) scale(1,1)}100%{transform:translate(0px,0px) rotate(0deg) scale(1,1)}}
+@keyframes em-rarm{0%{transform:rotate(8deg)}30%{transform:rotate(-6deg)}50%{transform:rotate(4deg)}65%{transform:rotate(16deg)}100%{transform:rotate(8deg)}}
+@keyframes em-rslv{0%{transform:scaleX(1.000)}30%{transform:scaleX(1.000)}50%{transform:scaleX(1.000)}65%{transform:scaleX(1.000)}100%{transform:scaleX(1.000)}}
+@keyframes em-rext{0%{transform:translateX(0px)}30%{transform:translateX(0px)}50%{transform:translateX(0px)}65%{transform:translateX(0px)}100%{transform:translateX(0px)}}
+@keyframes em-rcur{0%{transform:rotate(-8deg)}30%{transform:rotate(7deg)}50%{transform:rotate(-2deg)}65%{transform:rotate(-14deg)}100%{transform:rotate(-8deg)}}
+@keyframes em-rclo{0%{transform:scaleY(0.966)}30%{transform:scaleY(1.113)}50%{transform:scaleY(1.008)}65%{transform:scaleY(0.885)}100%{transform:scaleY(0.966)}}
+@keyframes em-larm{0%{transform:rotate(50deg)}30%{transform:rotate(50deg)}50%{transform:rotate(50deg)}65%{transform:rotate(50deg)}100%{transform:rotate(50deg)}}
+@keyframes em-lslv{0%{transform:scaleX(1.000)}30%{transform:scaleX(1.000)}50%{transform:scaleX(1.000)}65%{transform:scaleX(1.000)}100%{transform:scaleX(1.000)}}
+@keyframes em-lext{0%{transform:translateX(0px)}30%{transform:translateX(0px)}50%{transform:translateX(0px)}65%{transform:translateX(0px)}100%{transform:translateX(0px)}}
+@keyframes em-lcur{0%{transform:rotate(-50deg)}30%{transform:rotate(-51deg)}50%{transform:rotate(-52deg)}65%{transform:rotate(-52deg)}100%{transform:rotate(-50deg)}}
+@keyframes em-lclo{0%{transform:scaleY(0.590)}30%{transform:scaleY(0.590)}50%{transform:scaleY(0.590)}65%{transform:scaleY(0.590)}100%{transform:scaleY(0.590)}}
+</style>
+<defs><clipPath id="em-clip"><path d="M116 44 C144 44 160 66 160 98 C160 124 164 148 174 166 C180 176 176 186 168 184 C162 192 152 192 146 186 C140 194 128 196 120 188 C112 196 100 195 94 187 C86 193 74 190 72 181 C62 182 58 172 64 164 C72 148 72 124 72 98 C72 66 88 44 116 44 Z"/></clipPath><linearGradient id="em-soft" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="196"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DED7F0"/></linearGradient></defs>
+<ellipse class="em-shadow" cx="118" cy="214" rx="44" ry="6" fill="#7C5CFF" opacity=".18"/>
+
+<g class="em-body">
+<path d="M116 44 C144 44 160 66 160 98 C160 124 164 148 174 166 C180 176 176 186 168 184 C162 192 152 192 146 186 C140 194 128 196 120 188 C112 196 100 195 94 187 C86 193 74 190 72 181 C62 182 58 172 64 164 C72 148 72 124 72 98 C72 66 88 44 116 44 Z" fill="none" stroke="#D9D2EC" stroke-width="4" stroke-linejoin="round"/>
+<g transform="translate(232 0) scale(-1 1)"><g class="em-larm"><g class="em-lslv"><path d="M138 93 C152 92 162 94.5 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C165 118 158 120 150 124 C145 126 140 125 138 123 Z" fill="#fff"/><path d="M160 114 C168 114 175 114 180.6 113.5 C179.6 117 176 119 172 118.5 C166 118 161 119.5 157 121.9 Z" fill="#DCD5EE"/><path d="M158 95.2 C163 96.2 167 97.2 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C166 118 161 119.5 157 121.6" fill="none" stroke="#D9D2EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g><g class="em-lext"><g class="em-lcur"></g></g></g></g>
+<g class="em-rarm"><g class="em-rslv"><path d="M138 93 C152 92 162 94.5 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C165 118 158 120 150 124 C145 126 140 125 138 123 Z" fill="#fff"/><path d="M160 114 C168 114 175 114 180.6 113.5 C179.6 117 176 119 172 118.5 C166 118 161 119.5 157 121.9 Z" fill="#DCD5EE"/><path d="M158 95.2 C163 96.2 167 97.2 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C166 118 161 119.5 157 121.6" fill="none" stroke="#D9D2EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g><g class="em-rext"><g class="em-rcur"><path d="M180 106 L188 96" stroke="#8E84B8" stroke-width="5" stroke-linecap="round"/><circle cx="194" cy="88" r="10" fill="#E6DEFB" fill-opacity=".85" stroke="#8E84B8" stroke-width="3"/><path d="M189 84 Q192 81 196 81" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></g></g>
+<path d="M116 44 C144 44 160 66 160 98 C160 124 164 148 174 166 C180 176 176 186 168 184 C162 192 152 192 146 186 C140 194 128 196 120 188 C112 196 100 195 94 187 C86 193 74 190 72 181 C62 182 58 172 64 164 C72 148 72 124 72 98 C72 66 88 44 116 44 Z" fill="url(#em-soft)"/>
+<g clip-path="url(#em-clip)"><path d="M150 54 C166 84 160 150 180 204 L222 204 L222 30 Z" fill="#E9E4F6" opacity=".8"/><ellipse cx="92" cy="74" rx="7" ry="13" fill="#fff" transform="rotate(20 92 74)"/></g>
+<circle cx="152" cy="199" r="3.2" fill="#DCD5EE"/><circle cx="101" cy="201" r="2.4" fill="#DCD5EE"/>
+
+<ellipse cx="104" cy="93" rx="5.9" ry="8.05" fill="#241F38" transform="rotate(16 104 93)"/><ellipse cx="126" cy="93" rx="5.9" ry="8.05" fill="#241F38" transform="rotate(-16 126 93)"/>
+<path class="em-brows" d="M96 81 Q102 79 109 75 M123 75 Q130 79 136 81" fill="none" stroke="#241F38" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M110 110.5 Q115 106 120 110.5" fill="none" stroke="#241F38" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path class="gh-tw" d="M52 64 C52.96 69.04 52.96 69.04 58 70 C52.96 70.96 52.96 70.96 52 76 C51.04 70.96 51.04 70.96 46 70 C51.04 69.04 51.04 69.04 52 64 Z" fill="#C9BCFF"/>
+</svg>

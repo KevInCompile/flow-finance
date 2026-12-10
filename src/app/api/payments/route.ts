@@ -8,7 +8,7 @@ import {
 } from "./services/payments.service";
 import { handleError } from "../utils/handleError";
 import { handleSuccess } from "../utils/handleSuccess";
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 
 // Función para calcular la distribución de capital e intereses para un pago
 const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number) => {

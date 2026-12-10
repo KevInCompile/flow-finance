@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Fantasma dormido con letras Z flotando">
+<style>
+.zz-body,.zz-rarm,.zz-rslv,.zz-rext,.zz-rcur,.zz-rclo,.zz-larm,.zz-lslv,.zz-lext,.zz-lcur,.zz-lclo{transform-box:view-box;animation-duration:3.6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+@media (prefers-reduced-motion:reduce){.zz-body,.zz-rarm,.zz-rslv,.zz-rext,.zz-rcur,.zz-rclo,.zz-larm,.zz-lslv,.zz-lext,.zz-lcur,.zz-lclo,.gh-tw{animation:none!important}}
+.gh-tw{transform-box:fill-box;transform-origin:center;animation:gh-tw 2.4s ease-in-out infinite}.gh-tw:nth-of-type(2n){animation-delay:-1.2s}@keyframes gh-tw{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55);opacity:.55}}
+.zz-body{transform-origin:115px 175px;animation-name:zz-body}
+.zz-rarm{transform-origin:152px 108px;animation-name:zz-rarm}.zz-rslv{transform-origin:152px 108px;animation-name:zz-rslv}.zz-rext{animation-name:zz-rext}.zz-rcur{transform-origin:176px 110px;animation-name:zz-rcur}.zz-rclo{transform-origin:176px 110px;animation-name:zz-rclo}
+.zz-larm{transform-origin:152px 108px;animation-name:zz-larm}.zz-lslv{transform-origin:152px 108px;animation-name:zz-lslv}.zz-lext{animation-name:zz-lext}.zz-lcur{transform-origin:176px 110px;animation-name:zz-lcur}.zz-lclo{transform-origin:176px 110px;animation-name:zz-lclo}
+@keyframes zz-body{0%{transform:translate(0px,0px) rotate(0deg) scale(1,1)}50%{transform:translate(0px,2px) rotate(0deg) scale(1.03,0.97)}100%{transform:translate(0px,0px) rotate(0deg) scale(1,1)}}
+@keyframes zz-rarm{0%{transform:rotate(48deg)}50%{transform:rotate(44deg)}100%{transform:rotate(48deg)}}
+@keyframes zz-rslv{0%{transform:scaleX(1.000)}50%{transform:scaleX(1.000)}100%{transform:scaleX(1.000)}}
+@keyframes zz-rext{0%{transform:translateX(0px)}50%{transform:translateX(0px)}100%{transform:translateX(0px)}}
+@keyframes zz-rcur{0%{transform:rotate(-48deg)}50%{transform:rotate(-44deg)}100%{transform:rotate(-48deg)}}
+@keyframes zz-rclo{0%{transform:scaleY(0.604)}50%{transform:scaleY(0.633)}100%{transform:scaleY(0.604)}}
+@keyframes zz-larm{0%{transform:rotate(48deg)}50%{transform:rotate(44deg)}100%{transform:rotate(48deg)}}
+@keyframes zz-lslv{0%{transform:scaleX(1.000)}50%{transform:scaleX(1.000)}100%{transform:scaleX(1.000)}}
+@keyframes zz-lext{0%{transform:translateX(0px)}50%{transform:translateX(0px)}100%{transform:translateX(0px)}}
+@keyframes zz-lcur{0%{transform:rotate(-48deg)}50%{transform:rotate(-44deg)}100%{transform:rotate(-48deg)}}
+@keyframes zz-lclo{0%{transform:scaleY(0.604)}50%{transform:scaleY(0.633)}100%{transform:scaleY(0.604)}}
+
+.zz-z{transform-box:fill-box;transform-origin:center;opacity:0;animation:zz-z 3.6s ease-out infinite}
+@keyframes zz-z{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:1}80%{opacity:.9}100%{opacity:0;transform:translate(18px,-34px) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.zz-z{animation:none!important}}
+</style>
+<defs><clipPath id="zz-clip"><path d="M116 44 C144 44 160 66 160 98 C160 124 164 148 174 166 C180 176 176 186 168 184 C162 192 152 192 146 186 C140 194 128 196 120 188 C112 196 100 195 94 187 C86 193 74 190 72 181 C62 182 58 172 64 164 C72 148 72 124 72 98 C72 66 88 44 116 44 Z"/></clipPath><linearGradient id="zz-soft" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="196"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DED7F0"/></linearGradient></defs>
+<ellipse class="zz-shadow" cx="118" cy="214" rx="44" ry="6" fill="#7C5CFF" opacity=".18"/>
+
+<g class="zz-body">
+<path d="M116 44 C144 44 160 66 160 98 C160 124 164 148 174 166 C180 176 176 186 168 184 C162 192 152 192 146 186 C140 194 128 196 120 188 C112 196 100 195 94 187 C86 193 74 190 72 181 C62 182 58 172 64 164 C72 148 72 124 72 98 C72 66 88 44 116 44 Z" fill="none" stroke="#D9D2EC" stroke-width="4" stroke-linejoin="round"/>
+<g transform="translate(232 0) scale(-1 1)"><g class="zz-larm"><g class="zz-lslv"><path d="M138 93 C152 92 162 94.5 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C165 118 158 120 150 124 C145 126 140 125 138 123 Z" fill="#fff"/><path d="M160 114 C168 114 175 114 180.6 113.5 C179.6 117 176 119 172 118.5 C166 118 161 119.5 157 121.9 Z" fill="#DCD5EE"/><path d="M158 95.2 C163 96.2 167 97.2 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C166 118 161 119.5 157 121.6" fill="none" stroke="#D9D2EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g><g class="zz-lext"><g class="zz-lcur"></g></g></g></g>
+<g class="zz-rarm"><g class="zz-rslv"><path d="M138 93 C152 92 162 94.5 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C165 118 158 120 150 124 C145 126 140 125 138 123 Z" fill="#fff"/><path d="M160 114 C168 114 175 114 180.6 113.5 C179.6 117 176 119 172 118.5 C166 118 161 119.5 157 121.9 Z" fill="#DCD5EE"/><path d="M158 95.2 C163 96.2 167 97.2 170 98.5 C177 102 181 106 181 111 C181 116 177 119 172 118.5 C166 118 161 119.5 157 121.6" fill="none" stroke="#D9D2EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g><g class="zz-rext"><g class="zz-rcur"></g></g></g>
+<path d="M116 44 C144 44 160 66 160 98 C160 124 164 148 174 166 C180 176 176 186 168 184 C162 192 152 192 146 186 C140 194 128 196 120 188 C112 196 100 195 94 187 C86 193 74 190 72 181 C62 182 58 172 64 164 C72 148 72 124 72 98 C72 66 88 44 116 44 Z" fill="url(#zz-soft)"/>
+<g clip-path="url(#zz-clip)"><path d="M150 54 C166 84 160 150 180 204 L222 204 L222 30 Z" fill="#E9E4F6" opacity=".8"/><ellipse cx="92" cy="74" rx="7" ry="13" fill="#fff" transform="rotate(20 92 74)"/></g>
+<circle cx="152" cy="199" r="3.2" fill="#DCD5EE"/><circle cx="101" cy="201" r="2.4" fill="#DCD5EE"/>
+
+<path d="M98 92 Q104 96 110 92 M120 92 Q126 96 132 92" fill="none" stroke="#241F38" stroke-width="2.4" stroke-linecap="round"/>
+<path class="zz-brows" d="M97 81 Q103 79 109 81 M123 81 Q129 79 135 81" fill="none" stroke="#241F38" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M112 106 Q115 108 118 106" fill="none" stroke="#241F38" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path class="gh-tw" d="M52 75 C52.8 79.2 52.8 79.2 57 80 C52.8 80.8 52.8 80.8 52 85 C51.2 80.8 51.2 80.8 47 80 C51.2 79.2 51.2 79.2 52 75 Z" fill="#C9BCFF"/><path class="zz-z" style="animation-delay:0.0s" d="M150 66 H158 L150 74 H158" fill="none" stroke="#7C5CFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path class="zz-z" style="animation-delay:1.2s" d="M162 54 H172 L162 64 H172" fill="none" stroke="#7C5CFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path class="zz-z" style="animation-delay:2.4s" d="M176 40 H188 L176 52 H188" fill="none" stroke="#7C5CFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

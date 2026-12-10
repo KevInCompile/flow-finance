@@ -1,4 +1,4 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 import { expenseModel } from '../models/insert.model'
 
 const GET_EXPENSES = (user_id: string | null | undefined) => sql`
@@ -11,8 +11,8 @@ const GET_EXPENSES = (user_id: string | null | undefined) => sql`
 
 const INSERT_EXPENSE = (
   expense: expenseModel,
-) => sql`INSERT INTO expenses (account_id, category_id, user_id, description, value)
-  VALUES (${expense.accountid}, ${expense.categoryid}, ${expense.user_id}, ${expense.description}, ${expense.value})`
+) => sql`INSERT INTO expenses (account_id, category_id, user_id, description, value, date_register)
+  VALUES (${expense.accountid}, ${expense.categoryid}, ${expense.user_id}, ${expense.description}, ${expense.value}, ${expense.date})`
 
 const UPDATE_ACCOUNT_EXPENSE = (expense: expenseModel) => sql`UPDATE accounts
   SET Value = Value - ${expense.value}

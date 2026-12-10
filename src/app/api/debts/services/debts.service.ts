@@ -1,4 +1,4 @@
-import { sql } from '@vercel/postgres'
+import { sql } from '@/lib/db'
 const INSERT_DEBTS = async (
   user_id: string | null | undefined,
   installments: number,

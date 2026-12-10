@@ -5,18 +5,31 @@ import { getUser } from '../services/get-user.service'
 
 export default function useGetUser() {
   const [currency, setCurrency] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [dataSaved, setDataSaved] = useState(false)
 
-  async function fetchUserCurrency() {
-    setLoading(true)
-    const [error, result] = await getUser()
-    setLoading(false)
-    setCurrency(result)
-  }
-
   useEffect(() => {
+    let cancelled = false
+
+    async function fetchUserCurrency() {
+      setLoading(true)
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const [error, result] = await getUser()
+        if (cancelled) return
+        if (!error) {
+          setCurrency(result ?? null)
+          setLoading(false)
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+      }
+      if (!cancelled) setLoading(false)
+    }
+
     fetchUserCurrency()
+    return () => {
+      cancelled = true
+    }
   }, [dataSaved])
 
   return { currency, loading, setDataSaved }

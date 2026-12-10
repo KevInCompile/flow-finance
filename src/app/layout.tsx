@@ -3,11 +3,14 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import Provider from './session/Provider'
 import { Toaster } from 'sonner'
+import PageGhost from './components/GhostMascot/PageGhost'
+import BootScreen from './components/BootScreen/BootScreen'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: 'Ghost Finance',
   description: 'In progress...',
+  icons: { icon: '/mascot/ghost.png' },
 }
 
 export default function RootLayout({
@@ -19,9 +22,12 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <Provider>
-          <Toaster />
-          <div className="fixed inset-0 -z-10 h-full w-full"></div>
-          {children}
+          <BootScreen>
+            <Toaster />
+            <PageGhost />
+            <div className="fixed inset-0 -z-10 h-full w-full"></div>
+            {children}
+          </BootScreen>
         </Provider>
       </body>
     </html>
