@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ['latin'] })
 export const metadata: Metadata = {
   title: 'Ghost Finance',
   description: 'In progress...',
-  icons: { icon: '/mascot/ghost.png' },
+  icons: { icon: '/mascot/cat-peek.svg' },
 }
 
 export default function RootLayout({

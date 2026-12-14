@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Gato bajo una sábana de fantasma asomándose y escondiéndose">
+<style>
+.pk-body,.pk-head,.pk-pup,.pk-seyes,.pk-tail,.pk-shadow{transform-box:view-box;animation-duration:3.6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+@media (prefers-reduced-motion:reduce){.pk-body,.pk-head,.pk-pup,.pk-seyes,.pk-tail,.pk-shadow{animation:none!important}}
+
+.pk-body{transform-origin:120px 224px;animation-name:pk-body}
+.pk-head{animation-name:pk-head}
+.pk-pup{animation-name:pk-pup}
+.pk-seyes{transform-origin:120px 140px;animation-name:pk-blink}
+.pk-tail{transform-origin:162px 166px;animation-name:pk-tail}
+.pk-shadow{transform-origin:120px 231px;animation-name:pk-shadow}
+@keyframes pk-body{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes pk-shadow{0%,100%{transform:scale(1)}50%{transform:scale(.9)}}
+@keyframes pk-head{0%,8%{transform:translateY(0)}13%{transform:translateY(-5px)}20%,42%{transform:translateY(0)}52%,64%{transform:translateY(40px)}73%{transform:translateY(-4px)}80%,100%{transform:translateY(0)}}
+@keyframes pk-pup{0%,8%{transform:translate(0,0)}14%,26%{transform:translate(-3.2px,.5px)}30%,40%{transform:translate(3.2px,.5px)}74%,84%{transform:translate(0,-2.4px)}92%,100%{transform:translate(0,0)}}
+@keyframes pk-blink{0%,86%,92%,100%{transform:scaleY(1)}89%{transform:scaleY(.1)}}
+@keyframes pk-tail{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+</style>
+<defs><mask id="pk-hm" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><path d="M0 0 H240 V114 H158 C152 103 138 96 120 96 C102 96 88 103 82 114 H0 Z" fill="#fff"/></mask></defs>
+<ellipse class="pk-shadow" cx="120" cy="231" rx="54" ry="6" fill="#7C5CFF" opacity=".16"/>
+
+<g class="pk-body">
+<path class="pk-tail" d="M158 168 C178 160 187 141 181 121 C179 114 171 114 172 121" fill="none" stroke="#1A1625" stroke-width="9" stroke-linecap="round"/>
+<g class="pk-lpaw"><ellipse cx="88" cy="220" rx="13" ry="8.5" fill="#1A1625"/></g>
+<g class="pk-rpaw"><ellipse cx="152" cy="220" rx="13" ry="8.5" fill="#1A1625"/></g>
+
+<g mask="url(#pk-hm)"><g class="pk-head"><path d="M89 106 C85 92 87 76 93 66 L95 44 C95 42 97 41 99 43 L112 57 C118 55 124 55 130 57 L143 43 C145 41 147 42 147 44 L147 66 C153 76 155 92 151 106 Z" fill="#1A1625"/>
+<path d="M90 89 L73 85.5 M90 94.5 L75 97 M150 89 L167 85.5 M150 94.5 L165 97" stroke="#1A1625" stroke-width="1.8" stroke-linecap="round"/><circle cx="108" cy="84" r="8" fill="#fff"/><circle cx="132" cy="84" r="8" fill="#fff"/><g class="pk-pup"><circle cx="108" cy="84" r="4.6" fill="#1A1625"/><circle cx="109.6" cy="82.2" r="1.5" fill="#fff"/><circle cx="132" cy="84" r="4.6" fill="#1A1625"/><circle cx="133.6" cy="82.2" r="1.5" fill="#fff"/></g></g></g>
+<path d="M120 96 C146 96 160 116 162 140 C164 162 172 182 186 196 C194 204 190 212 180 210 C172 218 160 220 150 214 C140 222 126 222 116 216 C104 222 90 222 82 214 C72 218 60 214 58 206 C48 206 46 196 56 190 C70 178 76 160 78 140 C80 116 94 96 120 96 Z" fill="#fff" stroke="#1A1625" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M97 152 C95 172 93 190 93 208 M120 162 C120 182 119 200 117 214 M143 152 C145 172 149 190 156 207" fill="none" stroke="#1A1625" stroke-width="2.6" stroke-linecap="round"/>
+<g class="pk-seyes"><ellipse cx="108" cy="140" rx="6" ry="10.5" fill="#1A1625"/><ellipse cx="132" cy="140" rx="6" ry="10.5" fill="#1A1625"/></g>
+<g class="pk-fpaws"><ellipse cx="106" cy="99.5" rx="10" ry="7" fill="#1A1625" stroke="#fff" stroke-width="1.8"/><ellipse cx="134" cy="99.5" rx="10" ry="7" fill="#1A1625" stroke="#fff" stroke-width="1.8"/><path d="M102.5 103.5 V106 M109.5 103.5 V106 M130.5 103.5 V106 M137.5 103.5 V106" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>
+
+</g>
+
+</svg>

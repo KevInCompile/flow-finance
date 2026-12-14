@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Gato fantasma dormido apoyado en la sábana">
+<style>
+.zz-body,.zz-head,.zz-tail,.zz-z{transform-box:view-box;animation-duration:3.6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+@media (prefers-reduced-motion:reduce){.zz-body,.zz-head,.zz-tail,.zz-z{animation:none!important}}
+
+.zz-body{transform-origin:120px 224px;animation-name:zz-breathe}
+.zz-head{transform-origin:120px 100px;animation-name:zz-head}
+.zz-tail{transform-origin:162px 166px;animation-name:zz-tail}
+.zz-z{transform-box:fill-box;transform-origin:center;opacity:0;animation-name:zz-z;animation-timing-function:ease-out}
+@keyframes zz-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.975)}}
+@keyframes zz-head{0%,100%{transform:translateY(5px) rotate(7deg)}50%{transform:translateY(7px) rotate(8deg)}}
+@keyframes zz-tail{0%,100%{transform:rotate(18deg)}50%{transform:rotate(26deg)}}
+@keyframes zz-z{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:1}80%{opacity:.9}100%{opacity:0;transform:translate(16px,-30px) scale(1.15)}}
+</style>
+<defs><mask id="zz-hm" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><path d="M0 0 H240 V114 H158 C152 103 138 96 120 96 C102 96 88 103 82 114 H0 Z" fill="#fff"/></mask></defs>
+<ellipse class="zz-shadow" cx="120" cy="231" rx="54" ry="6" fill="#7C5CFF" opacity=".16"/>
+
+<g class="zz-body">
+<path class="zz-tail" d="M158 168 C178 160 187 141 181 121 C179 114 171 114 172 121" fill="none" stroke="#1A1625" stroke-width="9" stroke-linecap="round"/>
+<g class="zz-lpaw"><ellipse cx="88" cy="220" rx="13" ry="8.5" fill="#1A1625"/></g>
+<g class="zz-rpaw"><ellipse cx="152" cy="220" rx="13" ry="8.5" fill="#1A1625"/></g>
+
+<g mask="url(#zz-hm)"><g class="zz-head"><path d="M89 106 C85 92 87 76 93 66 L95 44 C95 42 97 41 99 43 L112 57 C118 55 124 55 130 57 L143 43 C145 41 147 42 147 44 L147 66 C153 76 155 92 151 106 Z" fill="#1A1625"/>
+<path d="M90 89 L73 85.5 M90 94.5 L75 97 M150 89 L167 85.5 M150 94.5 L165 97" stroke="#1A1625" stroke-width="1.8" stroke-linecap="round"/><path d="M101 86 Q108 91 115 86 M125 86 Q132 91 139 86" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g></g>
+<path d="M120 96 C146 96 160 116 162 140 C164 162 172 182 186 196 C194 204 190 212 180 210 C172 218 160 220 150 214 C140 222 126 222 116 216 C104 222 90 222 82 214 C72 218 60 214 58 206 C48 206 46 196 56 190 C70 178 76 160 78 140 C80 116 94 96 120 96 Z" fill="#fff" stroke="#1A1625" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M97 152 C95 172 93 190 93 208 M120 162 C120 182 119 200 117 214 M143 152 C145 172 149 190 156 207" fill="none" stroke="#1A1625" stroke-width="2.6" stroke-linecap="round"/>
+<g class="zz-seyes"><ellipse cx="108" cy="140" rx="6" ry="10.5" fill="#1A1625"/><ellipse cx="132" cy="140" rx="6" ry="10.5" fill="#1A1625"/></g>
+<g class="zz-fpaws"><ellipse cx="106" cy="99.5" rx="10" ry="7" fill="#1A1625" stroke="#fff" stroke-width="1.8"/><ellipse cx="134" cy="99.5" rx="10" ry="7" fill="#1A1625" stroke="#fff" stroke-width="1.8"/><path d="M102.5 103.5 V106 M109.5 103.5 V106 M130.5 103.5 V106 M137.5 103.5 V106" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>
+
+</g>
+<path class="zz-z" style="animation-delay:0.0s" d="M150 66 H158 L150 74 H158" fill="none" stroke="#7C5CFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path class="zz-z" style="animation-delay:1.2s" d="M161 54 H171 L161 64 H171" fill="none" stroke="#7C5CFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path class="zz-z" style="animation-delay:2.4s" d="M174 40 H186 L174 52 H186" fill="none" stroke="#7C5CFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -38,7 +38,7 @@ export default function Debts() {
           </div>
         ) : data?.length === 0 || data?.length === undefined ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <img src="/mascot/ghost-empty.svg" alt="" className="mb-6 h-56 w-56" />
+            <img src="/mascot/cat-empty.svg" alt="" className="mb-6 h-56 w-56" />
             <h3 className="text-xl font-semibold text-white mb-2">No tienes deudas registradas</h3>
             <p className="text-gray-400 mb-6 max-w-md">
               Comienza agregando tu primera deuda para llevar un control detallado de tus obligaciones financieras.

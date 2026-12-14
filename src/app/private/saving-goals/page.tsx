@@ -25,7 +25,7 @@ export default function SavingGoals() {
             <></>
           ) : data.length === 0 ? (
             <div className="flex flex-col gap-3 items-center m-auto w-full">
-              <img src="/mascot/ghost-empty.svg" alt="" className="h-56 w-56" />
+              <img src="/mascot/cat-empty.svg" alt="" className="h-56 w-56" />
               <small className="opacity-50 italic font-medium text-white">
                 ¡No has registrado ninguna meta de ahorro aún! Comienza a crear
                 tus objetivos financieros.

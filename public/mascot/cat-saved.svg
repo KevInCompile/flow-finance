@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Gato fantasma saltando de alegría entre destellos y monedas">
+<style>
+.ok-body,.ok-head,.ok-pup,.ok-tail,.ok-shadow{transform-box:view-box;animation-duration:2.6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+@media (prefers-reduced-motion:reduce){.ok-body,.ok-head,.ok-pup,.ok-tail,.ok-shadow{animation:none!important}}
+
+.ok-body{transform-origin:120px 224px;animation-name:ok-jump}
+.ok-head{animation-name:ok-head}
+.ok-pup{transform-origin:120px 84px;animation-name:ok-pup}
+.ok-tail{transform-origin:162px 166px;animation:ok-wag .4s ease-in-out infinite}
+.ok-shadow{transform-origin:120px 231px;animation-name:ok-shadow}
+.ok-conf{transform-box:fill-box;transform-origin:center;opacity:0;animation:ok-conf 2.6s ease-out infinite}
+.ok-fly{opacity:0;animation:ok-fly 2.6s ease-out infinite}
+@keyframes ok-jump{0%,70%,100%{transform:translateY(0) scale(1,1)}12%{transform:translateY(4px) scale(1.06,.94)}32%{transform:translateY(-26px) scale(.96,1.04)}50%{transform:translateY(2px) scale(1.04,.96)}60%{transform:translateY(0) scale(1,1)}}
+@keyframes ok-head{0%,14%,60%,100%{transform:translateY(0)}26%,46%{transform:translateY(-9px)}}
+@keyframes ok-pup{0%,14%,60%,100%{transform:scale(1)}26%,46%{transform:scale(1.2)}}
+@keyframes ok-wag{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}}
+@keyframes ok-shadow{0%,70%,100%{transform:scale(1)}12%{transform:scale(1.1)}32%{transform:scale(.6)}}
+@keyframes ok-conf{0%,24%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}34%{opacity:1}62%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1) rotate(90deg)}84%,100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 22px)) scale(.8) rotate(160deg)}}
+@keyframes ok-fly{0%,22%{opacity:0;transform:translate(0,0)}30%{opacity:1}56%{opacity:1;transform:translate(var(--dx),var(--dy))}78%,100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 30px))}}
+@media (prefers-reduced-motion:reduce){.ok-conf,.ok-fly{animation:none!important;opacity:0}}
+</style>
+<defs><mask id="ok-hm" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><path d="M0 0 H240 V114 H158 C152 103 138 96 120 96 C102 96 88 103 82 114 H0 Z" fill="#fff"/></mask></defs>
+<ellipse class="ok-shadow" cx="120" cy="231" rx="54" ry="6" fill="#7C5CFF" opacity=".16"/>
+<g class="ok-fly" style="--dx:-62px;--dy:-54px"><circle cx="120" cy="150" r="7" fill="#F5B829" stroke="#1A1625" stroke-width="2.4"/><path d="M120 147.1 V152.9" stroke="#1A1625" stroke-width="2" stroke-linecap="round"/></g><g class="ok-fly" style="--dx:62px;--dy:-58px;animation-delay:.06s"><circle cx="120" cy="150" r="7" fill="#F5B829" stroke="#1A1625" stroke-width="2.4"/><path d="M120 147.1 V152.9" stroke="#1A1625" stroke-width="2" stroke-linecap="round"/></g>
+<g class="ok-body">
+<path class="ok-tail" d="M158 168 C178 160 187 141 181 121 C179 114 171 114 172 121" fill="none" stroke="#1A1625" stroke-width="9" stroke-linecap="round"/>
+<g class="ok-lpaw"><ellipse cx="88" cy="220" rx="13" ry="8.5" fill="#1A1625"/></g>
+<g class="ok-rpaw"><ellipse cx="152" cy="220" rx="13" ry="8.5" fill="#1A1625"/></g>
+
+<g mask="url(#ok-hm)"><g class="ok-head"><path d="M89 106 C85 92 87 76 93 66 L95 44 C95 42 97 41 99 43 L112 57 C118 55 124 55 130 57 L143 43 C145 41 147 42 147 44 L147 66 C153 76 155 92 151 106 Z" fill="#1A1625"/>
+<path d="M90 89 L73 85.5 M90 94.5 L75 97 M150 89 L167 85.5 M150 94.5 L165 97" stroke="#1A1625" stroke-width="1.8" stroke-linecap="round"/><circle cx="108" cy="84" r="8" fill="#fff"/><circle cx="132" cy="84" r="8" fill="#fff"/><g class="ok-pup"><circle cx="108" cy="84" r="4.6" fill="#1A1625"/><circle cx="109.6" cy="82.2" r="1.5" fill="#fff"/><circle cx="132" cy="84" r="4.6" fill="#1A1625"/><circle cx="133.6" cy="82.2" r="1.5" fill="#fff"/></g></g></g>
+<path d="M120 96 C146 96 160 116 162 140 C164 162 172 182 186 196 C194 204 190 212 180 210 C172 218 160 220 150 214 C140 222 126 222 116 216 C104 222 90 222 82 214 C72 218 60 214 58 206 C48 206 46 196 56 190 C70 178 76 160 78 140 C80 116 94 96 120 96 Z" fill="#fff" stroke="#1A1625" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M97 152 C95 172 93 190 93 208 M120 162 C120 182 119 200 117 214 M143 152 C145 172 149 190 156 207" fill="none" stroke="#1A1625" stroke-width="2.6" stroke-linecap="round"/>
+<g class="ok-seyes"><ellipse cx="108" cy="140" rx="6" ry="10.5" fill="#1A1625"/><ellipse cx="132" cy="140" rx="6" ry="10.5" fill="#1A1625"/></g>
+<g class="ok-fpaws"><ellipse cx="106" cy="99.5" rx="10" ry="7" fill="#1A1625" stroke="#fff" stroke-width="1.8"/><ellipse cx="134" cy="99.5" rx="10" ry="7" fill="#1A1625" stroke="#fff" stroke-width="1.8"/><path d="M102.5 103.5 V106 M109.5 103.5 V106 M130.5 103.5 V106 M137.5 103.5 V106" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>
+
+</g>
+<path class="ok-conf" style="--dx:-50px;--dy:-24px;animation-delay:0.00s" d="M120 48 C120.96 53.04 120.96 53.04 126 54 C120.96 54.96 120.96 54.96 120 60 C119.04 54.96 119.04 54.96 114 54 C119.04 53.04 119.04 53.04 120 48 Z" fill="#7C5CFF"/><path class="ok-conf" style="--dx:46px;--dy:-30px;animation-delay:0.03s" d="M120 48 C120.96 53.04 120.96 53.04 126 54 C120.96 54.96 120.96 54.96 120 60 C119.04 54.96 119.04 54.96 114 54 C119.04 53.04 119.04 53.04 120 48 Z" fill="#F5B829"/><path class="ok-conf" style="--dx:-66px;--dy:10px;animation-delay:0.06s" d="M120 49 C120.8 53.2 120.8 53.2 125 54 C120.8 54.8 120.8 54.8 120 59 C119.2 54.8 119.2 54.8 115 54 C119.2 53.2 119.2 53.2 120 49 Z" fill="#B9A8FF"/><path class="ok-conf" style="--dx:64px;--dy:6px;animation-delay:0.09s" d="M120 49 C120.8 53.2 120.8 53.2 125 54 C120.8 54.8 120.8 54.8 120 59 C119.2 54.8 119.2 54.8 115 54 C119.2 53.2 119.2 53.2 120 49 Z" fill="#7C5CFF"/><path class="ok-conf" style="--dx:-24px;--dy:-48px;animation-delay:0.12s" d="M120 49 C120.8 53.2 120.8 53.2 125 54 C120.8 54.8 120.8 54.8 120 59 C119.2 54.8 119.2 54.8 115 54 C119.2 53.2 119.2 53.2 120 49 Z" fill="#F5B829"/><path class="ok-conf" style="--dx:26px;--dy:-52px;animation-delay:0.15s" d="M120 48 C120.96 53.04 120.96 53.04 126 54 C120.96 54.96 120.96 54.96 120 60 C119.04 54.96 119.04 54.96 114 54 C119.04 53.04 119.04 53.04 120 48 Z" fill="#B9A8FF"/><path class="ok-conf" style="--dx:-76px;--dy:-16px;animation-delay:0.18s" d="M120 50 C120.64 53.36 120.64 53.36 124 54 C120.64 54.64 120.64 54.64 120 58 C119.36 54.64 119.36 54.64 116 54 C119.36 53.36 119.36 53.36 120 50 Z" fill="#F5B829"/><path class="ok-conf" style="--dx:78px;--dy:-18px;animation-delay:0.21s" d="M120 50 C120.64 53.36 120.64 53.36 124 54 C120.64 54.64 120.64 54.64 120 58 C119.36 54.64 119.36 54.64 116 54 C119.36 53.36 119.36 53.36 120 50 Z" fill="#B9A8FF"/>
+</svg>

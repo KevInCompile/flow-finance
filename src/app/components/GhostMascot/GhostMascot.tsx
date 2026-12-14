@@ -8,5 +8,5 @@ export default function GhostMascot({
   motion?: 'still' | 'enter' | 'pass'
 }) {
   const motionClass = motion === 'still' ? '' : `ghost-mascot-${motion}`
-  return <img src="/mascot/ghost-welcome.svg" alt="" className={`ghost-mascot ${motionClass} ${className}`} />
+  return <img src="/mascot/cat-peek.svg" alt="" className={`ghost-mascot ${motionClass} ${className}`} />
 }
