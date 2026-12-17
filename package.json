@@ -14,6 +14,7 @@
   "dependencies": {
     "@ai-sdk/deepseek": "0.1.12",
     "@ai-sdk/react": "^1.1.19",
+    "@neondatabase/serverless": "0.9.5",
     "@radix-ui/react-accordion": "^1.2.1",
     "@radix-ui/react-dialog": "1.1.1",
     "@radix-ui/react-label": "2.1.0",
