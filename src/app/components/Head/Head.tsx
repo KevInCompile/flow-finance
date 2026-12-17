@@ -11,7 +11,13 @@ export default function Head() {
   const [currency, setCurrency] = useState("COP");
 
   useEffect(() => {
-    const readCurrency = () => setCurrency(localStorage.getItem("userCurrency") || "COP");
+    const readCurrency = () => {
+      try {
+        setCurrency(localStorage.getItem("userCurrency") || "COP");
+      } catch {
+        setCurrency("COP");
+      }
+    };
     readCurrency();
     window.addEventListener("currency-changed", readCurrency);
     return () => window.removeEventListener("currency-changed", readCurrency);

@@ -30,7 +30,7 @@ export default function useExpenses() {
     const getData = async () => {
       const [error, result] = await ExpensesFetch()
       if (error) return toast(error)
-      setExpenses(result)
+      setExpenses(Array.isArray(result) ? result : [])
       setLoading(false)
     }
     getData()
