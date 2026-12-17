@@ -14,7 +14,7 @@ export default function useAccounts() {
     try {
       const [error, result] = await accountsFetch()
       if (error) return toast.error(error)
-      setData(result)
+      setData(Array.isArray(result) ? result : [])
       setLoading(false)
     } catch (e) {
     } finally {

@@ -29,6 +29,7 @@ export default function BentoInformation(props: Props) {
   const [accountSelected, setAccountSelected] = useState('')
 
   const combinedLineData = expenses.reduce((acc: any, expense: DataAgruped) => {
+    if (typeof expense.date_register !== 'string') return acc
     const day = parseInt(expense.date_register.split('-')[2])
     const isIncome = expense.type_income
     const key = isIncome ? 'valueincome' : 'value'

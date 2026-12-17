@@ -29,15 +29,21 @@ export default function Aside() {
         </button>
         <div className="flex items-center justify-start px-2 py-5 gap-2">
           <div className="flex items-center justify-center w-14 h-14 border-2 border-[var(--palette)] p-1 rounded-full">
-            <Image
-              src={avatar}
-              className="rounded-full w-12 h-12 p-1"
-              loading="lazy"
-              decoding="async"
-              alt="Avatar"
-              width={30}
-              height={30}
-            />
+            {avatar ? (
+              <Image
+                src={avatar}
+                className="rounded-full w-12 h-12 p-1"
+                loading="lazy"
+                decoding="async"
+                alt="Avatar"
+                width={30}
+                height={30}
+              />
+            ) : (
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-sm font-bold text-white">
+                {session?.user?.name?.slice(0, 1) || "?"}
+              </span>
+            )}
           </div>
           <span className="text-purple-500 text-xl font-bold">
             {session?.user?.name}

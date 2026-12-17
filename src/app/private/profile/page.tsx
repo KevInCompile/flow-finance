@@ -23,9 +23,18 @@ export default function ValidateUser() {
     if (status === "authenticated" && !loadingGetUser) markProfileReady();
   }, [status, loadingGetUser, markProfileReady]);
 
+  useEffect(() => {
+    if (!currency) return;
+    try {
+      localStorage.setItem("userCurrency", currency);
+      window.dispatchEvent(new Event("currency-changed"));
+    } catch {
+      // WhatsApp and other in-app browsers can block storage. The resume still opens.
+    }
+  }, [currency]);
+
   if (status !== "authenticated") return null;
   if (loadingGetUser) return covered ? null : <FinanceEntrance leaving={false} />;
   if (!currency) return <ChooseCurrency setDataSaved={setDataSaved} />;
-  localStorage.setItem("userCurrency", currency);
   return <Resume />;
 }

@@ -9,7 +9,7 @@ export default function useIncomes() {
 
   const getData = async () => {
     const response = await serviceIncomes()
-    if (response.length) return setData(response)
+    if (Array.isArray(response) && response.length) return setData(response)
     return setData([])
   }
 

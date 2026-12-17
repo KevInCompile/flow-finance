@@ -29,15 +29,24 @@ export const formatCurrency = (value: number): string => {
   }
   
   if (typeof window !== 'undefined') {
-    const userCurrency = window.localStorage.getItem('userCurrency') || 'COP'
-    const formatter = new Intl.NumberFormat(
-      currencyToLocale[userCurrency] || 'en-US',
-      {
-        style: 'currency',
-        currency: userCurrency,
-      }
-    )
-    return formatter.format(value)
+    let userCurrency = 'COP'
+    try {
+      userCurrency = window.localStorage.getItem('userCurrency') || 'COP'
+    } catch {
+      userCurrency = 'COP'
+    }
+    try {
+      const formatter = new Intl.NumberFormat(
+        currencyToLocale[userCurrency] || 'en-US',
+        {
+          style: 'currency',
+          currency: userCurrency,
+        }
+      )
+      return formatter.format(value)
+    } catch {
+      return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(value)
+    }
   }
   return '0'
 }

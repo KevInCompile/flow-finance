@@ -47,6 +47,7 @@ export default function TableTransactions(props: Transactions) {
       <div className="overflow-y-auto movimientos">
         {props.isAgruped
           ? gastosAgrupados.map((item: DataAgruped) => {
+              if (typeof item.date_register !== 'string') return null
               const [year, month, day] = item.date_register.split('-').map(Number);
               const dateExpense = new Date(year, month - 1, day);
               const monthExpense = dateExpense.getMonth();
@@ -130,6 +131,7 @@ export default function TableTransactions(props: Transactions) {
               return null; // Retorno nulo si no coincide el mes
             })
           : [...props.data].sort((a, b) => b.value - a.value).map((item: DataAgruped) => {
+              if (typeof item.date_register !== 'string') return null
               const [year, month, day] = item.date_register.split('-').map(Number);
               const dateExpense = new Date(year, month - 1, day);
               const monthExpense = dateExpense.getMonth();

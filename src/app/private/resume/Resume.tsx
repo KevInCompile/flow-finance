@@ -40,12 +40,12 @@ export default function Resume() {
   }, []);
 
   // Combines expenses and incomes into a single transactions array
-  const transactions = [...expenses, ...incomes];
+  const transactions = [...(Array.isArray(expenses) ? expenses : []), ...(Array.isArray(incomes) ? incomes : [])];
 
   // Filters transactions for the current month and year, and sorts them by date
   const transactionsFilterForDate = transactions
     .filter((gasto) => {
-      if (!gasto.date_register) return false;
+      if (typeof gasto.date_register !== "string") return false;
       const [year, month] = gasto.date_register.split("-");
       return parseInt(year) === anioActual && parseInt(month) - 1 === mesActual;
     })
@@ -94,7 +94,7 @@ export default function Resume() {
                   <div className="bg-gray-700 rounded-md animate-pulse h-4 w-40" />
                   <div className="bg-gray-700 rounded-md animate-pulse h-3 w-32" />
                 </div>
-              ) : !salary.salary_net_monthly ? (
+              ) : !salary?.salary_net_monthly ? (
                 <RegisterSalaryModal setRefetching={setRefetching} />
               ) : (
                 <div className="flex items-center gap-3">
