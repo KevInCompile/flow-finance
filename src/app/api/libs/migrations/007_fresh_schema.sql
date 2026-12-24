@@ -29,8 +29,13 @@ CREATE TABLE IF NOT EXISTS expenses (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   date_register DATE DEFAULT CURRENT_DATE,
   description VARCHAR(100),
-  value NUMERIC(15, 2)
+  value NUMERIC(15, 2),
+  external_id TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_expenses_user_external_id
+  ON expenses (user_id, external_id)
+  WHERE external_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS debts (
   id SERIAL PRIMARY KEY,
@@ -61,8 +66,13 @@ CREATE TABLE IF NOT EXISTS incomes (
   type_income VARCHAR(50),
   account_id INT REFERENCES accounts(id),
   value NUMERIC(15, 2),
-  date VARCHAR(20)
+  date VARCHAR(20),
+  external_id TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_incomes_user_external_id
+  ON incomes (user_id, external_id)
+  WHERE external_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS exchanges (
   id SERIAL PRIMARY KEY,

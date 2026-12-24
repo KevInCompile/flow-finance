@@ -61,6 +61,15 @@ async function remoteSql(strings: TemplateStringsArray, ...values: SqlValues) {
 export const sql: Sql = (strings, ...values) =>
   isLocalDatabase() ? localSql(strings, ...values) : remoteSql(strings, ...values)
 
+/** Execute a raw SQL string (migrations). Prefer tagged `sql` for app queries. */
+export async function queryRaw(text: string): Promise<SqlResult> {
+  if (isLocalDatabase()) {
+    return pool().query(text)
+  }
+  const { sql: vercelSql } = await import('@vercel/postgres')
+  return vercelSql.query(text)
+}
+
 export async function withTransaction<T>(run: (query: Sql) => Promise<T>) {
   const client: PoolClient = await pool().connect()
   const query: Sql = (strings, ...values) => client.query(statement(strings, values), values)
