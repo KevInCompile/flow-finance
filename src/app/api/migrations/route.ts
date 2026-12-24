@@ -1,58 +1,91 @@
-import { sql } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
+import { assertCronAuth } from '@/lib/cron-auth'
+import { queryRaw } from '@/lib/db-raw'
 
-export async function GET() {
+function splitStatements(migrationSQL: string) {
+  return migrationSQL
+    .split(';')
+    .map((statement) => statement.trim())
+    .filter((statement) => {
+      if (!statement.length) return false
+      const withoutComments = statement
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('--'))
+        .join('\n')
+        .trim()
+      return withoutComments.length > 0
+    })
+}
+
+export async function GET(request: Request) {
+  const unauthorized = assertCronAuth(request)
+  if (unauthorized) return unauthorized
+
   try {
-    // Read the migration file
-    const migrationPath = path.join(process.cwd(), 'src/app/api/libs/migrations/run-migrations.sql')
-    const migrationSQL = fs.readFileSync(migrationPath, 'utf8')
-    
-    // Split the SQL into individual statements
-    const statements = migrationSQL
-      .split(';')
-      .map(statement => statement.trim())
-      .filter(statement => statement.length > 0)
-    
-    const results = []
-    
-    // Execute each statement
-    for (const statement of statements) {
-      try {
-        // Skip SELECT statements that are for verification only
-        if (statement.toUpperCase().startsWith('SELECT')) {
-          const result = await sql`${statement}`
+    const migrationsDir = path.join(process.cwd(), 'src/app/api/libs/migrations')
+    const files = fs
+      .readdirSync(migrationsDir)
+      .filter((name) => name.endsWith('.sql'))
+      .sort((a, b) => a.localeCompare(b))
+
+    const results: {
+      file: string
+      statement: string
+      status?: string
+      error?: string
+      result?: unknown
+    }[] = []
+
+    for (const file of files) {
+      const migrationSQL = fs.readFileSync(path.join(migrationsDir, file), 'utf8')
+      const statements = splitStatements(migrationSQL)
+
+      for (const statement of statements) {
+        try {
+          if (statement.toUpperCase().startsWith('SELECT')) {
+            const result = await queryRaw(statement)
+            results.push({
+              file,
+              statement: statement.substring(0, 100) + '...',
+              result: 'rows' in result ? result.rows : result,
+            })
+          } else {
+            await queryRaw(statement)
+            results.push({
+              file,
+              statement: statement.substring(0, 100) + '...',
+              status: 'success',
+            })
+          }
+        } catch (error: unknown) {
           results.push({
+            file,
             statement: statement.substring(0, 100) + '...',
-            result: result.rows
-          })
-        } else {
-          await sql`${statement}`
-          results.push({
-            statement: statement.substring(0, 100) + '...',
-            status: 'success'
+            status: 'error',
+            error: error instanceof Error ? error.message : String(error),
           })
         }
-      } catch (error: any) {
-        results.push({
-          statement: statement.substring(0, 100) + '...',
-          status: 'error',
-          error: error.message
-        })
       }
     }
-    
-    return NextResponse.json({
-      message: 'Migrations executed',
-      total_statements: statements.length,
-      results
-    }, { status: 200 })
-    
-  } catch (error: any) {
-    return NextResponse.json({
-      error: 'Migration failed',
-      details: error.message
-    }, { status: 500 })
+
+    return NextResponse.json(
+      {
+        message: 'Migrations executed',
+        files,
+        total_statements: results.length,
+        results,
+      },
+      { status: 200 },
+    )
+  } catch (error: unknown) {
+    return NextResponse.json(
+      {
+        error: 'Migration failed',
+        details: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 },
+    )
   }
 }
