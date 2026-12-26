@@ -12,6 +12,16 @@ export type StoredAiSettings = {
   apiKey: string
 }
 
+export type PublicAiSettings =
+  | { configured: false }
+  | {
+      configured: true
+      provider: ProviderId
+      model: string
+      baseUrl: string
+      keyHint: string | null
+    }
+
 let tableReady: Promise<void> | null = null
 
 export function ensureAiTable() {
@@ -54,15 +64,36 @@ export async function getAiSettings(userId: string): Promise<StoredAiSettings | 
   }
 }
 
-export async function getAiSettingsPublic(userId: string) {
-  const settings = await getAiSettings(userId)
-  if (!settings) return { configured: false as const }
+/**
+ * Public settings for the UI. If the stored ciphertext cannot be decrypted
+ * (key rotated without legacy secret), still returns configured metadata with
+ * `keyHint: null` so the user can replace or delete the key.
+ */
+export async function getAiSettingsPublic(userId: string): Promise<PublicAiSettings> {
+  await ensureAiTable()
+  const { rows } = await sql`
+    SELECT provider, model, base_url, api_key_encrypted
+    FROM user_ai_settings
+    WHERE user_id = ${userId}
+  `
+  const row = rows[0]
+  if (!row) return { configured: false }
+  const provider = findProvider(row.provider)
+  if (!provider) return { configured: false }
+
+  let keyHint: string | null = null
+  try {
+    keyHint = hintSecret(decryptSecret(row.api_key_encrypted))
+  } catch {
+    keyHint = null
+  }
+
   return {
-    configured: true as const,
-    provider: settings.provider,
-    model: settings.model,
-    baseUrl: settings.baseUrl ?? '',
-    keyHint: hintSecret(settings.apiKey),
+    configured: true,
+    provider: provider.id,
+    model: String(row.model),
+    baseUrl: row.base_url == null ? '' : String(row.base_url),
+    keyHint,
   }
 }
 
@@ -74,8 +105,16 @@ export async function saveAiSettings(input: {
   apiKey?: string
 }) {
   await ensureAiTable()
-  const current = await getAiSettings(input.userId)
-  const apiKey = input.apiKey?.trim() || current?.apiKey
+  const providedKey = input.apiKey?.trim()
+  let apiKey = providedKey
+
+  // Only decrypt the existing key when the caller did not supply a replacement.
+  // That lets users overwrite an undecryptable ciphertext after a key rotation.
+  if (!apiKey) {
+    const current = await getAiSettings(input.userId)
+    apiKey = current?.apiKey
+  }
+
   if (!apiKey) throw new Error('La API key es obligatoria')
 
   const encrypted = encryptSecret(apiKey)

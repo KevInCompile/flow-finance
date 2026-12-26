@@ -2,7 +2,8 @@ import { isIP } from 'net'
 
 /**
  * Returns true when `ip` is loopback, private, link-local, multicast,
- * unspecified, ULA IPv6, or an IPv4-mapped IPv6 form of a blocked IPv4.
+ * unspecified, ULA IPv6, CGNAT, NAT64, 6to4, deprecated site-local,
+ * or an IPv4-mapped IPv6 form of a blocked IPv4.
  */
 export function isBlockedIpAddress(ip: string): boolean {
   const normalized = ip.trim().toLowerCase()
@@ -23,6 +24,8 @@ function isBlockedIpv4(ip: string): boolean {
   if (a === 0) return true
   // 10.0.0.0/8
   if (a === 10) return true
+  // 100.64.0.0/10 CGNAT (RFC 6598)
+  if (a === 100 && b >= 64 && b <= 127) return true
   // 127.0.0.0/8
   if (a === 127) return true
   // 169.254.0.0/16 link-local
@@ -51,10 +54,18 @@ function isBlockedIpv6(ip: string): boolean {
   if (expanded === '0000:0000:0000:0000:0000:0000:0000:0001') return true
 
   const first = parseInt(expanded.slice(0, 4), 16)
+  const second = parseInt(expanded.slice(5, 9), 16)
+
+  // 64:ff9b::/96 NAT64
+  if (first === 0x0064 && second === 0xff9b) return true
+  // 2002::/16 6to4
+  if (first === 0x2002) return true
   // fc00::/7 unique local
   if ((first & 0xfe00) === 0xfc00) return true
   // fe80::/10 link-local
   if ((first & 0xffc0) === 0xfe80) return true
+  // fec0::/10 deprecated site-local
+  if ((first & 0xffc0) === 0xfec0) return true
   // ff00::/8 multicast
   if ((first & 0xff00) === 0xff00) return true
 

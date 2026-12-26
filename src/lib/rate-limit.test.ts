@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { checkRateLimit, resetRateLimitStore } from './rate-limit'
+import {
+  checkRateLimit,
+  RATE_LIMIT_MAX_ENTRIES,
+  rateLimitStoreSize,
+  resetRateLimitStore,
+} from './rate-limit'
 
 describe('checkRateLimit', () => {
   beforeEach(() => {
@@ -33,5 +38,23 @@ describe('checkRateLimit', () => {
 
     vi.advanceTimersByTime(10_001)
     expect(checkRateLimit({ key: 'c', limit: 1, windowMs: 10_000 })).toBeNull()
+  })
+
+  it('prunes expired entries so the store does not retain stale keys', () => {
+    for (let i = 0; i < 5; i++) {
+      checkRateLimit({ key: `stale-${i}`, limit: 5, windowMs: 1_000 })
+    }
+    expect(rateLimitStoreSize()).toBe(5)
+
+    vi.advanceTimersByTime(1_001)
+    checkRateLimit({ key: 'fresh', limit: 5, windowMs: 60_000 })
+    expect(rateLimitStoreSize()).toBe(1)
+  })
+
+  it('caps the maximum number of live buckets', () => {
+    for (let i = 0; i < RATE_LIMIT_MAX_ENTRIES + 25; i++) {
+      checkRateLimit({ key: `cap-${i}`, limit: 100, windowMs: 60_000 })
+    }
+    expect(rateLimitStoreSize()).toBeLessThanOrEqual(RATE_LIMIT_MAX_ENTRIES)
   })
 })

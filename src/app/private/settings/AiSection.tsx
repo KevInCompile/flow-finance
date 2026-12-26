@@ -9,7 +9,7 @@ type PublicSettings = {
   provider: ProviderId
   model: string
   baseUrl: string
-  keyHint: string
+  keyHint: string | null
 }
 
 const EMPTY: PublicSettings = {

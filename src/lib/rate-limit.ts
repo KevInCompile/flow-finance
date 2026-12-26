@@ -16,9 +16,34 @@ type Bucket = {
 
 const store = new Map<string, Bucket>()
 
+/** Soft cap so a busy process cannot grow the map without bound. */
+export const RATE_LIMIT_MAX_ENTRIES = 10_000
+
 /** Clears all buckets — intended for tests. */
 export function resetRateLimitStore() {
   store.clear()
+}
+
+/** Current bucket count — intended for tests. */
+export function rateLimitStoreSize() {
+  return store.size
+}
+
+function pruneExpired(now: number) {
+  Array.from(store.entries()).forEach(([key, bucket]) => {
+    if (bucket.resetAt <= now) store.delete(key)
+  })
+}
+
+function enforceMaxEntries() {
+  if (store.size <= RATE_LIMIT_MAX_ENTRIES) return
+
+  const entries = Array.from(store.entries()).sort((a, b) => a[1].resetAt - b[1].resetAt)
+  while (store.size > RATE_LIMIT_MAX_ENTRIES && entries.length > 0) {
+    const next = entries.shift()
+    if (!next) break
+    store.delete(next[0])
+  }
 }
 
 /**
@@ -28,14 +53,17 @@ export function resetRateLimitStore() {
 export function checkRateLimit(options: RateLimitOptions): NextResponse | null {
   const { key, limit, windowMs } = options
   const now = Date.now()
-  let bucket = store.get(key)
 
+  pruneExpired(now)
+
+  let bucket = store.get(key)
   if (!bucket || bucket.resetAt <= now) {
     bucket = { count: 0, resetAt: now + windowMs }
     store.set(key, bucket)
   }
 
   bucket.count += 1
+  enforceMaxEntries()
 
   if (bucket.count > limit) {
     const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))
