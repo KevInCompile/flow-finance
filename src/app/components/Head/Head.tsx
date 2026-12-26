@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import MenuIcon from "@/app/icons/MenuIcon";
 import Aside from "./Aside";
 import GoogleIcon from "@/app/icons/GoogleIcon";
+import { APP_VERSION } from "@/lib/version";
 
 export default function Head() {
   const { data: session } = useSession();
@@ -52,7 +53,7 @@ export default function Head() {
           </div>
         ) : (
           <div className="bg-[#DDDDDD] font-bold bg-blur rounded-xl p-2 px-5 text-black">
-            v0.3.3
+            v{APP_VERSION}
           </div>
         )}
       </div>
