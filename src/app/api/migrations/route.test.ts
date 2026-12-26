@@ -5,10 +5,10 @@ import path from 'path'
 describe('migrations route hardening', () => {
   const source = readFileSync(path.join(__dirname, 'route.ts'), 'utf8')
 
-  it('only exposes POST and tracks schema_migrations', () => {
+  it('only exposes POST and delegates to the atomic runner', () => {
     expect(source).toContain('export async function POST')
     expect(source).not.toMatch(/export async function GET/)
-    expect(source).toContain('schema_migrations')
+    expect(source).toContain('runPendingMigrations')
     expect(source).toContain('assertCronAuth')
   })
 

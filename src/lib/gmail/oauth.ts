@@ -16,9 +16,9 @@ function requireGoogleCreds() {
 }
 
 function stateSecret() {
-  const secret = process.env.NEXTAUTH_SECRET || process.env.GMAIL_OAUTH_STATE_SECRET
+  const secret = process.env.GMAIL_OAUTH_STATE_SECRET || process.env.NEXTAUTH_SECRET
   if (!secret) {
-    throw new Error('Falta NEXTAUTH_SECRET para firmar el estado OAuth')
+    throw new Error('Falta GMAIL_OAUTH_STATE_SECRET o NEXTAUTH_SECRET para firmar el estado OAuth')
   }
   return secret
 }

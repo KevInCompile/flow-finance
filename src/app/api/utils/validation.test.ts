@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  debtCreateSchema,
   expenseCreateSchema,
   incomeCreateSchema,
   paymentCreateSchema,
@@ -57,5 +58,21 @@ describe('zod API validation', () => {
     expect(parsed.payValue).toBe(100)
     // Fields may exist on the object for contract compatibility, but routes must ignore them.
     expect(parsed).toHaveProperty('paymentType', 'Pago de cuota')
+  })
+
+  it('treats blank/null/undefined/NaN debt interest as 0', () => {
+    const base = {
+      description: 'Car loan',
+      installments: 12,
+      totalamount: 1000,
+      startdate: '2024-01-01',
+    }
+
+    for (const interest of ['', null, undefined, Number.NaN] as const) {
+      expect(parseOrThrow(debtCreateSchema, { ...base, interest })).toMatchObject({
+        description: 'Car loan',
+        interest: 0,
+      })
+    }
   })
 })

@@ -12,6 +12,7 @@ describe('gmail oauth state signing', () => {
     delete process.env.NEXTAUTH_SECRET
     delete process.env.NEXTAUTH_URL
     delete process.env.APP_URL
+    delete process.env.GMAIL_OAUTH_STATE_SECRET
   })
 
   it('creates a verifiable HMAC state bound to userId and expiry', async () => {
@@ -43,5 +44,19 @@ describe('gmail oauth state signing', () => {
     const { gmailRedirectUri, trustedAppOrigin } = await import('./oauth')
     expect(trustedAppOrigin()).toBe('https://trusted.example.com')
     expect(gmailRedirectUri()).toBe('https://trusted.example.com/api/gmail/callback')
+  })
+
+  it('prefers GMAIL_OAUTH_STATE_SECRET over NEXTAUTH_SECRET for HMAC', async () => {
+    process.env.NEXTAUTH_SECRET = 'nextauth-secret'
+    process.env.GMAIL_OAUTH_STATE_SECRET = 'gmail-dedicated-secret'
+    const { createOAuthState, verifyOAuthState } = await import('./oauth')
+    const state = createOAuthState('user-123')
+    expect(verifyOAuthState(state, 'user-123')).toBe(true)
+
+    vi.resetModules()
+    process.env.NEXTAUTH_SECRET = 'nextauth-secret'
+    delete process.env.GMAIL_OAUTH_STATE_SECRET
+    const nextAuthOnly = await import('./oauth')
+    expect(nextAuthOnly.verifyOAuthState(state, 'user-123')).toBe(false)
   })
 })

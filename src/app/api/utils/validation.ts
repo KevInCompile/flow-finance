@@ -70,12 +70,26 @@ export const paymentCreateSchema = z.object({
   interestPaid: z.coerce.number().finite().optional(),
 })
 
+function normalizeDebtInterest(value: unknown): unknown {
+  if (value === '' || value == null || (typeof value === 'number' && Number.isNaN(value))) {
+    return 0
+  }
+  return value
+}
+
 export const debtCreateSchema = z.object({
   description: z.string().trim().min(1).max(500),
   installments: z.coerce.number().int().positive().max(600),
   totalamount: finitePositive,
   startdate: z.string().trim().min(1).max(32),
-  interest: finiteNonNegative.max(1000),
+  interest: z.any().transform((value, ctx) => {
+    const parsed = finiteNonNegative.max(1000).safeParse(normalizeDebtInterest(value))
+    if (!parsed.success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Validation failed' })
+      return z.NEVER
+    }
+    return parsed.data
+  }),
   paydate: z.string().trim().max(32).optional().nullable(),
 })
 
