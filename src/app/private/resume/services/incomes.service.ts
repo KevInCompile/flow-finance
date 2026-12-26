@@ -5,7 +5,7 @@ export const serviceIncomes = async () => {
     const fetching = await axios.get(`/api/income`)
     const { data } = fetching
     return data.result
-  } catch (e) {
-    console.log(e)
+  } catch {
+    return undefined
   }
 }

@@ -52,7 +52,7 @@ export const GET = authMiddleware(async (request, session) => {
     const results = await sql`SELECT * FROM salary_settings where user_id = ${session.user.id}`
     return handleSuccess("Consult successly", 201, results.rows[0])
   } catch (error) {
-    console.log(error)
+    console.error('[salary]', error)
     return handleError(error, 500)
   }
 })

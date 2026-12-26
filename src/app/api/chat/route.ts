@@ -2,12 +2,17 @@ import { NextResponse } from 'next/server'
 import { authMiddleware } from '../middleware/auth'
 import { completeText } from '@/lib/ai/complete'
 import { getAiSettings } from '@/lib/ai/settings'
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 
 type CategoryTotal = { name: string; total: number }
 type LargeExpense = { description: string; category: string; value: number }
 
 export const POST = authMiddleware(async (request, session) => {
-  if (!session.user?.id) return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+  const limited = checkRateLimit({
+    key: `ai:${session.user.id}`,
+    ...RATE_LIMITS.ai,
+  })
+  if (limited) return limited
 
   const settings = await getAiSettings(session.user.id)
   if (!settings) {

@@ -1,3 +1,4 @@
+import { assertPublicHttps } from './settings'
 import { findProvider, type ProviderId } from './providers'
 
 type CompleteInput = {
@@ -14,16 +15,30 @@ export async function completeText(input: CompleteInput) {
   const provider = findProvider(input.provider)
   if (!provider) throw new Error('Proveedor de IA no soportado')
 
-  const baseURL = (input.baseURL || provider.baseURL).replace(/\/$/, '')
+  const customBaseURL = input.baseURL?.trim() || null
+  const baseURL = (customBaseURL || provider.baseURL).replace(/\/$/, '')
   if (!baseURL) throw new Error('Falta la URL del proveedor')
 
+  const revalidateCustomBase = Boolean(customBaseURL)
+
   if (provider.protocol === 'anthropic' && input.provider === 'anthropic') {
-    return completeAnthropic(input, baseURL)
+    return completeAnthropic(input, baseURL, revalidateCustomBase)
   }
-  return completeOpenAI(input, baseURL)
+  return completeOpenAI(input, baseURL, revalidateCustomBase)
 }
 
-async function completeOpenAI(input: CompleteInput, baseURL: string) {
+async function safeBaseURL(baseURL: string, revalidateCustomBase: boolean) {
+  if (!revalidateCustomBase) return baseURL.replace(/\/$/, '')
+  // Re-check immediately before fetch to cover stored URLs and DNS rebinding.
+  return assertPublicHttps(baseURL)
+}
+
+async function completeOpenAI(
+  input: CompleteInput,
+  baseURL: string,
+  revalidateCustomBase: boolean,
+) {
+  const safeBase = await safeBaseURL(baseURL, revalidateCustomBase)
   const body: Record<string, unknown> = {
     model: input.model,
     temperature: 0.3,
@@ -34,7 +49,7 @@ async function completeOpenAI(input: CompleteInput, baseURL: string) {
   }
   if (input.json) body.response_format = { type: 'json_object' }
 
-  const response = await fetch(`${baseURL}/chat/completions`, {
+  const response = await fetch(`${safeBase}/chat/completions`, {
     method: 'POST',
     redirect: 'error',
     headers: {
@@ -46,7 +61,7 @@ async function completeOpenAI(input: CompleteInput, baseURL: string) {
   })
 
   if (!response.ok && input.json && response.status === 400) {
-    return completeOpenAI({ ...input, json: false }, baseURL)
+    return completeOpenAI({ ...input, json: false }, baseURL, revalidateCustomBase)
   }
 
   const payload = await response.json().catch(() => null)
@@ -60,8 +75,13 @@ async function completeOpenAI(input: CompleteInput, baseURL: string) {
   return text
 }
 
-async function completeAnthropic(input: CompleteInput, baseURL: string) {
-  const response = await fetch(`${baseURL}/v1/messages`, {
+async function completeAnthropic(
+  input: CompleteInput,
+  baseURL: string,
+  revalidateCustomBase: boolean,
+) {
+  const safeBase = await safeBaseURL(baseURL, revalidateCustomBase)
+  const response = await fetch(`${safeBase}/v1/messages`, {
     method: 'POST',
     redirect: 'error',
     headers: {

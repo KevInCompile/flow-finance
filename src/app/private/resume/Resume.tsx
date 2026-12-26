@@ -66,8 +66,6 @@ export default function Resume() {
     }
   };
 
-  console.log({transactionsFilterForDate})
-
   return (
     <>
       <Head />
