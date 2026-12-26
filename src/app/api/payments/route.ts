@@ -1,17 +1,15 @@
 import { authMiddleware } from "../middleware/auth";
 import {
-  DELETE_PAYMENTS,
+  DELETE_OWNED_PAYMENT,
   INSERT_PAYMENTS,
-  SELECT_PAYMENTS,
-  // UPDATE_FORMATT_PAYMENTS,
-  // UPDATE_PAYMENTS,
+  VERIFY_DEBT_OWNERSHIP,
 } from "./services/payments.service";
 import { handleError } from "../utils/handleError";
 import { handleSuccess } from "../utils/handleSuccess";
 import { sql } from '@/lib/db'
 
 // Función para calcular la distribución de capital e intereses para un pago
-const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number) => {
+const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number, userId: string) => {
   // Obtener información de la deuda
   const debtResult = await sql`
     SELECT d.*,
@@ -19,7 +17,7 @@ const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number) 
            COALESCE(SUM(p.interest_paid), 0) as total_interest_paid
     FROM debts d
     LEFT JOIN payments p ON d.id = p.debts_id
-    WHERE d.id = ${debtId}
+    WHERE d.id = ${debtId} AND d.user_id = ${userId}
     GROUP BY d.id
   `
 
@@ -73,19 +71,26 @@ const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number) 
   }
 }
 
-export const POST = authMiddleware(async (req) => {
+export const POST = authMiddleware(async (req, session) => {
   const form = await req.json();
   const { debtID, paymentType, payValue, capitalPaid, interestPaid } = form;
+  const userId = session.user?.id
 
   if (!debtID) return handleError("Id is required");
+  if (!userId) return handleError("Unauthorized", 401);
 
   try {
+    const ownership = await VERIFY_DEBT_OWNERSHIP(debtID, userId)
+    if (!ownership.rowCount) {
+      return handleError("Deuda no encontrada", 404)
+    }
+
     let finalCapitalPaid = capitalPaid
     let finalInterestPaid = interestPaid
 
     // Si no se proporcionan capitalPaid e interestPaid, calcularlos
     if (finalCapitalPaid === undefined || finalInterestPaid === undefined) {
-      const breakdown = await calculatePaymentBreakdown(debtID, payValue)
+      const breakdown = await calculatePaymentBreakdown(debtID, payValue, userId)
       finalCapitalPaid = breakdown.capitalPaid
       finalInterestPaid = breakdown.interestPaid
     }
@@ -97,27 +102,22 @@ export const POST = authMiddleware(async (req) => {
 
     // INSERT TO SQL
     await INSERT_PAYMENTS(debtID, paymentType, payValue, finalCapitalPaid, finalInterestPaid);
-
-    // await UPDATE_FORMATT_PAYMENTS(payFormatted, debtID);
   } catch (error) {
     return handleError(error);
   }
   return handleSuccess("OK", 201);
 });
 
-export const DELETE = authMiddleware(async (req) => {
+export const DELETE = authMiddleware(async (req, session) => {
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
+  const userId = session.user?.id
 
   try {
     if (!id) return handleError("Id is required");
+    if (!userId) return handleError("Unauthorized", 401);
 
-    const result = await SELECT_PAYMENTS(id);
-    const { payvalue } = result.rows[0];
-    if (payvalue) {
-      // await UPDATE_PAYMENTS(payvalue, debtsid);
-      await DELETE_PAYMENTS(id);
-    }
+    await DELETE_OWNED_PAYMENT(id, userId);
     return handleSuccess("Payment deleted");
   } catch (e) {
     return handleError(e);

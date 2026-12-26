@@ -1,5 +1,5 @@
 import { authMiddleware } from '../middleware/auth'
-import { DELETE_SAVING_GOAL, SELECT_SAVING_GOALS } from './services/saving-goals.service'
+import { SELECT_SAVING_GOALS } from './services/saving-goals.service'
 import { handleSuccess } from '../utils/handleSuccess'
 import { handleError } from '../utils/handleError'
 import { updateSavingGoal } from './functions/update-saving-goal'
@@ -21,8 +21,14 @@ export const GET = authMiddleware(async (req, session) => {
 
 export const POST = authMiddleware(async (req, session) => {
   const body = await req.json()
+  const { moneySaved, goal, nameGoal } = body
   try {
-    const result = await insertNewSavingGoal({ ...body, user_id: session.user?.id })
+    const result = await insertNewSavingGoal({
+      moneySaved,
+      goal,
+      nameGoal,
+      user_id: session.user?.id,
+    })
     return handleSuccess('Saving goal inserted', 201, result)
   } catch (e) {
     return handleError(e)
@@ -43,13 +49,23 @@ export const DELETE = authMiddleware(async (req, session) => {
   }
 })
 
-export const PUT = authMiddleware(async (req) => {
+export const PUT = authMiddleware(async (req, session) => {
   const body = await req.json()
   if (!body.amount || !body.accountId || !body.savingGoalId) {
     return handleError('amount, accountId, and savingGoalId are required', 400)
   }
+  if (!session.user?.id) {
+    return handleError('Unauthorized', 401)
+  }
   try {
-    const result = await updateSavingGoal(body)
+    const result = await updateSavingGoal(
+      {
+        amount: body.amount,
+        accountId: body.accountId,
+        savingGoalId: body.savingGoalId,
+      },
+      session.user.id,
+    )
     return handleSuccess('Saving goal updated', 200, result)
   } catch (e) {
     return handleError(e)

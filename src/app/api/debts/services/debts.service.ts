@@ -1,4 +1,4 @@
-import { sql } from '@/lib/db'
+import { sql, withTransaction } from '@/lib/db'
 const INSERT_DEBTS = async (
   user_id: string | null | undefined,
   installments: number,
@@ -185,8 +185,29 @@ const GET_DEBTS = (user_id: string | null | undefined) => sql`SELECT * FROM debt
 const GET_DEBTS_PAYMENTS = (id: number) => sql`SELECT * FROM payments WHERE debts_id = ${id} ORDER BY pay_day ASC`
 
 const DELETE_DEBTS = async (user_id: string | null | undefined, id: number) => {
-  await sql`DELETE FROM payments WHERE debts_id = ${id}`
-  await sql`DELETE FROM debts WHERE id = ${id} AND user_id = ${user_id}`
+  await withTransaction(async (query) => {
+    const ownership = await query`
+      SELECT id FROM debts WHERE id = ${id} AND user_id = ${user_id}
+    `
+    if (!ownership.rowCount) {
+      throw new Error('Debt not found')
+    }
+
+    await query`
+      DELETE FROM payments p
+      USING debts d
+      WHERE p.debts_id = d.id
+        AND d.id = ${id}
+        AND d.user_id = ${user_id}
+    `
+
+    const deleted = await query`
+      DELETE FROM debts WHERE id = ${id} AND user_id = ${user_id}
+    `
+    if (!deleted.rowCount) {
+      throw new Error('Debt not found')
+    }
+  })
 }
 
 // Función para calcular interés acumulado diario considerando pagos y cuotas vencidas
