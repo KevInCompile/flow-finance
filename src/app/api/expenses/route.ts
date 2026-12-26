@@ -7,9 +7,14 @@ import { GET_EXPENSES } from './services/expenses.service'
 export const POST = authMiddleware(async (request, session) => {
   try {
     const form = await request.json()
+    const { value, accountid, categoryid, description, date } = form
     const result = await insertExpense({
       user_id: session.user?.id,
-      ...form,
+      value,
+      accountid,
+      categoryid,
+      description,
+      date,
     })
     return NextResponse.json({ message: 'Expense added', result: { ...result, type: 'expense' } }, { status: 200 })
   } catch (error) {

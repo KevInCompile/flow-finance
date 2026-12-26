@@ -38,11 +38,12 @@ export const PUT = authMiddleware(async (request, session) => {
   const { searchParams } = new URL(request.url)
   const id = searchParams.get('id')
   const body = await request.json()
+  const { name, value } = body
 
   if (!id) return handleError('Id is missing')
 
   try {
-    await UPDATE_ACCOUNT({ id, user_id: session.user?.id, ...body })
+    await UPDATE_ACCOUNT({ id, user_id: session.user?.id, name, value })
     return handleSuccess('Account updated')
   } catch (error) {
     return handleError(error)
@@ -55,7 +56,7 @@ export const DELETE = authMiddleware(async (request, session) => {
 
   if (!id) return handleError('Id is missing')
   try {
-    DELETE_ACCOUNT({ id, user_id: session.user?.id })
+    await DELETE_ACCOUNT({ id, user_id: session.user?.id })
     return handleSuccess('Account deleted')
   } catch (error) {
     return handleError(error)

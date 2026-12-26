@@ -44,7 +44,7 @@ export const DELETE = authMiddleware(async (request, session) => {
   const { searchParams } = new URL(request.url)
   const id = searchParams.get('id')!
   try {
-    DELETE_DEBTS(session?.user?.id, parseInt(id))
+    await DELETE_DEBTS(session?.user?.id, parseInt(id))
   } catch (e) {
     return handleError(e)
   }
