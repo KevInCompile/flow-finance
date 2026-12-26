@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { paymentCreateSchema, parseOrThrow } from '../utils/validation'
 
 /**
  * Guards against request-body spreads that can overwrite ownership fields.
@@ -17,6 +18,16 @@ function pickExpenseInsert(body: Record<string, unknown>, userId: string) {
 function pickSavingGoalInsert(body: Record<string, unknown>, userId: string) {
   const { moneySaved, goal, nameGoal } = body
   return { moneySaved, goal, nameGoal, user_id: userId }
+}
+
+function pickPaymentInsert(body: Record<string, unknown>) {
+  const parsed = parseOrThrow(paymentCreateSchema, body)
+  // Server must compute capital/interest — never trust client breakdown.
+  return {
+    debtID: parsed.debtID,
+    paymentType: parsed.paymentType,
+    payValue: parsed.payValue,
+  }
 }
 
 describe('mass-assignment allowlists', () => {
@@ -64,6 +75,23 @@ describe('mass-assignment allowlists', () => {
       goal: '1000',
       nameGoal: 'Trip',
       user_id: 'owner',
+    })
+  })
+
+  it('drops client capitalPaid/interestPaid on payment create', () => {
+    expect(
+      pickPaymentInsert({
+        debtID: 4,
+        paymentType: 'Abono a capital',
+        payValue: 50,
+        capitalPaid: 1,
+        interestPaid: 49,
+        user_id: 'attacker',
+      }),
+    ).toEqual({
+      debtID: 4,
+      paymentType: 'Abono a capital',
+      payValue: 50,
     })
   })
 })

@@ -1,12 +1,13 @@
-import { authMiddleware } from "../middleware/auth";
+import { authMiddleware } from '../middleware/auth'
 import {
   DELETE_OWNED_PAYMENT,
   INSERT_PAYMENTS,
   VERIFY_DEBT_OWNERSHIP,
-} from "./services/payments.service";
-import { handleError } from "../utils/handleError";
-import { handleSuccess } from "../utils/handleSuccess";
+} from './services/payments.service'
+import { handleError } from '../utils/handleError'
+import { handleSuccess } from '../utils/handleSuccess'
 import { sql } from '@/lib/db'
+import { parseOrThrow, paymentCreateSchema } from '../utils/validation'
 
 // Función para calcular la distribución de capital e intereses para un pago
 const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number, userId: string) => {
@@ -29,7 +30,6 @@ const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number, 
   const principal = parseFloat(debt.total_amount) || 0
   const interestRate = parseFloat(debt.interest) || 0
   const totalCapitalPaid = parseFloat(debt.total_capital_paid) || 0
-  const totalInterestPaid = parseFloat(debt.total_interest_paid) || 0
 
   // Calcular saldo pendiente de capital
   const remainingCapital = Math.max(0, principal - totalCapitalPaid)
@@ -38,7 +38,7 @@ const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number, 
   if (interestRate <= 0 || remainingCapital <= 0) {
     return {
       capitalPaid: paymentAmount,
-      interestPaid: 0
+      interestPaid: 0,
     }
   }
 
@@ -55,7 +55,10 @@ const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number, 
   const lastDate = new Date(lastPaymentDate + 'T12:00:00')
 
   // Calcular días desde el último pago
-  const daysSinceLastPayment = Math.max(0, Math.floor((currentDate.getTime() - lastDate.getTime()) / (1000 * 3600 * 24)))
+  const daysSinceLastPayment = Math.max(
+    0,
+    Math.floor((currentDate.getTime() - lastDate.getTime()) / (1000 * 3600 * 24)),
+  )
 
   // Calcular interés diario
   const dailyInterestRate = interestRate / 100 / 365
@@ -67,59 +70,45 @@ const calculatePaymentBreakdown = async (debtId: number, paymentAmount: number, 
 
   return {
     capitalPaid: capitalToPay,
-    interestPaid: interestToPay
+    interestPaid: interestToPay,
   }
 }
 
 export const POST = authMiddleware(async (req, session) => {
-  const form = await req.json();
-  const { debtID, paymentType, payValue, capitalPaid, interestPaid } = form;
   const userId = session.user?.id
-
-  if (!debtID) return handleError("Id is required");
-  if (!userId) return handleError("Unauthorized", 401);
+  if (!userId) return handleError('Unauthorized', 401)
 
   try {
+    const form = await req.json()
+    const { debtID, paymentType, payValue } = parseOrThrow(paymentCreateSchema, form)
+
     const ownership = await VERIFY_DEBT_OWNERSHIP(debtID, userId)
     if (!ownership.rowCount) {
-      return handleError("Deuda no encontrada", 404)
+      return handleError('Deuda no encontrada', 404)
     }
 
-    let finalCapitalPaid = capitalPaid
-    let finalInterestPaid = interestPaid
+    // Never trust client-supplied capitalPaid/interestPaid — always compute server-side.
+    const breakdown = await calculatePaymentBreakdown(debtID, payValue, userId)
 
-    // Si no se proporcionan capitalPaid e interestPaid, calcularlos
-    if (finalCapitalPaid === undefined || finalInterestPaid === undefined) {
-      const breakdown = await calculatePaymentBreakdown(debtID, payValue, userId)
-      finalCapitalPaid = breakdown.capitalPaid
-      finalInterestPaid = breakdown.interestPaid
-    }
-
-    // Verificar que la suma sea igual al valor del pago
-    if (Math.abs((finalCapitalPaid + finalInterestPaid) - payValue) > 0.01) {
-      return handleError("La suma de capital e intereses debe ser igual al valor del pago")
-    }
-
-    // INSERT TO SQL
-    await INSERT_PAYMENTS(debtID, paymentType, payValue, finalCapitalPaid, finalInterestPaid);
+    await INSERT_PAYMENTS(debtID, paymentType, payValue, breakdown.capitalPaid, breakdown.interestPaid)
   } catch (error) {
-    return handleError(error);
+    return handleError(error)
   }
-  return handleSuccess("OK", 201);
-});
+  return handleSuccess('OK', 201)
+})
 
 export const DELETE = authMiddleware(async (req, session) => {
-  const { searchParams } = new URL(req.url);
-  const id = searchParams.get("id");
+  const { searchParams } = new URL(req.url)
+  const id = searchParams.get('id')
   const userId = session.user?.id
 
   try {
-    if (!id) return handleError("Id is required");
-    if (!userId) return handleError("Unauthorized", 401);
+    if (!id) return handleError('Id is required')
+    if (!userId) return handleError('Unauthorized', 401)
 
-    await DELETE_OWNED_PAYMENT(id, userId);
-    return handleSuccess("Payment deleted");
+    await DELETE_OWNED_PAYMENT(id, userId)
+    return handleSuccess('Payment deleted')
   } catch (e) {
-    return handleError(e);
+    return handleError(e)
   }
-});
+})

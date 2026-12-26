@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { assertCronAuth } from '@/lib/cron-auth'
 import { queryRaw } from '@/lib/db-raw'
+import { sql } from '@/lib/db'
 
 function splitStatements(migrationSQL: string) {
   return migrationSQL
@@ -19,73 +20,73 @@ function splitStatements(migrationSQL: string) {
     })
 }
 
-export async function GET(request: Request) {
+async function ensureMigrationsTable() {
+  await queryRaw(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id SERIAL PRIMARY KEY,
+      filename TEXT NOT NULL UNIQUE,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `)
+}
+
+async function isMigrationApplied(filename: string) {
+  const result = await sql`
+    SELECT 1 FROM schema_migrations WHERE filename = ${filename} LIMIT 1
+  `
+  return result.rows.length > 0
+}
+
+async function markMigrationApplied(filename: string) {
+  await sql`
+    INSERT INTO schema_migrations (filename) VALUES (${filename})
+    ON CONFLICT (filename) DO NOTHING
+  `
+}
+
+export async function POST(request: Request) {
   const unauthorized = assertCronAuth(request)
   if (unauthorized) return unauthorized
 
   try {
+    await ensureMigrationsTable()
+
     const migrationsDir = path.join(process.cwd(), 'src/app/api/libs/migrations')
     const files = fs
       .readdirSync(migrationsDir)
       .filter((name) => name.endsWith('.sql'))
       .sort((a, b) => a.localeCompare(b))
 
-    const results: {
-      file: string
-      statement: string
-      status?: string
-      error?: string
-      result?: unknown
-    }[] = []
+    const applied: string[] = []
+    const skipped: string[] = []
 
     for (const file of files) {
+      if (await isMigrationApplied(file)) {
+        skipped.push(file)
+        continue
+      }
+
       const migrationSQL = fs.readFileSync(path.join(migrationsDir, file), 'utf8')
       const statements = splitStatements(migrationSQL)
 
       for (const statement of statements) {
-        try {
-          if (statement.toUpperCase().startsWith('SELECT')) {
-            const result = await queryRaw(statement)
-            results.push({
-              file,
-              statement: statement.substring(0, 100) + '...',
-              result: 'rows' in result ? result.rows : result,
-            })
-          } else {
-            await queryRaw(statement)
-            results.push({
-              file,
-              statement: statement.substring(0, 100) + '...',
-              status: 'success',
-            })
-          }
-        } catch (error: unknown) {
-          results.push({
-            file,
-            statement: statement.substring(0, 100) + '...',
-            status: 'error',
-            error: error instanceof Error ? error.message : String(error),
-          })
-        }
+        await queryRaw(statement)
       }
+
+      await markMigrationApplied(file)
+      applied.push(file)
     }
 
     return NextResponse.json(
       {
         message: 'Migrations executed',
-        files,
-        total_statements: results.length,
-        results,
+        applied,
+        skipped,
       },
       { status: 200 },
     )
   } catch (error: unknown) {
-    return NextResponse.json(
-      {
-        error: 'Migration failed',
-        details: error instanceof Error ? error.message : String(error),
-      },
-      { status: 500 },
-    )
+    console.error('[migrations]', error)
+    return NextResponse.json({ error: 'Migration failed' }, { status: 500 })
   }
 }

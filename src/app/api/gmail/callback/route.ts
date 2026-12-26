@@ -6,6 +6,8 @@ import {
   fetchGmailProfileEmail,
   STATE_COOKIE,
   tokenExpiryFromExpiresIn,
+  trustedAppOrigin,
+  verifyOAuthState,
 } from '@/lib/gmail/oauth'
 
 function settingsRedirect(origin: string, params: Record<string, string>) {
@@ -15,8 +17,15 @@ function settingsRedirect(origin: string, params: Record<string, string>) {
 }
 
 export async function GET(request: Request) {
+  let origin: string
+  try {
+    origin = trustedAppOrigin()
+  } catch (error) {
+    console.error('[gmail/callback] missing trusted origin', error)
+    return NextResponse.json({ error: 'Misconfigured OAuth redirect' }, { status: 500 })
+  }
+
   const url = new URL(request.url)
-  const origin = url.origin
   const code = url.searchParams.get('code')
   const state = url.searchParams.get('state')
   const oauthError = url.searchParams.get('error')
@@ -42,20 +51,28 @@ export async function GET(request: Request) {
   }
 
   const cookieHeader = request.headers.get('cookie') || ''
-  const stateCookie = cookieHeader
+  const rawStateCookie = cookieHeader
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${STATE_COOKIE}=`))
     ?.slice(STATE_COOKIE.length + 1)
+  const stateCookie = rawStateCookie ? decodeURIComponent(rawStateCookie) : undefined
 
-  if (!code || !state || !stateCookie || stateCookie !== state) {
+  const stateValid =
+    !!code &&
+    !!state &&
+    !!stateCookie &&
+    stateCookie === state &&
+    verifyOAuthState(state, session.user.id)
+
+  if (!stateValid) {
     return clearState(
       NextResponse.redirect(settingsRedirect(origin, { gmail: 'error', reason: 'invalid_state' })),
     )
   }
 
   try {
-    const tokens = await exchangeCodeForTokens(origin, code)
+    const tokens = await exchangeCodeForTokens(code!, origin)
     if (!tokens.refresh_token) {
       return clearState(
         NextResponse.redirect(
@@ -75,9 +92,9 @@ export async function GET(request: Request) {
 
     return clearState(NextResponse.redirect(settingsRedirect(origin, { gmail: 'connected' })))
   } catch (error) {
-    const reason = error instanceof Error ? error.message.slice(0, 80) : 'callback_failed'
+    console.error('[gmail/callback]', error)
     return clearState(
-      NextResponse.redirect(settingsRedirect(origin, { gmail: 'error', reason })),
+      NextResponse.redirect(settingsRedirect(origin, { gmail: 'error', reason: 'callback_failed' })),
     )
   }
 }

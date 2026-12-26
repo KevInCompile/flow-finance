@@ -2,22 +2,20 @@ import { NextResponse } from 'next/server'
 import { getParamsDebt } from './params/params'
 import { authMiddleware } from '../middleware/auth'
 import { handleError } from '../utils/handleError'
-import { validateDebtParams } from './validate/validateDebtParams'
 import { DELETE_DEBTS, GET_DEBTS_WITH_UPDATED_INTEREST, GET_DEBTS_PAYMENTS, INSERT_DEBTS } from './services/debts.service'
+import { debtCreateSchema, parseOrThrow } from '../utils/validation'
 
 export const POST = authMiddleware(async (request, session) => {
-  const form = await request.formData()
-  const params = getParamsDebt(form)
-
   try {
-    validateDebtParams(params)
+    const form = await request.formData()
+    const params = parseOrThrow(debtCreateSchema, getParamsDebt(form))
     await INSERT_DEBTS(
       session.user?.id,
       params.installments,
       params.description,
       params.startdate,
       params.totalamount,
-      params.interest
+      params.interest,
     )
     return NextResponse.json({ message: 'ok' }, { status: 200 })
   } catch (error) {
@@ -42,9 +40,10 @@ export const GET = authMiddleware(async (_, session) => {
 
 export const DELETE = authMiddleware(async (request, session) => {
   const { searchParams } = new URL(request.url)
-  const id = searchParams.get('id')!
+  const id = searchParams.get('id')
+  if (!id) return handleError('Id is missing')
   try {
-    await DELETE_DEBTS(session?.user?.id, parseInt(id))
+    await DELETE_DEBTS(session?.user?.id, parseInt(id, 10))
   } catch (e) {
     return handleError(e)
   }

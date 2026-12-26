@@ -1,12 +1,11 @@
-import { cookies } from 'next/headers'
-import { NextResponse } from 'next/server'
+import { withAuth } from 'next-auth/middleware'
 
-export async function middleware(req: NextResponse) {
-  let cookie = cookies().get(process.env.NEXT_COOKIE as string)
-  const response = NextResponse.next()
+export default withAuth({
+  pages: {
+    signIn: '/forbbiden',
+  },
+})
 
-  if (!cookie) return NextResponse.redirect(new URL('/forbbiden', req.url))
-  return response
+export const config = {
+  matcher: ['/private/:path*'],
 }
-
-export const config = { matcher: ['/app/:path*'] }

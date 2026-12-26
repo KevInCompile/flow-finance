@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import { authMiddleware } from '../middleware/auth'
+import { handleError } from '../utils/handleError'
 
 const ALLOWED_CURRENCIES = ['USD', 'EUR', 'GBP', 'COP', 'MXN', 'ARS', 'BRL', 'CLP', 'PEN']
 
@@ -9,22 +10,25 @@ export const GET = authMiddleware(async (_, session) => {
     const result = await getUserCurrency(session.user?.id!)
     return NextResponse.json({ result }, { status: 200 })
   } catch (error) {
-    return NextResponse.json({ error }, { status: 500 })
+    return handleError(error)
   }
 })
 
 export const POST = authMiddleware(async (req, session) => {
-  const { currency } = await req.json()
-
-  if (!ALLOWED_CURRENCIES.includes(currency)) {
-    return NextResponse.json({ error: 'Elige una divisa de la lista' }, { status: 400 })
-  }
-
   try {
+    const { currency } = await req.json()
+
+    if (!ALLOWED_CURRENCIES.includes(currency)) {
+      return NextResponse.json({ error: 'Elige una divisa de la lista' }, { status: 400 })
+    }
+
     await updateUserCurrency(session.user?.id!, currency)
-    return NextResponse.json({ message: 'Currency updated successfully', result: currency }, { status: 200 })
+    return NextResponse.json(
+      { message: 'Currency updated successfully', result: currency },
+      { status: 200 },
+    )
   } catch (error) {
-    return NextResponse.json({ error }, { status: 500 })
+    return handleError(error)
   }
 })
 

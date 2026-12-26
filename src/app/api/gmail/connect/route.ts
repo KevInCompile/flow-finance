@@ -5,18 +5,27 @@ import {
   createOAuthState,
   STATE_COOKIE,
   stateCookieOptions,
+  trustedAppOrigin,
 } from '@/lib/gmail/oauth'
+import { handleError } from '../../utils/handleError'
 
-export const GET = authMiddleware(async (request) => {
+export const GET = authMiddleware(async (_request, session) => {
   try {
-    const url = new URL(request.url)
-    const state = createOAuthState()
-    const authUrl = buildGmailAuthUrl(url.origin, state)
+    const userId = session.user?.id
+    if (!userId) return handleError('Unauthorized', 401)
+
+    const origin = trustedAppOrigin()
+    const state = createOAuthState(userId)
+    const authUrl = buildGmailAuthUrl(state, origin)
     const response = NextResponse.redirect(authUrl)
-    response.cookies.set(STATE_COOKIE, state, stateCookieOptions(url.protocol === 'https:'))
+    response.cookies.set(
+      STATE_COOKIE,
+      state,
+      stateCookieOptions(origin.startsWith('https:')),
+    )
     return response
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'No se pudo iniciar la conexión'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('[gmail/connect]', error)
+    return NextResponse.json({ error: 'No se pudo iniciar la conexión' }, { status: 500 })
   }
 })

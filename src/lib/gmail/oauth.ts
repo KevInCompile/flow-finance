@@ -1,4 +1,4 @@
-import { randomBytes } from 'crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto'
 
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
 const STATE_COOKIE = 'gmail_oauth_state'
@@ -15,15 +15,60 @@ function requireGoogleCreds() {
   return { clientId, clientSecret }
 }
 
-export function gmailRedirectUri(origin: string) {
+function stateSecret() {
+  const secret = process.env.NEXTAUTH_SECRET || process.env.GMAIL_OAUTH_STATE_SECRET
+  if (!secret) {
+    throw new Error('Falta NEXTAUTH_SECRET para firmar el estado OAuth')
+  }
+  return secret
+}
+
+/** Trusted app origin — never derived from request Host / Origin headers. */
+export function trustedAppOrigin() {
+  const configured = process.env.APP_URL || process.env.NEXTAUTH_URL
+  if (!configured) {
+    throw new Error('APP_URL o NEXTAUTH_URL es requerido')
+  }
+  return configured.replace(/\/$/, '')
+}
+
+export function gmailRedirectUri(origin = trustedAppOrigin()) {
   return `${origin.replace(/\/$/, '')}/api/gmail/callback`
 }
 
-export function createOAuthState() {
-  return randomBytes(24).toString('hex')
+export function createOAuthState(userId: string) {
+  const nonce = randomBytes(16).toString('hex')
+  const exp = Date.now() + STATE_MAX_AGE * 1000
+  const payload = `${userId}.${exp}.${nonce}`
+  const signature = createHmac('sha256', stateSecret()).update(payload).digest('hex')
+  return `${payload}.${signature}`
 }
 
-export function buildGmailAuthUrl(origin: string, state: string) {
+export function verifyOAuthState(state: string, userId: string): boolean {
+  try {
+    const parts = state.split('.')
+    if (parts.length !== 4) return false
+
+    const [stateUserId, expRaw, nonce, signature] = parts
+    if (!stateUserId || !expRaw || !nonce || !signature) return false
+    if (stateUserId !== userId) return false
+
+    const exp = Number(expRaw)
+    if (!Number.isFinite(exp) || Date.now() > exp) return false
+
+    const payload = `${stateUserId}.${expRaw}.${nonce}`
+    const expected = createHmac('sha256', stateSecret()).update(payload).digest('hex')
+
+    const a = Buffer.from(signature, 'utf8')
+    const b = Buffer.from(expected, 'utf8')
+    if (a.length !== b.length) return false
+    return timingSafeEqual(a, b)
+  } catch {
+    return false
+  }
+}
+
+export function buildGmailAuthUrl(state: string, origin = trustedAppOrigin()) {
   const { clientId } = requireGoogleCreds()
   const params = new URLSearchParams({
     client_id: clientId,
@@ -46,7 +91,10 @@ export type GoogleTokenResponse = {
   token_type?: string
 }
 
-export async function exchangeCodeForTokens(origin: string, code: string): Promise<GoogleTokenResponse> {
+export async function exchangeCodeForTokens(
+  code: string,
+  origin = trustedAppOrigin(),
+): Promise<GoogleTokenResponse> {
   const { clientId, clientSecret } = requireGoogleCreds()
   const body = new URLSearchParams({
     code,
@@ -61,7 +109,10 @@ export async function exchangeCodeForTokens(origin: string, code: string): Promi
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
   })
-  const data = (await response.json()) as GoogleTokenResponse & { error?: string; error_description?: string }
+  const data = (await response.json()) as GoogleTokenResponse & {
+    error?: string
+    error_description?: string
+  }
   if (!response.ok || !data.access_token) {
     throw new Error(data.error_description || data.error || 'No se pudo obtener el token de Gmail')
   }
@@ -82,7 +133,10 @@ export async function refreshAccessToken(refreshToken: string): Promise<GoogleTo
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
   })
-  const data = (await response.json()) as GoogleTokenResponse & { error?: string; error_description?: string }
+  const data = (await response.json()) as GoogleTokenResponse & {
+    error?: string
+    error_description?: string
+  }
   if (!response.ok || !data.access_token) {
     throw new Error(data.error_description || data.error || 'No se pudo renovar el token de Gmail')
   }
