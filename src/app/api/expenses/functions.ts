@@ -1,3 +1,4 @@
+import { withTransaction } from '@/lib/db'
 import {
   DELETE_EXPENSE,
   INSERT_EXPENSE,
@@ -5,29 +6,78 @@ import {
   SELECT_EXPENSES,
   SELECT_EXPENSES_ACCOUNTS,
   UPDATE_ACCOUNT_EXPENSE,
+  VERIFY_ACCOUNT_OWNERSHIP,
+  VERIFY_CATEGORY_OWNERSHIP,
 } from './services/expenses.service'
 import { expenseModel } from './models/insert.model'
 
 export async function insertExpense(form: expenseModel) {
   const { user_id, value: valueString, accountid, categoryid, description, date } = form
-  const value = parseFloat(valueString.toLocaleString())
+  if (!user_id) {
+    throw new Error('Unauthorized')
+  }
+  if (!accountid || !categoryid) {
+    throw new Error('Account and category are required')
+  }
+
+  const value =
+    typeof valueString === 'number' ? valueString : parseFloat(String(valueString).replace(/,/g, ''))
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error('Validation failed')
+  }
   const dateRegister = /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ? date : new Date().toISOString().slice(0, 10)
 
-  await INSERT_EXPENSE({ accountid, categoryid, user_id, description, value, date: dateRegister })
-  await UPDATE_ACCOUNT_EXPENSE({ accountid, value, user_id })
+  return withTransaction(async (query) => {
+    const account = await VERIFY_ACCOUNT_OWNERSHIP(accountid, user_id, query)
+    if (!account.rowCount) {
+      throw new Error('Account not found')
+    }
 
-  const { rows } = await SELECT_EXPENSES_ACCOUNTS(user_id!)
+    const category = await VERIFY_CATEGORY_OWNERSHIP(categoryid, user_id, query)
+    if (!category.rowCount) {
+      throw new Error('Category not found')
+    }
 
-  return rows[0]
+    await INSERT_EXPENSE(
+      { accountid, categoryid, user_id, description, value, date: dateRegister },
+      query,
+    )
+
+    const updated = await UPDATE_ACCOUNT_EXPENSE({ accountid, value, user_id }, query)
+    if (!updated.rowCount) {
+      throw new Error('Account not found')
+    }
+
+    const { rows } = await SELECT_EXPENSES_ACCOUNTS(user_id, query)
+    return rows[0]
+  })
 }
 
 export async function deleteExpense(id: string, user_id: string | null | undefined) {
-  const { rows } = await SELECT_EXPENSES(id)
-  const expense = rows[0]
-
-  if (expense.value) {
-    await RETURN_EXPENSE({ value: expense.value, account_id: expense.account_id, user_id })
+  if (!user_id) {
+    throw new Error('Unauthorized')
   }
 
-  await DELETE_EXPENSE({ id: expense.id, user_id })
+  await withTransaction(async (query) => {
+    const { rows } = await SELECT_EXPENSES(id, user_id, query)
+    const expense = rows[0]
+    if (!expense) {
+      throw new Error('Expense not found')
+    }
+
+    if (expense.value) {
+      const refunded = await RETURN_EXPENSE(
+        { value: expense.value, account_id: expense.account_id, user_id },
+        query,
+      )
+      if (!refunded.rowCount) {
+        throw new Error('Account not found')
+      }
+    }
+
+    const deleted = await DELETE_EXPENSE({ id: expense.id, user_id }, query)
+    if (!deleted.rowCount) {
+      throw new Error('Expense not found')
+    }
+  })
 }

@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import {
+  debtCreateSchema,
+  expenseCreateSchema,
+  incomeCreateSchema,
+  paymentCreateSchema,
+  parseOrThrow,
+} from './validation'
+
+describe('zod API validation', () => {
+  it('accepts valid income payloads and coerces amounts', () => {
+    expect(
+      parseOrThrow(incomeCreateSchema, {
+        typeIncome: 'Salary',
+        value: '1200.50',
+        accountId: 3,
+        date: '2024-01-01',
+      }),
+    ).toEqual({
+      typeIncome: 'Salary',
+      value: 1200.5,
+      accountId: '3',
+      date: '2024-01-01',
+    })
+  })
+
+  it('rejects non-positive expense amounts', () => {
+    expect(() =>
+      parseOrThrow(expenseCreateSchema, {
+        value: 0,
+        accountid: '1',
+        categoryid: '2',
+        description: 'x',
+      }),
+    ).toThrow(/Validation failed/)
+  })
+
+  it('rejects oversized description strings', () => {
+    expect(() =>
+      parseOrThrow(expenseCreateSchema, {
+        value: 10,
+        accountid: '1',
+        categoryid: '2',
+        description: 'x'.repeat(501),
+      }),
+    ).toThrow(/Validation failed/)
+  })
+
+  it('parses payments without requiring client capital/interest breakdown', () => {
+    const parsed = parseOrThrow(paymentCreateSchema, {
+      debtID: '9',
+      paymentType: 'Pago de cuota',
+      payValue: 100,
+      capitalPaid: 1,
+      interestPaid: 99,
+    })
+    expect(parsed.debtID).toBe(9)
+    expect(parsed.payValue).toBe(100)
+    // Fields may exist on the object for contract compatibility, but routes must ignore them.
+    expect(parsed).toHaveProperty('paymentType', 'Pago de cuota')
+  })
+
+  it('treats blank/null/undefined/NaN debt interest as 0', () => {
+    const base = {
+      description: 'Car loan',
+      installments: 12,
+      totalamount: 1000,
+      startdate: '2024-01-01',
+    }
+
+    for (const interest of ['', null, undefined, Number.NaN] as const) {
+      expect(parseOrThrow(debtCreateSchema, { ...base, interest })).toMatchObject({
+        description: 'Car loan',
+        interest: 0,
+      })
+    }
+  })
+})

@@ -10,14 +10,20 @@ import {
 } from './services/accounts.service'
 import { handleError } from '../utils/handleError'
 import { handleSuccess } from '../utils/handleSuccess'
+import { accountCreateSchema, accountUpdateSchema, parseOrThrow } from '../utils/validation'
 
 export const POST = authMiddleware(async (request, session) => {
-  const form = await request.formData()
-  const { name, value, type } = getParams(form)
-  if (!name || value === null) return handleError('name, value is required')
-
   try {
-    await INSERT_ACCOUNTS({ user_id: session.user?.id, name, value, type })
+    const form = await request.formData()
+    const { name, value, type } = getParams(form)
+    const parsed = parseOrThrow(accountCreateSchema, { name, value, type })
+
+    await INSERT_ACCOUNTS({
+      user_id: session.user?.id,
+      name: parsed.name,
+      value: parsed.value,
+      type: parsed.type ?? undefined,
+    })
     const { rows } = await GET_LAST_ACCOUNT(session.user?.id!)
     return NextResponse.json({ message: 'account inserted', result: rows[0] }, { status: 200 })
   } catch (error) {
@@ -37,12 +43,11 @@ export const GET = authMiddleware(async (_, session) => {
 export const PUT = authMiddleware(async (request, session) => {
   const { searchParams } = new URL(request.url)
   const id = searchParams.get('id')
-  const body = await request.json()
-  const { name, value } = body
-
   if (!id) return handleError('Id is missing')
 
   try {
+    const body = await request.json()
+    const { name, value } = parseOrThrow(accountUpdateSchema, body)
     await UPDATE_ACCOUNT({ id, user_id: session.user?.id, name, value })
     return handleSuccess('Account updated')
   } catch (error) {

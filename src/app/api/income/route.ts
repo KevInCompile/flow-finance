@@ -1,19 +1,24 @@
 import { sql, withTransaction } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import { authMiddleware } from '../middleware/auth'
+import { handleError } from '../utils/handleError'
+import { incomeCreateSchema, parseOrThrow } from '../utils/validation'
 
 export const POST = authMiddleware(async (request, session) => {
-  const form = await request.json()
-  const { typeIncome, value: valueString, accountId, date } = form
-  const value = parseFloat(valueString)
-  const dateRegister = /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ? date : new Date().toISOString().slice(0, 10)
   const userId = session.user?.id
 
   if (!userId) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+    return handleError('Forbidden', 401)
   }
 
   try {
+    const form = await request.json()
+    const { typeIncome, value, accountId, date } = parseOrThrow(incomeCreateSchema, form)
+    const normalizedDate = date ?? undefined
+    const dateRegister = /^\d{4}-\d{2}-\d{2}$/.test(normalizedDate ?? '')
+      ? normalizedDate
+      : new Date().toISOString().slice(0, 10)
+
     const result = await withTransaction(async (query) => {
       const account = await query`
         SELECT id FROM accounts WHERE id = ${accountId} AND user_id = ${userId}
@@ -39,7 +44,7 @@ export const POST = authMiddleware(async (request, session) => {
       const { rows } = await query`
         SELECT I.id, I.value, I.type_income, I.date as date_register, C.name as account, I.account_id
         FROM incomes as I
-        INNER JOIN accounts as C ON I.account_id = C.id
+        INNER JOIN accounts as C ON I.account_id = C.id AND C.user_id = I.user_id
         WHERE I.user_id = ${userId}
         ORDER BY Id DESC
         LIMIT 1
@@ -49,29 +54,34 @@ export const POST = authMiddleware(async (request, session) => {
 
     return NextResponse.json({ message: 'Income register', result }, { status: 200 })
   } catch (e) {
-    return NextResponse.json({ error: e }, { status: 500 })
+    return handleError(e)
   }
 })
 
 export const GET = authMiddleware(async (_, session) => {
   try {
-    const result =
-      await sql`SELECT I.id, I.value, I.type_income, I.date as date_register, C.name as account, I.account_id FROM incomes as I INNER JOIN accounts as C ON I.account_id = C.id where I.user_id = ${session.user?.id}`
+    const result = await sql`
+      SELECT I.id, I.value, I.type_income, I.date as date_register, C.name as account, I.account_id
+      FROM incomes as I
+      INNER JOIN accounts as C ON I.account_id = C.id AND C.user_id = I.user_id
+      WHERE I.user_id = ${session.user?.id}
+    `
 
     return NextResponse.json({ result: result.rows }, { status: 200 })
   } catch (e) {
-    return NextResponse.json({ error: e }, { status: 500 })
+    return handleError(e)
   }
 })
 
 export const DELETE = authMiddleware(async (req, session) => {
   const userId = session.user?.id
   if (!userId) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+    return handleError('Forbidden', 401)
   }
 
   const { searchParams } = new URL(req.url)
   const id = searchParams.get('id')
+  if (!id) return handleError('Id is missing')
 
   try {
     await withTransaction(async (query) => {
@@ -99,7 +109,7 @@ export const DELETE = authMiddleware(async (req, session) => {
       }
     })
   } catch (e) {
-    return NextResponse.json({ error: e }, { status: 500 })
+    return handleError(e)
   }
 
   return NextResponse.json({ message: 'Income delete' }, { status: 200 })

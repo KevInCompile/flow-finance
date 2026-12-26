@@ -5,6 +5,11 @@ import { handleError } from '../utils/handleError'
 import { updateSavingGoal } from './functions/update-saving-goal'
 import { insertNewSavingGoal } from './functions/insert-saving-goal'
 import { deleteSavingGoal } from './functions/delete-saving-goal'
+import {
+  parseOrThrow,
+  savingGoalCreateSchema,
+  savingGoalUpdateSchema,
+} from '../utils/validation'
 
 export const GET = authMiddleware(async (req, session) => {
   try {
@@ -20,9 +25,9 @@ export const GET = authMiddleware(async (req, session) => {
 })
 
 export const POST = authMiddleware(async (req, session) => {
-  const body = await req.json()
-  const { moneySaved, goal, nameGoal } = body
   try {
+    const body = await req.json()
+    const { moneySaved, goal, nameGoal } = parseOrThrow(savingGoalCreateSchema, body)
     const result = await insertNewSavingGoal({
       moneySaved,
       goal,
@@ -50,19 +55,17 @@ export const DELETE = authMiddleware(async (req, session) => {
 })
 
 export const PUT = authMiddleware(async (req, session) => {
-  const body = await req.json()
-  if (!body.amount || !body.accountId || !body.savingGoalId) {
-    return handleError('amount, accountId, and savingGoalId are required', 400)
-  }
   if (!session.user?.id) {
     return handleError('Unauthorized', 401)
   }
   try {
+    const body = await req.json()
+    const parsed = parseOrThrow(savingGoalUpdateSchema, body)
     const result = await updateSavingGoal(
       {
-        amount: body.amount,
-        accountId: body.accountId,
-        savingGoalId: body.savingGoalId,
+        amount: parsed.amount,
+        accountId: parsed.accountId,
+        savingGoalId: parsed.savingGoalId,
       },
       session.user.id,
     )

@@ -30,8 +30,8 @@ export async function performExchange(form: ExchangeForm) {
       SELECT e.id, a1.name AS FromAccountName, a2.name AS ToAccountName,
         e.user_id, e.Date, e.Value
       FROM exchanges AS e
-      INNER JOIN accounts AS a1 ON e.from_account_id = a1.Id
-      INNER JOIN accounts AS a2 ON e.to_account_id = a2.Id
+      INNER JOIN accounts AS a1 ON e.from_account_id = a1.Id AND a1.user_id = e.user_id
+      INNER JOIN accounts AS a2 ON e.to_account_id = a2.Id AND a2.user_id = e.user_id
       WHERE e.user_id=${user_id}
       ORDER BY Id DESC
       LIMIT 1`
