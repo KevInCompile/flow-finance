@@ -1,6 +1,6 @@
 {
   "name": "ghost-finance",
-  "version": "0.4.5",
+  "version": "1.0.0",
   "private": true,
   "engines": {
     "node": "26.x"
