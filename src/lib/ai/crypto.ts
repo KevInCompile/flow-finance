@@ -1,9 +1,33 @@
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto'
+import { createCipheriv, createDecipheriv, randomBytes } from 'crypto'
+
+/**
+ * Requires AI_TOKEN_ENCRYPTION_KEY as exactly 32 bytes:
+ * 64 hex characters, or base64 that decodes to 32 bytes.
+ * Does not derive from NEXTAUTH_SECRET.
+ */
+export function encryptionKeyFromEnv(raw = process.env.AI_TOKEN_ENCRYPTION_KEY) {
+  if (!raw) {
+    throw new Error('Falta AI_TOKEN_ENCRYPTION_KEY para guardar la clave de IA')
+  }
+
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) {
+    return Buffer.from(raw, 'hex')
+  }
+
+  try {
+    const asBase64 = Buffer.from(raw, 'base64')
+    if (asBase64.length === 32) return asBase64
+  } catch {
+    // fall through to clear error below
+  }
+
+  throw new Error(
+    'AI_TOKEN_ENCRYPTION_KEY debe ser exactamente 32 bytes (64 hex o base64 de 32 bytes)',
+  )
+}
 
 function encryptionKey() {
-  const secret = process.env.NEXTAUTH_SECRET
-  if (!secret) throw new Error('Falta NEXTAUTH_SECRET para guardar la clave de IA')
-  return scryptSync(secret, 'ghost-finance-ai-key', 32)
+  return encryptionKeyFromEnv()
 }
 
 export function encryptSecret(plain: string) {

@@ -1,7 +1,11 @@
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto'
+import { createCipheriv, createDecipheriv, randomBytes } from 'crypto'
 
-function encryptionKey() {
-  const raw = process.env.GMAIL_TOKEN_ENCRYPTION_KEY
+/**
+ * Requires GMAIL_TOKEN_ENCRYPTION_KEY as exactly 32 bytes:
+ * 64 hex characters, or base64 that decodes to 32 bytes.
+ * Does not hash or pad arbitrary strings.
+ */
+export function encryptionKeyFromEnv(raw = process.env.GMAIL_TOKEN_ENCRYPTION_KEY) {
   if (!raw) {
     throw new Error('Falta GMAIL_TOKEN_ENCRYPTION_KEY para cifrar tokens de Gmail')
   }
@@ -10,10 +14,20 @@ function encryptionKey() {
     return Buffer.from(raw, 'hex')
   }
 
-  const asBase64 = Buffer.from(raw, 'base64')
-  if (asBase64.length === 32) return asBase64
+  try {
+    const asBase64 = Buffer.from(raw, 'base64')
+    if (asBase64.length === 32) return asBase64
+  } catch {
+    // fall through to clear error below
+  }
 
-  return scryptSync(raw, 'ghost-finance-gmail-token', 32)
+  throw new Error(
+    'GMAIL_TOKEN_ENCRYPTION_KEY debe ser exactamente 32 bytes (64 hex o base64 de 32 bytes)',
+  )
+}
+
+function encryptionKey() {
+  return encryptionKeyFromEnv()
 }
 
 /** AES-256-GCM payload: `iv.tag.ciphertext` (each part base64). */

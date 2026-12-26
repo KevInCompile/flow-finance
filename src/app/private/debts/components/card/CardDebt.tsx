@@ -15,15 +15,6 @@ export default function CardDebt(props: PropsCardDebt) {
   const [isPay, setIsPay] = useState(false)
   const [showAmortization, setShowAmortization] = useState(false)
 
-  // Debug: check accumulated_interest value
-  console.log('CardDebt Debug - accumulated_interest:', {
-    raw: accumulated_interest,
-    type: typeof accumulated_interest,
-    isNaN: isNaN(accumulated_interest),
-    parsed: typeof accumulated_interest === 'string' ? parseFloat(accumulated_interest) : accumulated_interest,
-    isNaNParsed: isNaN(typeof accumulated_interest === 'string' ? parseFloat(accumulated_interest) : accumulated_interest)
-  })
-
   // Helper function to safely convert to number
   const safeNumber = (value: any): number => {
     if (value === null || value === undefined) return 0

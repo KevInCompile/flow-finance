@@ -7,8 +7,6 @@ type CategoryTotal = { name: string; total: number }
 type LargeExpense = { description: string; category: string; value: number }
 
 export const POST = authMiddleware(async (request, session) => {
-  if (!session.user?.id) return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
-
   const settings = await getAiSettings(session.user.id)
   if (!settings) {
     return NextResponse.json(

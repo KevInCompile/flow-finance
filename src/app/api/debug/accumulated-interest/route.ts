@@ -14,7 +14,6 @@ export const GET = authMiddleware(async (_, session) => {
   if (denied) return denied
 
   try {
-    console.log('🔍 [DEBUG] Checking accumulated_interest values for user:', session.user?.name)
 
     // Get all debts for the user
     const debtsResult = await sql`
@@ -27,7 +26,6 @@ export const GET = authMiddleware(async (_, session) => {
 
     const debts = debtsResult.rows
 
-    console.log(`📊 [DEBUG] Found ${debts.length} debts for user`)
 
     // Analyze each debt
     const analyzedDebts = debts.map((debt) => {
@@ -109,10 +107,6 @@ export const GET = authMiddleware(async (_, session) => {
       (debt) => debt.accumulated_interest.raw === 'NaN',
     )
 
-    console.log(`⚠️ [DEBUG] Found ${problems.length} debts with problems:`)
-    console.log(`   - ${nanProblems.length} with NaN values`)
-    console.log(`   - ${negativeProblems.length} with negative values`)
-    console.log(`   - ${stringNaNProblems.length} with string "NaN" values`)
 
     // Return detailed analysis
     return NextResponse.json(
@@ -147,9 +141,6 @@ export const POST = authMiddleware(async (request, session) => {
   try {
     const { fix_all = false, debt_ids = [] } = await request.json()
 
-    console.log(`🔧 [DEBUG] Fixing accumulated_interest for user: ${session.user?.name}`)
-    console.log(`   - fix_all: ${fix_all}`)
-    console.log(`   - debt_ids: ${debt_ids.length > 0 ? debt_ids.join(', ') : 'none'}`)
 
     // Get debts that need fixing
     let query = sql`
@@ -170,7 +161,6 @@ export const POST = authMiddleware(async (request, session) => {
     const debtsResult = await query
     const debts = debtsResult.rows
 
-    console.log(`📊 [DEBUG] Found ${debts.length} debts to process`)
 
     const fixes = []
     const errors = []
@@ -188,7 +178,6 @@ export const POST = authMiddleware(async (request, session) => {
           currentValue !== 'NaN' &&
           currentValue !== ''
         ) {
-          console.log(`   ⏭️  Debt ${debtId} already has valid value: ${currentValue}`)
           continue
         }
 
@@ -237,7 +226,6 @@ export const POST = authMiddleware(async (request, session) => {
           success: true,
         })
 
-        console.log(`   ✅ Debt ${debtId} fixed: ${currentValue} -> ${newValue}`)
       } catch (error) {
         errors.push({
           id: debt.id,
@@ -245,7 +233,6 @@ export const POST = authMiddleware(async (request, session) => {
           error: 'fix_failed',
         })
 
-        console.log(`   ❌ Error fixing debt ${debt.id}: ${error}`)
       }
     }
 

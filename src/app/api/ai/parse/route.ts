@@ -3,11 +3,17 @@ import { NextResponse } from 'next/server'
 import { authMiddleware } from '../../middleware/auth'
 import { completeText, extractJson } from '@/lib/ai/complete'
 import { getAiSettings } from '@/lib/ai/settings'
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 
 export const POST = authMiddleware(async (request, session) => {
-  if (!session.user?.id) return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+  const limited = checkRateLimit({
+    key: `ai:${session.user.id}`,
+    ...RATE_LIMITS.ai,
+  })
+  if (limited) return limited
 
-  const settings = await getAiSettings(session.user.id)
+  const userId = session.user.id
+  const settings = await getAiSettings(userId)
   if (!settings) {
     return NextResponse.json(
       { error: 'missing_key', message: 'Configura una API key para registrar con IA.' },
@@ -22,7 +28,6 @@ export const POST = authMiddleware(async (request, session) => {
     return NextResponse.json({ error: 'Escribe el movimiento en una frase corta' }, { status: 400 })
   }
 
-  const userId = session.user.id
   const [categoriesResult, accountsResult] = await Promise.all([
     sql`SELECT id, name FROM categories WHERE user_id = ${userId} ORDER BY name LIMIT 40`,
     sql`SELECT id, name FROM accounts WHERE user_id = ${userId} ORDER BY name LIMIT 20`,

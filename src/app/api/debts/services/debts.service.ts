@@ -119,8 +119,6 @@ const GENERATE_AUTOMATIC_PAYMENTS = async (
   const monthlyPayment = CALCULATE_MONTHLY_PAYMENT(principal, annualInterestRate, installments)
   const monthlyInterestRate = annualInterestRate / 100 / 12
 
-  console.log('💵 Cuota mensual:', monthlyPayment.toFixed(2))
-
   let remainingBalance = principal
   let paymentsGenerated = 0
 

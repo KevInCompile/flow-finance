@@ -2,9 +2,19 @@ import { NextResponse } from 'next/server'
 import { authMiddleware } from '../../middleware/auth'
 import { findProvider } from '@/lib/ai/providers'
 import { assertPublicHttps, deleteAiSettings, getAiSettingsPublic, saveAiSettings } from '@/lib/ai/settings'
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+
+function aiRateLimit(userId: string) {
+  return checkRateLimit({
+    key: `ai:${userId}`,
+    ...RATE_LIMITS.ai,
+  })
+}
 
 export const GET = authMiddleware(async (_request, session) => {
-  if (!session.user?.id) return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+  const limited = aiRateLimit(session.user.id)
+  if (limited) return limited
+
   try {
     const settings = await getAiSettingsPublic(session.user.id)
     return NextResponse.json(settings)
@@ -15,7 +25,8 @@ export const GET = authMiddleware(async (_request, session) => {
 })
 
 export const PUT = authMiddleware(async (request, session) => {
-  if (!session.user?.id) return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+  const limited = aiRateLimit(session.user.id)
+  if (limited) return limited
 
   const body = await request.json().catch(() => null)
   const provider = findProvider(String(body?.provider ?? ''))
@@ -33,7 +44,7 @@ export const PUT = authMiddleware(async (request, session) => {
   let baseUrl: string | null = provider.baseURL || null
   if (provider.id === 'compatible') {
     try {
-      baseUrl = assertPublicHttps(String(body?.baseUrl ?? ''))
+      baseUrl = await assertPublicHttps(String(body?.baseUrl ?? ''))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'URL inválida'
       return NextResponse.json({ error: message }, { status: 400 })
@@ -57,7 +68,9 @@ export const PUT = authMiddleware(async (request, session) => {
 })
 
 export const DELETE = authMiddleware(async (_request, session) => {
-  if (!session.user?.id) return NextResponse.json({ error: 'Forbidden' }, { status: 401 })
+  const limited = aiRateLimit(session.user.id)
+  if (limited) return limited
+
   try {
     await deleteAiSettings(session.user.id)
     return NextResponse.json({ configured: false })

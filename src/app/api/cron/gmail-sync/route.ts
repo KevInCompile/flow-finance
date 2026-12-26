@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server'
 import { assertCronAuth } from '@/lib/cron-auth'
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { syncAllEnabledGmailUsers } from '@/lib/gmail/sync'
 
 export async function GET(request: Request) {
   const unauthorized = assertCronAuth(request)
   if (unauthorized) return unauthorized
+
+  const limited = checkRateLimit({
+    key: 'cron:gmail-sync',
+    ...RATE_LIMITS.cron,
+  })
+  if (limited) return limited
 
   try {
     const summary = await syncAllEnabledGmailUsers()
@@ -13,7 +20,7 @@ export async function GET(request: Request) {
       ...summary,
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Cron failed'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('[cron/gmail-sync]', error)
+    return NextResponse.json({ error: 'Cron failed' }, { status: 500 })
   }
 }

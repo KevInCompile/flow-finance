@@ -257,23 +257,21 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
 
 export async function syncAllEnabledGmailUsers() {
   const connections = await listEnabledGmailConnections()
-  const results: { userId: string; ok: boolean; result?: SyncResult; error?: string }[] = []
+  let synced = 0
+  let failed = 0
 
   for (const connection of connections) {
     try {
-      const result = await syncGmailForUser(connection.userId)
-      results.push({ userId: connection.userId, ok: true, result })
-    } catch (error) {
-      results.push({
-        userId: connection.userId,
-        ok: false,
-        error: error instanceof Error ? error.message : 'Error',
-      })
+      await syncGmailForUser(connection.userId)
+      synced += 1
+    } catch {
+      failed += 1
     }
   }
 
   return {
-    users: connections.length,
-    results,
+    total: connections.length,
+    synced,
+    failed,
   }
 }

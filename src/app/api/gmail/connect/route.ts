@@ -7,13 +7,17 @@ import {
   stateCookieOptions,
   trustedAppOrigin,
 } from '@/lib/gmail/oauth'
-import { handleError } from '../../utils/handleError'
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 
 export const GET = authMiddleware(async (_request, session) => {
-  try {
-    const userId = session.user?.id
-    if (!userId) return handleError('Unauthorized', 401)
+  const limited = checkRateLimit({
+    key: `gmail-connect:${session.user.id}`,
+    ...RATE_LIMITS.gmailConnect,
+  })
+  if (limited) return limited
 
+  try {
+    const userId = session.user.id
     const origin = trustedAppOrigin()
     const state = createOAuthState(userId)
     const authUrl = buildGmailAuthUrl(state, origin)
