@@ -60,7 +60,9 @@ input:checked + .slider:before {
 }
 
 @layer base {
-  :root {
+  :root,
+  .dark {
+    color-scheme: dark;
     --background: 0 0% 7.5%;
     --foreground: 285 18.2% 95.7%;
     --surface-shell: 0 0% 9%;
@@ -104,49 +106,6 @@ input:checked + .slider:before {
     --accent-gradient: linear-gradient(45deg, hsl(var(--primary)), hsl(var(--brand)) 80%);
     --accent-gradient-ai: linear-gradient(45deg, hsl(var(--brand)), rgb(236, 72, 153), rgb(59, 130, 246));
   }
-
-  .dark {
-    --background: 0 0% 7.5%;
-    --foreground: 285 18.2% 95.7%;
-    --surface-shell: 0 0% 9%;
-    --card: 0 0% 9.8%;
-    --card-foreground: 285 18.2% 95.7%;
-    --popover: 0 0% 9.8%;
-    --popover-foreground: 285 18.2% 95.7%;
-    --primary: 46 91.3% 45.1%;
-    --primary-foreground: 40 37.5% 6.3%;
-    --secondary: 0 0% 14.1%;
-    --secondary-foreground: 285 18.2% 95.7%;
-    --muted: 0 0% 14.1%;
-    --muted-foreground: 275 8.2% 71.4%;
-    --nav-foreground: 276 8.3% 76.5%;
-    --caption-foreground: 270 5.8% 66.3%;
-    --accent: 269 26.4% 17.1%;
-    --accent-foreground: 270 100% 84.9%;
-    --brand: 271 91% 65.1%;
-    --brand-bright: 270 100% 79%;
-    --success: 142 69.2% 58%;
-    --success-foreground: 142 15.9% 13.5%;
-    --destructive: 0 90.6% 70.8%;
-    --destructive-foreground: 355 14.7% 14.7%;
-    --warning: 48 95.8% 53.1%;
-    --warning-foreground: 45 35.9% 15.3%;
-    --border-subtle: 285 4.5% 17.3%;
-    --border: 300 4% 19.6%;
-    --input: 276 6.4% 45.7%;
-    --ring: 270 100% 79%;
-    --chart-1: 270 100% 79%;
-    --chart-2: 46 91.3% 45.1%;
-    --chart-3: 142 69.2% 58%;
-    --chart-4: 0 90.6% 70.8%;
-    --chart-5: 48 95.8% 53.1%;
-    --radius: 0.5rem;
-    --radius-container: 0.625rem;
-    --radius-card: 0.75rem;
-    --color-usage: #ddd6fe;
-    --palette: hsl(var(--primary));
-    --dark: hsl(var(--card));
-  }
 }
 
 .bg-gradient {
@@ -171,7 +130,7 @@ input:checked + .slider:before {
   border-radius: var(--radius);
   font-size: 15px;
   padding: 0px 15px;
-  border: 2px solid hsl(var(--border));
+  border: 2px solid hsl(var(--input));
   color: hsl(var(--foreground));
   outline: none;
   background: transparent;

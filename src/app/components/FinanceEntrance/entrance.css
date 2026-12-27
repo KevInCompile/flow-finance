@@ -6,7 +6,7 @@
   place-items: center;
   align-content: center;
   gap: 1rem;
-  background: #131313;
+  background: hsl(var(--background));
 }
 
 .loader-ghost {
@@ -16,7 +16,7 @@
 
 .loader-copy {
   margin: 0;
-  color: #f5f2f6;
+  color: hsl(var(--foreground));
   font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: 0.01em;
