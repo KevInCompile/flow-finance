@@ -4,12 +4,22 @@
   z-index: 50;
   display: grid;
   place-items: center;
-  background: #131313;
+  align-content: center;
+  gap: 1rem;
+  background: hsl(var(--background));
 }
 
 .loader-ghost {
-  width: min(46vw, 10.5rem);
-  height: auto;
+  width: 76px;
+  height: 76px;
+}
+
+.loader-copy {
+  margin: 0;
+  color: hsl(var(--foreground));
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 
 .entrance-out {
@@ -17,7 +27,9 @@
 }
 
 @keyframes entrance-out {
-  to { opacity: 0; }
+  to {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
