@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CURRENCY_LABELS,
+  formatCurrencyDisplay,
+  getSectionFromPath,
+  isNavActive,
+  PRIVATE_NAV,
+  QUICK_LINKS,
+} from './private-nav'
+
+describe('private navigation map', () => {
+  it('exposes seven private routes with titles and breadcrumbs', () => {
+    expect(PRIVATE_NAV).toHaveLength(7)
+    expect(PRIVATE_NAV.map((item) => item.href)).toEqual([
+      '/private/profile',
+      '/private/accounts',
+      '/private/debts',
+      '/private/saving-goals',
+      '/private/categories',
+      '/private/blog',
+      '/private/settings',
+    ])
+    expect(PRIVATE_NAV.map((item) => item.title)).toEqual([
+      'Resumen',
+      'Cuentas',
+      'Deudas',
+      'Metas de ahorro',
+      'Categorías',
+      'Blog',
+      'Configuración',
+    ])
+    expect(PRIVATE_NAV.every((item) => item.breadcrumb === item.title)).toBe(
+      true,
+    )
+  })
+
+  it('exposes four quick-access links for mobile', () => {
+    expect(QUICK_LINKS).toHaveLength(4)
+    expect(QUICK_LINKS.map((item) => [item.href, item.title])).toEqual([
+      ['/private/profile', 'Resumen'],
+      ['/private/accounts', 'Cuentas'],
+      ['/private/debts', 'Deudas'],
+      ['/private/saving-goals', 'Metas'],
+    ])
+  })
+
+  it('resolves breadcrumb sections from the pathname', () => {
+    expect(getSectionFromPath('/private/debts').breadcrumb).toBe('Deudas')
+    expect(getSectionFromPath('/private/settings').breadcrumb).toBe(
+      'Configuración',
+    )
+    expect(getSectionFromPath('/private/profile').breadcrumb).toBe('Resumen')
+  })
+
+  it('marks the active nav item for the current path', () => {
+    expect(isNavActive('/private/accounts', '/private/accounts')).toBe(true)
+    expect(isNavActive('/private/accounts', '/private/debts')).toBe(false)
+    expect(isNavActive('/private/profile', '/private/profile')).toBe(true)
+  })
+
+  it('formats the live currency chip label', () => {
+    expect(CURRENCY_LABELS.COP).toBe('Peso colombiano')
+    expect(formatCurrencyDisplay('COP')).toBe('COP · Peso colombiano')
+  })
+})

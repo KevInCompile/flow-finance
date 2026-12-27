@@ -1,6 +1,5 @@
 "use client";
 
-import Head from "@/app/components/Head/Head";
 import HelpSalary from "../help-salary/HelpSalary";
 import {
   Accordion,
@@ -12,7 +11,6 @@ import {
 export default function Blog() {
   return (
     <>
-      <Head />
       <div className="text-center">
         <h1>Welcome to blog</h1>
         <h2 className="text-purple-500 font-medium text-2xl">

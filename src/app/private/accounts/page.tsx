@@ -1,6 +1,5 @@
 'use client'
 
-import Head from '@/app/components/Head/Head'
 import Card from './Card'
 import ModalNewAccount from './Modal/ModalNewAccount'
 import useAccounts from './hooks/useAccounts'
@@ -12,7 +11,6 @@ export default function Accounts() {
 
   return (
     <>
-      <Head />
       <section>
         <div className="flex items-center justify-center pb-3">
           <h1 className="text-2xl font-medium text-center text-purple-500">

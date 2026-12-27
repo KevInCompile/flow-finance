@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Head from "@/app/components/Head/Head";
 import useAccounts from "../accounts/hooks/useAccounts";
 import useExpenses from "./hooks/useExpenses";
 import { monthNames } from "@/app/utils/months";
@@ -68,7 +67,6 @@ export default function Resume() {
 
   return (
     <>
-      <Head />
       <section className="w-full md:w-[100%] px-5 mt-5 md:px-10">
         <div className="p-4 md:p-6 mb-2">
           <div className="flex justify-between items-start md:items-center">

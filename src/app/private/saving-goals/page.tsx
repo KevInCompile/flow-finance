@@ -1,6 +1,5 @@
 'use client'
 
-import Head from '@/app/components/Head/Head'
 import SavingGoalCard from './components/saving-goal-card'
 import ModalNewSavingGoal from './modal/modal-new-saving-goal'
 import useSavingGoals from './hooks/useSavingGoals'
@@ -12,7 +11,6 @@ export default function SavingGoals() {
 
   return (
     <>
-      <Head />
       <section>
         <div className="flex items-center justify-center pb-3">
           <h1 className="text-2xl font-medium text-center text-purple-500">
