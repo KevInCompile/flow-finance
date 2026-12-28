@@ -1,6 +1,5 @@
 'use client'
 
-import Head from '@/app/components/Head/Head'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
@@ -19,7 +18,6 @@ export default function SettingsPage() {
 
   return (
     <>
-      <Head />
       <section className="mx-auto flex max-w-3xl flex-col gap-4 px-5 pb-16">
         <div className="mb-2 text-center">
           <h1 className="text-2xl font-medium text-purple-500">Configuración</h1>

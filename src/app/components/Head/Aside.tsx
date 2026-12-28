@@ -1,102 +1,122 @@
-import ActivityIcon from "@/app/icons/IconsAside/ActivityIcon";
-import CloseMenuIcon from "@/app/icons/IconsAside/CloseMenuIcon";
-import CoinIcon from "@/app/icons/IconsAside/CoinIcon";
-import CreditCardRefundIcon from "@/app/icons/IconsAside/CreditCardRefundIcon";
-import { FormatDate } from "@/app/utils/FormatDate";
-import Image from "next/image";
-import { useSession } from "next-auth/react";
-import Link from "next/link";
-import "./assets/aside.css";
-import SavingIcon from "@/app/icons/IconsAside/SavingIcon";
-import BlogIcon from "@/app/icons/IconsAside/BlogIcon";
-import { ChartBarStacked, Settings } from "lucide-react";
+'use client'
 
-export default function Aside() {
-  const { data: session } = useSession();
-  const avatar = session?.user?.image as string;
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { signOut } from 'next-auth/react'
+import {
+  BookOpen,
+  ChartBarStacked,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  PiggyBank,
+  Settings,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import {
+  formatCurrencyDisplay,
+  isNavActive,
+  PRIVATE_NAV,
+} from '@/lib/private-nav'
+
+const NAV_ICONS: Record<(typeof PRIVATE_NAV)[number]['href'], LucideIcon> = {
+  '/private/profile': LayoutDashboard,
+  '/private/accounts': Wallet,
+  '/private/debts': CreditCard,
+  '/private/saving-goals': PiggyBank,
+  '/private/categories': ChartBarStacked,
+  '/private/blog': BookOpen,
+  '/private/settings': Settings,
+}
+
+type NavLinksProps = {
+  variant: 'desktop' | 'mobile'
+  onNavigate?: () => void
+}
+
+export function NavLinks({ variant, onNavigate }: NavLinksProps) {
+  const pathname = usePathname()
 
   return (
-    <aside className="h-full w-full absolute top-0 z-10 backdrop-blur-sm -left-full aside">
-      <div className="bg-[#191919] h-full w-80 -left-80 relative transition-all duration-300 ease-in menu-aside border-r">
-        <button
-          id="close"
-          className="absolute top-0 mt-2 right-2 z-10 hover:scale-110 trasition"
-        >
-          <label htmlFor="check" className="cursor-pointer">
-            <input type="checkbox" id="check" />
-            <CloseMenuIcon width="30" />
-          </label>
-        </button>
-        <div className="flex items-center justify-start px-2 py-5 gap-2">
-          <div className="flex items-center justify-center w-14 h-14 border-2 border-[var(--palette)] p-1 rounded-full">
-            {avatar ? (
-              <Image
-                src={avatar}
-                className="rounded-full w-12 h-12 p-1"
-                loading="lazy"
-                decoding="async"
-                alt="Avatar"
-                width={30}
-                height={30}
-              />
-            ) : (
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-sm font-bold text-white">
-                {session?.user?.name?.slice(0, 1) || "?"}
-              </span>
-            )}
-          </div>
-          <span className="text-purple-500 text-xl font-bold">
-            {session?.user?.name}
-          </span>
-        </div>
-        <ul className="text-lg text-white flex flex-col gap-3">
-          <Link href={`/private/profile`} className="bg-transparent">
-            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
-              <ActivityIcon />
-              <span>Resumen</span>
-            </li>
-          </Link>
-          <Link href={`/private/accounts`} className="bg-transparent">
-            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
-              <CoinIcon />
-              <span>Cuentas</span>
-            </li>
-          </Link>
-          <Link href={`/private/debts`} className="bg-transparent">
-            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
-              <CreditCardRefundIcon />
-              <span>Deudas</span>
-            </li>
-          </Link>
-          <Link href={`/private/saving-goals`} className="bg-transparent">
-            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
-              <SavingIcon />
-              <span>Metas de ahorro</span>
-            </li>
-          </Link>
-          <Link href={`/private/categories`} className="bg-transparent">
-            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
-              <ChartBarStacked />
-              <span>Categorías</span>
-            </li>
-          </Link>
-          <Link href={`/private/blog`} className="bg-transparent">
-            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
-              <BlogIcon />
-              <span>Blog</span>
-            </li>
-          </Link>
-          <Link href={`/private/settings`} className="bg-transparent">
-            <li className="p-2 hover:pl-4 hover:bg-primary hover:text-yellow-500 transition-all border-gray-500">
-              <Settings />
-              <span>Configuración</span>
-            </li>
-          </Link>
-          <li className="absolute bottom-0 w-full justify-center opacity-50 text-sm">
-            {FormatDate(session?.expires ?? "")}
+    <ul
+      className={cn(
+        'flex flex-col',
+        variant === 'desktop' ? 'gap-1' : 'gap-2',
+      )}
+    >
+      {PRIVATE_NAV.map((item) => {
+        const Icon = NAV_ICONS[item.href]
+        const active = isNavActive(pathname, item.href)
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              onClick={onNavigate}
+              className={cn(
+                'flex items-center gap-3 rounded-[8px] text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                variant === 'desktop' ? 'min-h-10 px-3 py-2' : 'min-h-[44px] px-3 py-2.5',
+                active
+                  ? 'bg-[#2b2037] text-[#d9b2ff]'
+                  : variant === 'mobile'
+                    ? 'bg-[#242424] text-[#c4bec8] hover:bg-white/5 hover:text-foreground'
+                    : 'text-[#c4bec8] hover:bg-white/5 hover:text-foreground',
+              )}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span>{item.title}</span>
+            </Link>
           </li>
-        </ul>
+        )
+      })}
+    </ul>
+  )
+}
+
+type ShellFooterProps = {
+  currency: string
+  className?: string
+}
+
+export function ShellFooter({ currency, className }: ShellFooterProps) {
+  return (
+    <div className={cn('flex flex-col gap-3', className)}>
+      <div className="rounded-[8px] bg-[#242424] px-3 py-2 text-xs font-medium text-[#c4bec8]">
+        {formatCurrencyDisplay(currency)}
       </div>
+      <button
+        type="button"
+        onClick={() => signOut({ callbackUrl: '/' })}
+        className="flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-[#2d2a2e] px-3 text-sm font-medium text-[#c4bec8] outline-none transition-colors hover:bg-white/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:min-h-10"
+      >
+        <LogOut size={18} aria-hidden="true" />
+        Cerrar sesión
+      </button>
+    </div>
+  )
+}
+
+type AsideProps = {
+  currency: string
+}
+
+export default function Aside({ currency }: AsideProps) {
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-[216px] shrink-0 flex-col overflow-hidden border-r border-[#2d2a2e] bg-[#171717] p-5 lg:flex">
+      <div className="shrink-0 pb-6">
+        <div className="text-base font-semibold text-foreground">
+          Ghost Finance
+        </div>
+        <div className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#a9a4ae]">
+          Panel financiero
+        </div>
+      </div>
+      <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Navegación">
+        <NavLinks variant="desktop" />
+      </nav>
+      <ShellFooter currency={currency} className="shrink-0 pt-5" />
     </aside>
-  );
+  )
 }

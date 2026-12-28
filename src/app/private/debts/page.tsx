@@ -1,6 +1,5 @@
 'use client'
 
-import Head from '@/app/components/Head/Head'
 import OpenButton from '../accounts/OpenButton/OpenButton'
 import ModalNewDebt from './Modal/ModalNewDebt'
 import useDebts from './hooks/useDebts'
@@ -17,9 +16,6 @@ export default function Debts() {
 
   return (
     <>
-      <Head />
-
-      {/* Header con estadísticas tipo banco */}
       <div className="px-5 mb-8">
         <div className="flex items-center justify-between mb-6">
           <div>

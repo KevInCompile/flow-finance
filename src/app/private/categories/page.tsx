@@ -1,6 +1,5 @@
 'use client'
 
-import Head from "@/app/components/Head/Head"
 import OpenButton from "../accounts/OpenButton/OpenButton"
 import ModalNewCategory from "./modal/new-category"
 import useCategories from "../resume/hooks/useCategories"
@@ -25,7 +24,6 @@ export default function Categories() {
   }
   return (
     <>
-      <Head />
       <section className="mb-8">
         <div className="flex items-center justify-center pb-3">
           <h1 className="text-2xl font-medium text-center text-purple-500">
