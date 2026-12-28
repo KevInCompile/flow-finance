@@ -4,6 +4,8 @@ import {
   categoryUpdateSchema,
   debtCreateSchema,
   expenseCreateSchema,
+  fixedExpenseCreateSchema,
+  fixedExpenseUpdateSchema,
   incomeCreateSchema,
   paymentCreateSchema,
   parseOrThrow,
@@ -125,6 +127,32 @@ describe('zod API validation', () => {
         type: 'transfer',
       }),
     ).toThrow(/Validation failed/)
+  })
+
+  it('rejects impossible calendar dates and requires anchorMonth for yearly updates', () => {
+    expect(() =>
+      parseOrThrow(fixedExpenseCreateSchema, {
+        name: 'Rent',
+        amount: 10,
+        anchorDay: 1,
+        startDate: '2026-02-31',
+        accountId: 1,
+        categoryId: 2,
+      }),
+    ).toThrow(/Validation failed/)
+
+    expect(() =>
+      parseOrThrow(fixedExpenseUpdateSchema, {
+        frequency: 'yearly',
+      }),
+    ).toThrow(/anchorMonth/)
+
+    expect(
+      parseOrThrow(fixedExpenseUpdateSchema, {
+        frequency: 'yearly',
+        anchorMonth: 6,
+      }),
+    ).toMatchObject({ frequency: 'yearly', anchorMonth: 6 })
   })
 })
 

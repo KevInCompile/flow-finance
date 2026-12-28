@@ -47,6 +47,24 @@ export function todayBogota(now: Date = new Date()): string {
   return bogotaDateFromInstant(now)
 }
 
+/**
+ * True when `dueYmd` is more than `graceDays` calendar days before `todayYmd`
+ * (America/Bogota calendar). Day 0..graceDays inclusive stay within the window;
+ * day graceDays+1 and beyond are expired.
+ */
+export function isPastGraceWindow(
+  dueYmd: string,
+  todayYmd: string,
+  graceDays: number = 7,
+): boolean {
+  return diffCalendarDays(String(dueYmd).slice(0, 10), String(todayYmd).slice(0, 10)) > graceDays
+}
+
+/** First due_date that is still within the grace window (today − graceDays). */
+export function graceCutoffYmd(todayYmd: string, graceDays: number = 7): string {
+  return addCalendarDays(String(todayYmd).slice(0, 10), -graceDays)
+}
+
 export type DueSchedule = {
   frequency: Frequency
   anchorDay: number

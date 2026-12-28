@@ -6,6 +6,8 @@ import {
   daysInMonth,
   diffCalendarDays,
   expenseExternalId,
+  graceCutoffYmd,
+  isPastGraceWindow,
   periodKeyFor,
   todayBogota,
   ymdForAnchor,
@@ -102,5 +104,13 @@ describe('fixed expense Bogotá date math', () => {
     expect(todayBogota(new Date('2024-06-10T05:00:00Z'))).toBe('2024-06-10')
     expect(diffCalendarDays('2026-01-01', '2026-01-08')).toBe(7)
     expect(ymdForAnchor(2025, 2, 31)).toBe('2025-02-28')
+  })
+
+  it('treats day 0..7 as within grace and day 8+ as expired', () => {
+    const today = '2026-03-15'
+    expect(isPastGraceWindow('2026-03-09', today)).toBe(false) // day 6
+    expect(isPastGraceWindow('2026-03-08', today)).toBe(false) // day 7
+    expect(isPastGraceWindow('2026-03-07', today)).toBe(true) // day 8
+    expect(graceCutoffYmd(today)).toBe('2026-03-08')
   })
 })

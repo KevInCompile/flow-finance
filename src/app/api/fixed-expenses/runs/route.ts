@@ -7,7 +7,14 @@ export const GET = authMiddleware(async (request, session) => {
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status') || undefined
     const limitRaw = searchParams.get('limit')
-    const limit = limitRaw ? Number(limitRaw) : undefined
+    let limit: number | undefined
+    if (limitRaw != null && limitRaw !== '') {
+      const parsed = Number(limitRaw)
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        return NextResponse.json({ error: 'Validation failed' }, { status: 400 })
+      }
+      limit = parsed
+    }
 
     if (
       status &&

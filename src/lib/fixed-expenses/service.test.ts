@@ -188,11 +188,22 @@ describe('fixed expense service', () => {
   })
 
   it('skip marks pending run as skipped scoped by user_id', async () => {
-    queryMock.mockResolvedValueOnce(
-      result([{ id: 4, status: 'skipped', user_id: 'user-a' }]),
-    )
+    queryMock
+      .mockResolvedValueOnce(
+        result([
+          {
+            id: 4,
+            fixed_expense_id: 1,
+            user_id: 'user-a',
+            due_date: '2026-03-14',
+            status: 'pending',
+            reason: 'manual_confirmation',
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: 4, status: 'skipped', user_id: 'user-a' }]))
 
-    const run = await skipFixedExpenseRun(4, 'user-a')
+    const run = await skipFixedExpenseRun(4, 'user-a', new Date('2026-03-15T15:00:00Z'))
     expect(run.status).toBe('skipped')
     expect(queryMock.mock.calls[0].slice(1)).toEqual([4, 'user-a'])
   })
@@ -201,5 +212,143 @@ describe('fixed expense service', () => {
     queryMock.mockResolvedValueOnce(result([]))
 
     await expect(confirmFixedExpenseRun(9, 'attacker', 10)).rejects.toThrow('Not found')
+  })
+
+  it('allows confirm on day 6 and day 7, rejects on day 8 after marking missed', async () => {
+    const pendingRun = {
+      id: 9,
+      fixed_expense_id: 1,
+      user_id: 'user-a',
+      period_key: '2026-03',
+      due_date: '2026-03-09', // day 6 when today=2026-03-15
+      expected_amount: 100,
+      status: 'pending',
+      reason: 'insufficient_balance',
+    }
+    const expense = {
+      id: 1,
+      user_id: 'user-a',
+      account_id: 10,
+      category_id: 20,
+      name: 'Arriendo',
+      amount: 100,
+    }
+
+    // Day 6 — still confirmable
+    queryMock
+      .mockResolvedValueOnce(result([pendingRun]))
+      .mockResolvedValueOnce(result([expense]))
+      .mockResolvedValueOnce(result([{ id: 10, value: 500 }]))
+      .mockResolvedValueOnce(result([{ id: 20 }]))
+      .mockResolvedValueOnce(result([{ id: 77 }]))
+      .mockResolvedValueOnce(result([{ id: 10 }]))
+      .mockResolvedValueOnce(result([{ ...pendingRun, status: 'charged', charged_amount: 100 }]))
+
+    await expect(
+      confirmFixedExpenseRun(9, 'user-a', undefined, new Date('2026-03-15T15:00:00Z')),
+    ).resolves.toMatchObject({ status: 'charged' })
+
+    // Day 7 — still confirmable
+    queryMock.mockReset()
+    createNotificationMock.mockReset()
+    createNotificationMock.mockResolvedValue({ id: 1 })
+    queryMock
+      .mockResolvedValueOnce(result([{ ...pendingRun, due_date: '2026-03-08' }]))
+      .mockResolvedValueOnce(result([expense]))
+      .mockResolvedValueOnce(result([{ id: 10, value: 500 }]))
+      .mockResolvedValueOnce(result([{ id: 20 }]))
+      .mockResolvedValueOnce(result([{ id: 78 }]))
+      .mockResolvedValueOnce(result([{ id: 10 }]))
+      .mockResolvedValueOnce(
+        result([{ ...pendingRun, due_date: '2026-03-08', status: 'charged', charged_amount: 100 }]),
+      )
+
+    await expect(
+      confirmFixedExpenseRun(9, 'user-a', undefined, new Date('2026-03-15T15:00:00Z')),
+    ).resolves.toMatchObject({ status: 'charged' })
+
+    // Day 8 — expire + reject
+    queryMock.mockReset()
+    createNotificationMock.mockReset()
+    createNotificationMock.mockResolvedValue({ id: 1 })
+    queryMock
+      .mockResolvedValueOnce(result([{ ...pendingRun, due_date: '2026-03-07' }]))
+      .mockResolvedValueOnce(result([expense]))
+      .mockResolvedValueOnce(
+        result([
+          {
+            ...pendingRun,
+            due_date: '2026-03-07',
+            status: 'missed',
+            reason: 'grace_window_expired',
+          },
+        ]),
+      )
+
+    await expect(
+      confirmFixedExpenseRun(9, 'user-a', undefined, new Date('2026-03-15T15:00:00Z')),
+    ).rejects.toThrow(/grace_window_expired/)
+    expect(createNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'fixed_expense_failed' }),
+    )
+  })
+
+  it('rejects skip after day 7 and marks missed for variable_amount', async () => {
+    queryMock
+      .mockResolvedValueOnce(
+        result([
+          {
+            id: 4,
+            fixed_expense_id: 1,
+            user_id: 'user-a',
+            period_key: '2026-03',
+            due_date: '2026-03-07',
+            status: 'pending',
+            reason: 'variable_amount',
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        result([
+          {
+            id: 4,
+            status: 'missed',
+            reason: 'grace_window_expired',
+            fixed_expense_id: 1,
+            period_key: '2026-03',
+            due_date: '2026-03-07',
+            user_id: 'user-a',
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: 1, user_id: 'user-a', name: 'Servicios' }]))
+
+    await expect(
+      skipFixedExpenseRun(4, 'user-a', new Date('2026-03-15T15:00:00Z')),
+    ).rejects.toThrow(/grace_window_expired/)
+    expect(createNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'fixed_expense_failed' }),
+    )
+  })
+
+  it('allows skip on day 7', async () => {
+    queryMock
+      .mockResolvedValueOnce(
+        result([
+          {
+            id: 4,
+            fixed_expense_id: 1,
+            user_id: 'user-a',
+            due_date: '2026-03-08',
+            status: 'pending',
+            reason: 'variable_amount',
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: 4, status: 'skipped', user_id: 'user-a' }]))
+
+    await expect(
+      skipFixedExpenseRun(4, 'user-a', new Date('2026-03-15T15:00:00Z')),
+    ).resolves.toMatchObject({ status: 'skipped' })
   })
 })

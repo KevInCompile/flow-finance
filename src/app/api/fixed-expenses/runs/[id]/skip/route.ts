@@ -24,8 +24,16 @@ export async function POST(
     const result = await skipFixedExpenseRun(idParsed.data, userId)
     return NextResponse.json({ message: 'Run skipped', result }, { status: 200 })
   } catch (error) {
-    if (error instanceof Error && error.message === 'Not found') {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (error instanceof Error) {
+      if (error.message === 'Not found') {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      }
+      if (error.message === 'Validation failed: grace_window_expired') {
+        return NextResponse.json(
+          { error: 'Validation failed: grace_window_expired' },
+          { status: 409 },
+        )
+      }
     }
     console.error('[fixed-expenses/skip] POST failed', error)
     return NextResponse.json({ error: 'Failed to skip run' }, { status: 500 })

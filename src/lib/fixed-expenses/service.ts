@@ -1,17 +1,22 @@
-import { sql, withTransaction, type Sql } from '@/lib/db'
+import { sql, withTransaction } from '@/lib/db'
 import {
   computeNextDueDate,
   expenseExternalId,
+  isPastGraceWindow,
   todayBogota,
   type DueSchedule,
 } from './dates'
-import { notifyFixedExpenseCharged } from './notifications'
-import type {
-  AmountMode,
-  FixedExpenseRow,
-  FixedExpenseRunRow,
-  FixedExpenseStatus,
-  Frequency,
+import {
+  notifyFixedExpenseCharged,
+  notifyFixedExpenseFailed,
+} from './notifications'
+import {
+  GRACE_WINDOW_DAYS,
+  type AmountMode,
+  type FixedExpenseRow,
+  type FixedExpenseRunRow,
+  type FixedExpenseStatus,
+  type Frequency,
 } from './types'
 
 export type CreateFixedExpenseInput = {
@@ -304,6 +309,24 @@ export async function confirmFixedExpenseRun(
     const expense = expenseResult.rows[0] as FixedExpenseRow | undefined
     if (!expense) throw new Error('Not found')
 
+    const todayYmd = todayBogota(now)
+    const dueDate = String(run.due_date).slice(0, 10)
+    if (isPastGraceWindow(dueDate, todayYmd, GRACE_WINDOW_DAYS)) {
+      const missed = await query`
+        UPDATE fixed_expense_runs
+        SET status = 'missed',
+            reason = 'grace_window_expired',
+            processed_at = NOW()
+        WHERE id = ${runId} AND user_id = ${userId}
+        RETURNING *
+      `
+      return {
+        kind: 'expired' as const,
+        run: missed.rows[0] as FixedExpenseRunRow,
+        expense,
+      }
+    }
+
     if (expense.account_id == null) throw new Error('Account not found')
     if (expense.category_id == null) throw new Error('Category not found')
 
@@ -391,8 +414,13 @@ export async function confirmFixedExpenseRun(
       RETURNING *
     `
     const updatedRun = updated.rows[0] as FixedExpenseRunRow
-    return { run: updatedRun, expense }
+    return { kind: 'charged' as const, run: updatedRun, expense }
   })
+
+  if (charged.kind === 'expired') {
+    await notifyFixedExpenseFailed(charged.expense, charged.run)
+    throw new Error('Validation failed: grace_window_expired')
+  }
 
   await notifyFixedExpenseCharged(charged.expense, charged.run)
   return charged.run
@@ -401,17 +429,56 @@ export async function confirmFixedExpenseRun(
 export async function skipFixedExpenseRun(
   runId: number,
   userId: string,
+  now: Date = new Date(),
 ): Promise<FixedExpenseRunRow> {
-  const result = await sql`
-    UPDATE fixed_expense_runs
-    SET status = 'skipped', processed_at = NOW()
-    WHERE id = ${runId} AND user_id = ${userId} AND status = 'pending'
-    RETURNING *
-  `
-  const run = result.rows[0] as FixedExpenseRunRow | undefined
-  if (!run) throw new Error('Not found')
-  return run
-}
+  const outcome = await withTransaction(async (query) => {
+    const runResult = await query`
+      SELECT * FROM fixed_expense_runs
+      WHERE id = ${runId} AND user_id = ${userId}
+      FOR UPDATE
+    `
+    const run = runResult.rows[0] as FixedExpenseRunRow | undefined
+    if (!run) throw new Error('Not found')
+    if (run.status !== 'pending') throw new Error('Not found')
 
-// keep Sql import used for typing in case of future helpers
-export type { Sql }
+    const todayYmd = todayBogota(now)
+    const dueDate = String(run.due_date).slice(0, 10)
+    if (isPastGraceWindow(dueDate, todayYmd, GRACE_WINDOW_DAYS)) {
+      const missed = await query`
+        UPDATE fixed_expense_runs
+        SET status = 'missed',
+            reason = 'grace_window_expired',
+            processed_at = NOW()
+        WHERE id = ${runId} AND user_id = ${userId}
+        RETURNING *
+      `
+      const expenseResult = await query`
+        SELECT * FROM fixed_expenses
+        WHERE id = ${run.fixed_expense_id} AND user_id = ${userId}
+        LIMIT 1
+      `
+      return {
+        kind: 'expired' as const,
+        run: missed.rows[0] as FixedExpenseRunRow,
+        expense: (expenseResult.rows[0] as FixedExpenseRow | undefined) ?? null,
+      }
+    }
+
+    const skipped = await query`
+      UPDATE fixed_expense_runs
+      SET status = 'skipped', processed_at = NOW()
+      WHERE id = ${runId} AND user_id = ${userId} AND status = 'pending'
+      RETURNING *
+    `
+    return { kind: 'skipped' as const, run: skipped.rows[0] as FixedExpenseRunRow }
+  })
+
+  if (outcome.kind === 'expired') {
+    if (outcome.expense) {
+      await notifyFixedExpenseFailed(outcome.expense, outcome.run)
+    }
+    throw new Error('Validation failed: grace_window_expired')
+  }
+
+  return outcome.run
+}

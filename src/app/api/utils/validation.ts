@@ -119,10 +119,21 @@ export const categoryUpdateSchema = z.object({
   type: categoryTypeSchema,
 })
 
+function isRealCalendarYmd(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false
+  const dt = new Date(Date.UTC(year, month - 1, day))
+  return (
+    dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day
+  )
+}
+
 const ymdSchema = z
   .string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
+  .refine(isRealCalendarYmd, { message: 'Invalid date' })
 
 export const fixedExpenseCreateSchema = z
   .object({
@@ -183,6 +194,15 @@ export const fixedExpenseUpdateSchema = z
     status: z.enum(['active', 'paused', 'ended']).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'Empty update' })
+  .superRefine((value, ctx) => {
+    if (value.frequency === 'yearly' && (value.anchorMonth == null || value.anchorMonth < 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'anchorMonth is required for yearly frequency',
+        path: ['anchorMonth'],
+      })
+    }
+  })
 
 export const fixedExpenseConfirmSchema = z.object({
   amount: finitePositive.optional(),

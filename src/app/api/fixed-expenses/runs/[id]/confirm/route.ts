@@ -42,6 +42,12 @@ export async function POST(
       if (error.message === 'Not found') {
         return NextResponse.json({ error: 'Not found' }, { status: 404 })
       }
+      if (error.message === 'Validation failed: grace_window_expired') {
+        return NextResponse.json(
+          { error: 'Validation failed: grace_window_expired' },
+          { status: 409 },
+        )
+      }
       if (error.message.startsWith('Validation failed')) {
         return NextResponse.json({ error: 'Validation failed' }, { status: 400 })
       }

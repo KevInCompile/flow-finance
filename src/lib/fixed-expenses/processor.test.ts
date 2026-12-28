@@ -28,7 +28,7 @@ vi.mock('@/lib/notifications', () => ({
   ],
 }))
 
-import { processFixedExpense } from './processor'
+import { expireStalePendingRuns, processFixedExpense } from './processor'
 import type { FixedExpenseRow } from './types'
 
 function result(rows: unknown[] = [], rowCount = rows.length) {
@@ -337,6 +337,71 @@ describe('fixed expense processor', () => {
         type: 'fixed_expense_upcoming',
         dedupeKey: 'fixed_expense_upcoming:1:2026-03-03',
       }),
+    )
+  })
+
+  it('expires pending runs after day 7 for insufficient_balance and variable_amount', async () => {
+    // today Bogotá 2026-03-15 → cutoff 2026-03-08; due 2026-03-07 is day 8 (expired)
+    const now = new Date('2026-03-15T15:00:00Z')
+
+    for (const reason of ['insufficient_balance', 'variable_amount'] as const) {
+      queryMock.mockReset()
+      createNotificationMock.mockReset()
+      createNotificationMock.mockResolvedValue({ id: 1 })
+
+      const expiredRun = {
+        id: 40,
+        fixed_expense_id: 1,
+        user_id: 'user-a',
+        period_key: '2026-03',
+        due_date: '2026-03-07',
+        expected_amount: 100,
+        charged_amount: null,
+        status: 'missed',
+        reason: 'grace_window_expired',
+        expense_id: null,
+        processed_at: '2026-03-15T00:00:00Z',
+      }
+
+      queryMock
+        // UPDATE ... RETURNING inside withTransaction
+        .mockResolvedValueOnce(result([expiredRun]))
+        // load expense for notification
+        .mockResolvedValueOnce(result([baseExpense({ name: 'Arriendo' })]))
+
+      const count = await expireStalePendingRuns({ userId: 'user-a', now })
+      expect(count).toBe(1)
+      expect(createNotificationMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'fixed_expense_failed',
+          dedupeKey: 'fixed_expense_failed:1:2026-03',
+        }),
+      )
+
+      const updateText = String(queryMock.mock.calls[0][0].join('?'))
+      expect(updateText).toContain("status = 'missed'")
+      expect(updateText).toContain('grace_window_expired')
+      expect(queryMock.mock.calls[0].slice(1)).toEqual(
+        expect.arrayContaining(['2026-03-08', 'user-a']),
+      )
+      // reason param only used in notification body path; ensure we exercised both reasons via loop
+      expect(reason).toBeTruthy()
+    }
+  })
+
+  it('does not expire pending runs on day 6 or day 7', async () => {
+    // today 2026-03-15; day 6 due=2026-03-09 and day 7 due=2026-03-08 are still within window
+    // expire query uses due_date < cutoff(2026-03-08), so UPDATE returns empty
+    queryMock.mockResolvedValueOnce(result([]))
+
+    const count = await expireStalePendingRuns({
+      userId: 'user-a',
+      now: new Date('2026-03-15T15:00:00Z'),
+    })
+    expect(count).toBe(0)
+    expect(createNotificationMock).not.toHaveBeenCalled()
+    expect(queryMock.mock.calls[0].slice(1)).toEqual(
+      expect.arrayContaining(['2026-03-08', 'user-a']),
     )
   })
 

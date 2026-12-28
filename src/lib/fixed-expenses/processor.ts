@@ -4,6 +4,7 @@ import {
   advanceDueDate,
   diffCalendarDays,
   expenseExternalId,
+  graceCutoffYmd,
   periodKeyFor,
   todayBogota,
   type DueSchedule,
@@ -448,6 +449,55 @@ async function emitOutcome(outcome: ProcessOutcome) {
 }
 
 /**
+ * Transition stale `pending` runs (due_date older than the 7-day grace window)
+ * to `missed` + `grace_window_expired`, and notify once (dedupe_key).
+ */
+export async function expireStalePendingRuns(
+  options: { userId?: string; now?: Date } = {},
+): Promise<number> {
+  const todayYmd = todayBogota(options.now)
+  const cutoff = graceCutoffYmd(todayYmd, GRACE_WINDOW_DAYS)
+
+  const expired = await withTransaction(async (query) => {
+    const result = options.userId
+      ? await query`
+          UPDATE fixed_expense_runs
+          SET status = 'missed',
+              reason = 'grace_window_expired',
+              processed_at = NOW()
+          WHERE status = 'pending'
+            AND due_date < ${cutoff}
+            AND user_id = ${options.userId}
+          RETURNING *
+        `
+      : await query`
+          UPDATE fixed_expense_runs
+          SET status = 'missed',
+              reason = 'grace_window_expired',
+              processed_at = NOW()
+          WHERE status = 'pending'
+            AND due_date < ${cutoff}
+          RETURNING *
+        `
+    return result.rows as FixedExpenseRunRow[]
+  })
+
+  for (const run of expired) {
+    const expenseResult = await sql`
+      SELECT * FROM fixed_expenses
+      WHERE id = ${run.fixed_expense_id}
+      LIMIT 1
+    `
+    const expense = expenseResult.rows[0] as FixedExpenseRow | undefined
+    if (expense) {
+      await notifyFixedExpenseFailed(expense, run)
+    }
+  }
+
+  return expired.length
+}
+
+/**
  * Process a single fixed expense: catch up due occurrences (7-day grace),
  * then emit upcoming reminder when within remind_days_before.
  */
@@ -499,7 +549,10 @@ export async function processFixedExpense(
 export async function processFixedExpensesForUser(
   userId: string,
   now: Date = new Date(),
-): Promise<{ processed: number; reminders: number; expenses: number }> {
+  options: { skipExpire?: boolean } = {},
+): Promise<{ processed: number; reminders: number; expenses: number; expired: number }> {
+  const expired = options.skipExpire ? 0 : await expireStalePendingRuns({ userId, now })
+
   const todayYmd = todayBogota(now)
   // Include expenses due soon enough for reminders (up to 7 days ahead)
   const remindHorizon = addCalendarDays(todayYmd, 7)
@@ -520,12 +573,15 @@ export async function processFixedExpensesForUser(
     reminders += result.reminders
   }
 
-  return { processed, reminders, expenses: rows.rows.length }
+  return { processed, reminders, expenses: rows.rows.length, expired }
 }
 
 export async function processAllFixedExpenses(
   now: Date = new Date(),
-): Promise<{ users: number; processed: number; reminders: number }> {
+): Promise<{ users: number; processed: number; reminders: number; expired: number }> {
+  // Expire stale pendings globally first (covers users with no upcoming dues)
+  const expired = await expireStalePendingRuns({ now })
+
   const todayYmd = todayBogota(now)
   const remindHorizon = addCalendarDays(todayYmd, 7)
 
@@ -539,10 +595,12 @@ export async function processAllFixedExpenses(
   let processed = 0
   let reminders = 0
   for (const row of users.rows) {
-    const result = await processFixedExpensesForUser(String(row.user_id), now)
+    const result = await processFixedExpensesForUser(String(row.user_id), now, {
+      skipExpire: true,
+    })
     processed += result.processed
     reminders += result.reminders
   }
 
-  return { users: users.rows.length, processed, reminders }
+  return { users: users.rows.length, processed, reminders, expired }
 }

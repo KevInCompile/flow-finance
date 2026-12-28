@@ -21,7 +21,7 @@ describe('cron fixed-expenses route', () => {
     processAllMock.mockReset()
     resetRateLimitStore()
     assertCronAuthMock.mockReturnValue(null)
-    processAllMock.mockResolvedValue({ users: 2, processed: 3, reminders: 1 })
+    processAllMock.mockResolvedValue({ users: 2, processed: 3, reminders: 1, expired: 0 })
   })
 
   it('returns aggregate counts without user ids', async () => {
@@ -36,6 +36,7 @@ describe('cron fixed-expenses route', () => {
       users: 2,
       processed: 3,
       reminders: 1,
+      expired: 0,
     })
   })
 
