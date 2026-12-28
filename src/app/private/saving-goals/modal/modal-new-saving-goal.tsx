@@ -58,7 +58,7 @@ export default function ModalNewSavingGoal(props: Props) {
         type="button"
         aria-label="Nueva meta de ahorro"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-[38px] items-center gap-2 rounded-[8px] bg-[#dcac0a] px-3 text-[12px] font-semibold text-[#171309] outline-none transition-colors hover:bg-[#e5b81a] focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-[44px]"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
         Nueva meta

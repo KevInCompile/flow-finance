@@ -10,6 +10,7 @@ import { moneySavingAction } from '../actions/add-money-saving.action'
 import { Dispatch, FormEvent, SetStateAction, useState } from 'react'
 import { toast } from 'sonner'
 import { SavingGoalModel } from '../models/saving-goals.model'
+import { Plus } from 'lucide-react'
 
 interface Props {
   id: number
@@ -70,8 +71,9 @@ export default function ModalAddMoneySavingGoal(props: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-[#c994ff] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-ring"
       >
+        <Plus className="h-4 w-4" aria-hidden="true" />
         Agregar dinero
       </button>
       <DialogContent>

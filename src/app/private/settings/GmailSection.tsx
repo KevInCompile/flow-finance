@@ -161,7 +161,7 @@ export default function GmailSection() {
   return (
     <section className="rounded-[12px] border border-border bg-card p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-semibold text-foreground">Gmail</h2>
+        <h2 className="text-[18px] font-semibold text-[#c994ff]">Gmail</h2>
         {connection.connected ? (
           <StatusBadge tone="success">Conectado</StatusBadge>
         ) : (

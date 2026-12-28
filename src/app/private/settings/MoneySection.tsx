@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { CURRENCIES } from './currencies'
 
 const fieldClass =
-  'min-h-[44px] w-full rounded-md border-2 border-input bg-transparent px-3 text-foreground outline-none [color-scheme:dark] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card'
+  'min-h-11 w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none [color-scheme:dark] focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function MoneySection() {
   const [currency, setCurrency] = useState('COP')
@@ -70,27 +70,27 @@ export default function MoneySection() {
   }
 
   if (loading) {
-    return <div className="h-64 animate-pulse rounded-[12px] border border-border bg-card" />
+    return <div className="h-64 animate-pulse rounded-[12px] border border-[#343034] bg-[#191919]" />
   }
 
   return (
-    <section className="rounded-[12px] border border-border bg-card p-6">
-      <h2 className="text-lg font-semibold text-foreground">Dinero</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <section className="rounded-[12px] border border-[#343034] bg-[#191919] p-6">
+      <h2 className="text-[18px] font-semibold text-[#c994ff]">Dinero</h2>
+      <p className="mt-1 text-sm text-[#b7b0bc]">
         La divisa cambia cómo se muestran los montos. No convierte el historial de una moneda a
         otra.
       </p>
 
       <form onSubmit={saveCurrency} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm text-[#b7b0bc]">
           Divisa
           <select
-            className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            className="selectField min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={currency}
             onChange={(event) => setCurrency(event.target.value)}
           >
             {CURRENCIES.map((item) => (
-              <option key={item.code} value={item.code} className="bg-card text-foreground">
+              <option key={item.code} value={item.code} className="bg-[#191919] text-[#f5f2f6]">
                 {item.label}
               </option>
             ))}
@@ -98,7 +98,7 @@ export default function MoneySection() {
         </label>
         <button
           disabled={savingCurrency}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#161209] transition-colors hover:bg-[#e5b81a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           {savingCurrency ? 'Guardando…' : 'Guardar divisa'}
         </button>
@@ -106,9 +106,9 @@ export default function MoneySection() {
 
       <form
         onSubmit={saveSalary}
-        className="mt-6 grid gap-3 border-t border-border-subtle pt-6"
+        className="mt-6 grid gap-3 border-t border-[#343034] pt-6"
       >
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
           Salario mensual neto
           <input
             className={`${fieldClass} tabular-nums`}
@@ -121,7 +121,7 @@ export default function MoneySection() {
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Fecha de ingreso
             <input
               className={fieldClass}
@@ -131,20 +131,20 @@ export default function MoneySection() {
               required
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Frecuencia de pago
             <select
-              className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              className="selectField min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={frequency}
               onChange={(event) => setFrequency(event.target.value)}
             >
-              <option value="weekly" className="bg-card text-foreground">
+              <option value="weekly" className="bg-[#191919] text-[#f5f2f6]">
                 Semanal
               </option>
-              <option value="biweekly" className="bg-card text-foreground">
+              <option value="biweekly" className="bg-[#191919] text-[#f5f2f6]">
                 Quincenal
               </option>
-              <option value="monthly" className="bg-card text-foreground">
+              <option value="monthly" className="bg-[#191919] text-[#f5f2f6]">
                 Mensual
               </option>
             </select>
@@ -153,7 +153,7 @@ export default function MoneySection() {
         <div className="flex justify-end">
           <button
             disabled={savingSalary}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#161209] transition-colors hover:bg-[#e5b81a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           >
             {savingSalary ? 'Guardando…' : 'Guardar salario'}
           </button>
