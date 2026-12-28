@@ -66,7 +66,7 @@ export default function ChooseCurrency({
             Divisa
           </label>
           <select
-            className="selectField min-h-[44px] w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            className="selectField h-[44px] w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
             value={currency}
             id="currency"
             onChange={handleCurrencySelect}

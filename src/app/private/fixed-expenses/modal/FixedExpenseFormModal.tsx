@@ -241,7 +241,7 @@ export default function FixedExpenseFormModal({
                 required
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
-                className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[14px] text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 text-[14px] leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="" disabled>
                   Selecciona una categoría
@@ -269,7 +269,7 @@ export default function FixedExpenseFormModal({
                 required
                 value={accountId}
                 onChange={(event) => setAccountId(event.target.value)}
-                className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[14px] text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 text-[14px] leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="" disabled>
                   Selecciona una cuenta
@@ -291,7 +291,7 @@ export default function FixedExpenseFormModal({
               id="fixed-frequency"
               value={expense?.frequency ?? 'monthly'}
               disabled
-              className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[14px] text-[#f5f2f6] outline-none disabled:opacity-80"
+              className="native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 text-[14px] leading-normal text-[#f5f2f6] outline-none"
             >
               <option value="weekly">Semanal</option>
               <option value="biweekly">Quincenal</option>

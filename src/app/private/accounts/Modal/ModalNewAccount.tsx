@@ -24,6 +24,8 @@ const INITIAL_FORM = {
 
 const fieldClass =
   'min-h-[46px] w-full min-w-0 rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const selectClass =
+  'native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const labelClass = 'text-[13px] font-medium text-[#b7b0bc]'
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -136,7 +138,7 @@ export default function ModalNewAccount({ setData }: Props) {
             </label>
             <select
               id="account-type"
-              className={fieldClass}
+              className={selectClass}
               name="type"
               value={form.type}
               onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value }))}

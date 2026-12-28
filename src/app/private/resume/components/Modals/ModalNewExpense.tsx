@@ -34,6 +34,8 @@ const emptyForm = () => ({
 
 const fieldClass =
   'min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+const selectClass =
+  'native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
 
 const dialogContentClass =
   'grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100'
@@ -122,7 +124,7 @@ export default function DialogNewExpense(props: Props) {
               Cuenta <span className="text-[#f87171]">*</span>
             </label>
             <select
-              className={fieldClass}
+              className={selectClass}
               name="accountid"
               value={data.accountid}
               onChange={handleChange}
@@ -144,7 +146,7 @@ export default function DialogNewExpense(props: Props) {
                 ¿En qué lo usó? <span className="text-[#f87171]">*</span>
               </label>
               <select
-                className={fieldClass}
+                className={selectClass}
                 value={data.categoryid}
                 name="categoryid"
                 onChange={handleChange}

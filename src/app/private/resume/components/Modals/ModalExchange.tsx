@@ -10,6 +10,8 @@ import { handleExchangeHelper } from '../../helpers/newExchange'
 
 const fieldClass =
   'min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const selectClass =
+  'native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 const dialogContentClass =
   'grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100'
@@ -55,7 +57,7 @@ export default function ModalExchange(props: any) {
             <label htmlFor="fromAccount" className="mb-1 block text-[13px] font-medium text-[#b7b0bc]">
               Cuenta origen
             </label>
-            <select id="fromAccount" name="fromAccount" className={fieldClass}>
+            <select id="fromAccount" name="fromAccount" className={selectClass}>
               {accounts.map((account: any) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
@@ -67,7 +69,7 @@ export default function ModalExchange(props: any) {
             <label htmlFor="toAccount" className="mb-1 block text-[13px] font-medium text-[#b7b0bc]">
               Cuenta destino
             </label>
-            <select id="toAccount" name="toAccount" className={fieldClass}>
+            <select id="toAccount" name="toAccount" className={selectClass}>
               {accounts.map((account: any) => (
                 <option key={account.id} value={account.id}>
                   {account.name}

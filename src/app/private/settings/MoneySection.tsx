@@ -85,7 +85,7 @@ export default function MoneySection() {
         <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm text-[#b7b0bc]">
           Divisa
           <select
-            className="selectField min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="selectField h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={currency}
             onChange={(event) => setCurrency(event.target.value)}
           >
@@ -134,7 +134,7 @@ export default function MoneySection() {
           <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Frecuencia de pago
             <select
-              className="selectField min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="selectField h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={frequency}
               onChange={(event) => setFrequency(event.target.value)}
             >
