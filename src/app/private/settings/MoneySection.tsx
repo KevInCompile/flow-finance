@@ -5,7 +5,9 @@ import { toast } from 'sonner'
 import { CURRENCIES } from './currencies'
 
 const fieldClass =
-  'min-h-11 w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none [color-scheme:dark] focus-visible:ring-2 focus-visible:ring-ring'
+  'min-h-11 w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none [color-scheme:dark] focus-visible:ring-2 focus-visible:ring-ring'
+const dateClass =
+  'native-date h-11 w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none [color-scheme:dark] focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function MoneySection() {
   const [currency, setCurrency] = useState('COP')
@@ -121,10 +123,10 @@ export default function MoneySection() {
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Fecha de ingreso
             <input
-              className={fieldClass}
+              className={dateClass}
               type="date"
               value={hireDate}
               onChange={(event) => setHireDate(event.target.value)}

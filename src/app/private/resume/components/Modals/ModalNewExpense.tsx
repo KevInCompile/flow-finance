@@ -33,7 +33,9 @@ const emptyForm = () => ({
 })
 
 const fieldClass =
-  'min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+  'min-h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+const dateClass =
+  'native-date h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
 const selectClass =
   'native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
 
@@ -163,7 +165,7 @@ export default function DialogNewExpense(props: Props) {
               </select>
             </div>
           )}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label className="text-[13px] font-medium text-[#b7b0bc]">
               Fecha <span className="text-[#f87171]">*</span>
             </label>
@@ -173,7 +175,7 @@ export default function DialogNewExpense(props: Props) {
               value={data.date}
               onChange={handleChange}
               required
-              className={fieldClass}
+              className={dateClass}
             />
           </div>
           <div className="flex flex-col gap-1">

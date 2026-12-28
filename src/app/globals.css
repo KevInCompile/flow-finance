@@ -136,6 +136,23 @@ input:checked + .slider:before {
     background-size: 1rem;
   }
 
+  /* iOS WebKit: input[type=date|datetime-local|time|month] ignore w-full via
+     intrinsic min-width / native chrome. Reset appearance and clamp width. */
+  .native-date {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    line-height: normal;
+  }
+
+  .native-date::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
   .selectField {
     width: 100%;
     height: 44px;

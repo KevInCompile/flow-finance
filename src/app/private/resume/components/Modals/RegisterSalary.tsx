@@ -9,7 +9,9 @@ import { Dispatch, SetStateAction, useState } from 'react'
 import { toast } from 'sonner'
 
 const fieldClass =
-  'min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+  'min-h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+const dateClass =
+  'native-date h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
 const selectClass =
   'native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
 
@@ -70,11 +72,11 @@ export default function RegisterSalaryModal({ setRefetching }: { setRefetching: 
               className={fieldClass}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-[13px] font-medium text-[#b7b0bc]" htmlFor="hire_date">
               Fecha de ingreso
             </label>
-            <input id="hire_date" name="hire_date" type="date" required className={fieldClass} />
+            <input id="hire_date" name="hire_date" type="date" required className={dateClass} />
           </div>
           <div>
             <label className="mb-1 block text-[13px] font-medium text-[#b7b0bc]" htmlFor="pay_frequency">
