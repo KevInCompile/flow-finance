@@ -4,7 +4,8 @@ import { FormEvent, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { CURRENCIES } from './currencies'
 
-const fieldClass = 'h-12 w-full rounded-md border-2 border-white bg-transparent px-3 text-white outline-none [color-scheme:dark]'
+const fieldClass =
+  'min-h-[44px] w-full rounded-md border-2 border-input bg-transparent px-3 text-foreground outline-none [color-scheme:dark] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card'
 
 export default function MoneySection() {
   const [currency, setCurrency] = useState('COP')
@@ -68,52 +69,92 @@ export default function MoneySection() {
     toast.success('Salario guardado')
   }
 
-  if (loading) return <div className="h-64 animate-pulse rounded-xl bg-[#191919]" />
+  if (loading) {
+    return <div className="h-64 animate-pulse rounded-[12px] border border-border bg-card" />
+  }
 
   return (
-    <section className="rounded-xl bg-[#191919] p-6 shadow-lg">
-      <h2 className="text-lg font-semibold text-purple-500">Dinero</h2>
-      <p className="mt-1 text-sm text-gray-400">
-        La divisa cambia cómo se muestran los montos. No convierte el historial de una moneda a otra.
+    <section className="rounded-[12px] border border-border bg-card p-6">
+      <h2 className="text-lg font-semibold text-foreground">Dinero</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        La divisa cambia cómo se muestran los montos. No convierte el historial de una moneda a
+        otra.
       </p>
 
       <form onSubmit={saveCurrency} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="flex flex-1 flex-col gap-1 text-sm text-gray-300">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm text-muted-foreground">
           Divisa
-          <select className="selectField" value={currency} onChange={(event) => setCurrency(event.target.value)}>
+          <select
+            className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            value={currency}
+            onChange={(event) => setCurrency(event.target.value)}
+          >
             {CURRENCIES.map((item) => (
-              <option key={item.code} value={item.code} className="text-black">
+              <option key={item.code} value={item.code} className="bg-card text-foreground">
                 {item.label}
               </option>
             ))}
           </select>
         </label>
-        <button disabled={savingCurrency} className="h-12 rounded-md bg-palette px-4 font-medium text-black disabled:opacity-60">
+        <button
+          disabled={savingCurrency}
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        >
           {savingCurrency ? 'Guardando…' : 'Guardar divisa'}
         </button>
       </form>
 
-      <form onSubmit={saveSalary} className="mt-6 grid gap-3 border-t border-zinc-800 pt-6">
-        <label className="flex flex-col gap-1 text-sm text-gray-300">
+      <form
+        onSubmit={saveSalary}
+        className="mt-6 grid gap-3 border-t border-border-subtle pt-6"
+      >
+        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           Salario mensual neto
-          <input className={fieldClass} type="number" min="1" step="0.01" value={salary} onChange={(event) => setSalary(event.target.value)} required />
+          <input
+            className={`${fieldClass} tabular-nums`}
+            type="number"
+            min="1"
+            step="0.01"
+            value={salary}
+            onChange={(event) => setSalary(event.target.value)}
+            required
+          />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm text-gray-300">
+          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
             Fecha de ingreso
-            <input className={fieldClass} type="date" value={hireDate} onChange={(event) => setHireDate(event.target.value)} required />
+            <input
+              className={fieldClass}
+              type="date"
+              value={hireDate}
+              onChange={(event) => setHireDate(event.target.value)}
+              required
+            />
           </label>
-          <label className="flex flex-col gap-1 text-sm text-gray-300">
+          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
             Frecuencia de pago
-            <select className="selectField" value={frequency} onChange={(event) => setFrequency(event.target.value)}>
-              <option value="weekly" className="text-black">Semanal</option>
-              <option value="biweekly" className="text-black">Quincenal</option>
-              <option value="monthly" className="text-black">Mensual</option>
+            <select
+              className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              value={frequency}
+              onChange={(event) => setFrequency(event.target.value)}
+            >
+              <option value="weekly" className="bg-card text-foreground">
+                Semanal
+              </option>
+              <option value="biweekly" className="bg-card text-foreground">
+                Quincenal
+              </option>
+              <option value="monthly" className="bg-card text-foreground">
+                Mensual
+              </option>
             </select>
           </label>
         </div>
         <div className="flex justify-end">
-          <button disabled={savingSalary} className="rounded-md bg-purple-500 px-4 py-2 text-sm text-white disabled:opacity-60">
+          <button
+            disabled={savingSalary}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          >
             {savingSalary ? 'Guardando…' : 'Guardar salario'}
           </button>
         </div>

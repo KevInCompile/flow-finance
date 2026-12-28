@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 type Connection = {
@@ -22,6 +22,26 @@ function formatSyncTime(value?: string | null) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleString('es-CO', { timeZone: 'America/Bogota' })
+}
+
+function StatusBadge({
+  tone,
+  children,
+}: {
+  tone: 'success' | 'warning' | 'muted' | 'destructive'
+  children: ReactNode
+}) {
+  const tones = {
+    success: 'bg-success-foreground text-success',
+    warning: 'bg-warning-foreground text-warning',
+    muted: 'bg-secondary text-muted-foreground',
+    destructive: 'bg-destructive-foreground text-destructive',
+  }
+  return (
+    <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${tones[tone]}`}>
+      {children}
+    </span>
+  )
 }
 
 export default function GmailSection() {
@@ -134,12 +154,24 @@ export default function GmailSection() {
     toast.success('Gmail desconectado')
   }
 
-  if (loading) return <div className="h-64 animate-pulse rounded-xl bg-[#191919]" />
+  if (loading) {
+    return <div className="h-64 animate-pulse rounded-[12px] border border-border bg-card" />
+  }
 
   return (
-    <section className="rounded-xl bg-[#191919] p-6 shadow-lg">
-      <h2 className="text-lg font-semibold text-purple-500">Gmail</h2>
-      <p className="mt-1 text-sm text-gray-400">
+    <section className="rounded-[12px] border border-border bg-card p-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-semibold text-foreground">Gmail</h2>
+        {connection.connected ? (
+          <StatusBadge tone="success">Conectado</StatusBadge>
+        ) : (
+          <StatusBadge tone="muted">Desconectado</StatusBadge>
+        )}
+        {connection.connected && connection.enabled === false ? (
+          <StatusBadge tone="warning">Sync pausada</StatusBadge>
+        ) : null}
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
         Conecta tu Gmail para importar automáticamente notificaciones de bancos colombianos
         (Davivienda, Nequi, Bancolombia) como gastos e ingresos. El inicio de sesión normal no pide
         acceso a tu correo.
@@ -147,74 +179,99 @@ export default function GmailSection() {
 
       {!connection.connected ? (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-sm text-gray-500">Sin cuenta de Gmail conectada.</span>
+          <span className="text-sm text-caption-foreground">Sin cuenta de Gmail conectada.</span>
           <a
             href="/api/gmail/connect"
-            className="inline-flex items-center justify-center rounded-md bg-palette px-4 py-2 font-medium text-black"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Conectar Gmail
           </a>
         </div>
       ) : (
         <>
-          <div className="mt-5 rounded-md border border-white/20 p-4 text-sm text-gray-300">
+          <div className="mt-5 rounded-md border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
             <p>
-              Conectado como <span className="text-white">{connection.gmailEmail}</span>
+              Conectado como{' '}
+              <span className="font-medium text-foreground">{connection.gmailEmail}</span>
             </p>
-            <p className="mt-1 text-gray-400">
+            <p className="mt-1">
               Última sincronización: {formatSyncTime(connection.lastSyncedAt)}
-              {connection.lastSyncStatus ? ` · ${connection.lastSyncStatus}` : ''}
+              {connection.lastSyncStatus ? (
+                <>
+                  {' · '}
+                  <StatusBadge
+                    tone={
+                      connection.lastSyncStatus === 'error'
+                        ? 'destructive'
+                        : connection.lastSyncStatus === 'ok' ||
+                            connection.lastSyncStatus === 'success'
+                          ? 'success'
+                          : 'muted'
+                    }
+                  >
+                    {connection.lastSyncStatus}
+                  </StatusBadge>
+                </>
+              ) : null}
             </p>
             {connection.lastSyncError ? (
-              <p className="mt-1 text-red-400">{connection.lastSyncError}</p>
+              <p className="mt-2 text-destructive">{connection.lastSyncError}</p>
             ) : null}
           </div>
 
           <form onSubmit={saveSettings} className="mt-5 flex flex-col gap-4">
-            <label className="flex flex-col gap-1 text-sm text-gray-300">
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
               Cuenta por defecto
               <select
-                className="selectField"
+                className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 value={accountId}
                 onChange={(event) => setAccountId(event.target.value)}
                 required
               >
-                <option value="" className="text-black">
+                <option value="" className="bg-card text-foreground">
                   Elige una cuenta
                 </option>
                 {accounts.map((account) => (
-                  <option key={account.id} value={account.id} className="text-black">
+                  <option
+                    key={account.id}
+                    value={account.id}
+                    className="bg-card text-foreground"
+                  >
                     {account.name}
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="flex flex-col gap-1 text-sm text-gray-300">
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
               Categoría por defecto (gastos)
               <select
-                className="selectField"
+                className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
                 required
               >
-                <option value="" className="text-black">
+                <option value="" className="bg-card text-foreground">
                   Elige una categoría
                 </option>
                 {categories.map((category) => (
-                  <option key={category.id} value={category.id} className="text-black">
+                  <option
+                    key={category.id}
+                    value={category.id}
+                    className="bg-card text-foreground"
+                  >
                     {category.name}
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="flex items-center gap-3 text-sm text-gray-300">
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-foreground">
               <input
                 type="checkbox"
                 checked={enabled}
                 onChange={(event) => setEnabled(event.target.checked)}
-                className="h-4 w-4"
+                className="h-4 w-4 accent-primary"
               />
               Sincronización automática activada
             </label>
@@ -224,7 +281,7 @@ export default function GmailSection() {
                 type="button"
                 onClick={disconnect}
                 disabled={disconnecting}
-                className="text-sm text-gray-400 underline disabled:opacity-60"
+                className="min-h-[44px] text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-60"
               >
                 {disconnecting ? 'Desconectando…' : 'Desconectar Gmail'}
               </button>
@@ -233,14 +290,14 @@ export default function GmailSection() {
                   type="button"
                   onClick={syncNow}
                   disabled={syncing}
-                  className="rounded-md bg-purple-500 px-4 py-2 font-medium text-white disabled:opacity-60"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                 >
                   {syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-md bg-palette px-4 py-2 font-medium text-black disabled:opacity-60"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                 >
                   {saving ? 'Guardando…' : 'Guardar'}
                 </button>
