@@ -9,12 +9,13 @@ import {
 } from './private-nav'
 
 describe('private navigation map', () => {
-  it('exposes seven private routes with titles and breadcrumbs', () => {
-    expect(PRIVATE_NAV).toHaveLength(7)
+  it('exposes eight private routes with titles and breadcrumbs', () => {
+    expect(PRIVATE_NAV).toHaveLength(8)
     expect(PRIVATE_NAV.map((item) => item.href)).toEqual([
       '/private/profile',
       '/private/accounts',
       '/private/debts',
+      '/private/fixed-expenses',
       '/private/saving-goals',
       '/private/categories',
       '/private/blog',
@@ -24,6 +25,7 @@ describe('private navigation map', () => {
       'Resumen',
       'Cuentas',
       'Deudas',
+      'Gastos fijos',
       'Metas de ahorro',
       'Categorías',
       'Blog',
@@ -46,6 +48,9 @@ describe('private navigation map', () => {
 
   it('resolves breadcrumb sections from the pathname', () => {
     expect(getSectionFromPath('/private/debts').breadcrumb).toBe('Deudas')
+    expect(getSectionFromPath('/private/fixed-expenses').breadcrumb).toBe(
+      'Gastos fijos',
+    )
     expect(getSectionFromPath('/private/settings').breadcrumb).toBe(
       'Configuración',
     )

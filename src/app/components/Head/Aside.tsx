@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import {
   BookOpen,
+  Calendar,
   ChartBarStacked,
   CreditCard,
   LayoutDashboard,
@@ -25,6 +26,7 @@ const NAV_ICONS: Record<(typeof PRIVATE_NAV)[number]['href'], LucideIcon> = {
   '/private/profile': LayoutDashboard,
   '/private/accounts': Wallet,
   '/private/debts': CreditCard,
+  '/private/fixed-expenses': Calendar,
   '/private/saving-goals': PiggyBank,
   '/private/categories': ChartBarStacked,
   '/private/blog': BookOpen,
