@@ -4,13 +4,6 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { CreditCard, DollarSign, PiggyBank } from 'lucide-react'
 import { formatCurrency } from '@/app/private/resume/utils/formatPrice'
-import {
-  fieldClass,
-  focusRing,
-  labelClass,
-  primaryButton,
-  secondaryButton,
-} from '@/app/private/accounts/styles'
 import createPayment from './services/createPayment'
 
 interface Props {
@@ -18,6 +11,7 @@ interface Props {
   monthlyPayment: number
   onSuccess: () => void
   onCancel: () => void
+  onSubmittingChange?: (submitting: boolean) => void
 }
 
 const paymentTypes = [
@@ -27,7 +21,21 @@ const paymentTypes = [
   { value: 'Abono extra', icon: DollarSign, description: 'Pago adicional' },
 ]
 
-export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, onSuccess, onCancel }: Props) {
+const fieldClass =
+  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const labelClass = 'text-[13px] font-medium text-[#b7b0bc]'
+const focus =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const secondaryButton = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#242424] px-3 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] disabled:cursor-not-allowed disabled:opacity-50 ${focus}`
+const primaryButton = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309] transition-colors hover:bg-[#e5b81a] disabled:cursor-not-allowed disabled:opacity-70 ${focus}`
+
+export default function FormAbono({
+  debtID,
+  monthlyPayment: rawMonthlyPayment,
+  onSuccess,
+  onCancel,
+  onSubmittingChange,
+}: Props) {
   const monthlyPayment = Math.round(rawMonthlyPayment * 100) / 100
   const [data, setData] = useState({
     paymentType: 'Pago de cuota',
@@ -36,21 +44,29 @@ export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, o
   const [loading, setLoading] = useState(false)
   const isInstallment = data.paymentType === 'Pago de cuota' && monthlyPayment > 0
 
+  const setSubmitting = (next: boolean) => {
+    setLoading(next)
+    onSubmittingChange?.(next)
+  }
+
   const createAbono = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
-    const [error] = await createPayment({
-      debtID,
-      paymentType: data.paymentType,
-      payValue: data.payValue,
-    })
-    setLoading(false)
-    if (error) {
-      toast.warning('Error al hacer el abono...')
-      return
+    setSubmitting(true)
+    try {
+      const [error] = await createPayment({
+        debtID,
+        paymentType: data.paymentType,
+        payValue: data.payValue,
+      })
+      if (error) {
+        toast.warning('Error al hacer el abono...')
+        return
+      }
+      toast.success('Abono registrado!')
+      onSuccess()
+    } finally {
+      setSubmitting(false)
     }
-    toast.success('Abono registrado!')
-    onSuccess()
   }
 
   const handlePaymentTypeChange = (type: string) => {
@@ -79,16 +95,16 @@ export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, o
                 type="button"
                 aria-pressed={selected}
                 onClick={() => handlePaymentTypeChange(value)}
-                className={`flex min-h-[44px] items-center gap-2 rounded-md border p-3 text-left transition-colors ${focusRing} ${
+                className={`flex min-h-[44px] items-center gap-2 rounded-[8px] border p-3 text-left transition-colors ${focus} ${
                   selected
-                    ? 'border-brand-bright bg-accent text-accent-foreground'
-                    : 'border-border bg-secondary/40 text-foreground hover:bg-secondary'
+                    ? 'border-[#c994ff] bg-[#2d2237] text-[#f5f2f6]'
+                    : 'border-input bg-[#242424] text-[#f5f2f6] hover:bg-[#2e2e2e]'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   <span className="block text-sm font-medium">{value}</span>
-                  <span className={`block text-xs ${selected ? '' : 'text-muted-foreground'}`}>
+                  <span className={`block text-xs ${selected ? 'text-[#c994ff]' : 'text-[#b7b0bc]'}`}>
                     {description}
                   </span>
                 </span>
@@ -104,14 +120,14 @@ export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, o
         </label>
 
         {isInstallment ? (
-          <div className="rounded-md bg-success-foreground p-3">
+          <div className="rounded-[8px] border border-[#392f3b] bg-[#242424] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm text-success">Cuota mensual calculada</span>
-              <span className="font-semibold tabular-nums text-foreground">
+              <span className="text-sm text-[#b7b0bc]">Cuota mensual calculada</span>
+              <span className="font-semibold tabular-nums text-[#dcac0a]">
                 {formatCurrency(monthlyPayment)}
               </span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs text-[#b7b0bc]">
               Este monto incluye capital + intereses de la cuota actual
             </p>
           </div>
@@ -146,12 +162,12 @@ export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, o
         ) : null}
 
         {isInstallment && data.payValue > 0 && data.payValue < monthlyPayment ? (
-          <p className="text-sm text-warning">
+          <p className="text-sm text-[#facc15]">
             El monto es menor a la cuota ({formatCurrency(monthlyPayment)}). Se registrará como abono parcial.
           </p>
         ) : null}
         {isInstallment && data.payValue > monthlyPayment ? (
-          <p className="text-sm text-success">El excedente se aplicará como abono a capital.</p>
+          <p className="text-sm text-[#4ade80]">El excedente se aplicará como abono a capital.</p>
         ) : null}
       </div>
 
