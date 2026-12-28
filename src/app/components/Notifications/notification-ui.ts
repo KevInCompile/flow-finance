@@ -3,7 +3,7 @@ import type { NotificationRow } from '@/lib/notifications'
 export type NotificationFilter = 'all' | 'unread'
 
 export type NotificationVisual = {
-  icon: 'CalendarClock' | 'Target' | 'MailCheck' | 'MailWarning' | 'Bell'
+  icon: 'CalendarClock' | 'Target' | 'MailCheck' | 'MailWarning' | 'Bell' | 'Wallet'
   chipClass: string
   ctaLabel: string
 }
@@ -28,6 +28,26 @@ const TYPE_VISUALS: Record<string, NotificationVisual> = {
     icon: 'MailWarning',
     chipClass: 'bg-[#2b2021] text-[#f87171]',
     ctaLabel: 'Revisar Gmail',
+  },
+  fixed_expense_upcoming: {
+    icon: 'CalendarClock',
+    chipClass: 'bg-[#1c2833] text-[#38bdf8]',
+    ctaLabel: 'Ver gasto fijo',
+  },
+  fixed_expense_charged: {
+    icon: 'Wallet',
+    chipClass: 'bg-[#213126] text-[#4ade80]',
+    ctaLabel: 'Ver gasto fijo',
+  },
+  fixed_expense_pending: {
+    icon: 'Bell',
+    chipClass: 'bg-[#332b1c] text-[#facc15]',
+    ctaLabel: 'Confirmar cobro',
+  },
+  fixed_expense_failed: {
+    icon: 'MailWarning',
+    chipClass: 'bg-[#2b2021] text-[#f87171]',
+    ctaLabel: 'Revisar gasto fijo',
   },
 }
 

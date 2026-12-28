@@ -119,6 +119,75 @@ export const categoryUpdateSchema = z.object({
   type: categoryTypeSchema,
 })
 
+const ymdSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
+
+export const fixedExpenseCreateSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine((value) => !/[<>]/.test(value), { message: 'Invalid name' }),
+    amount: finitePositive,
+    amountMode: z.enum(['fixed', 'variable']).default('fixed'),
+    frequency: z.enum(['weekly', 'biweekly', 'monthly', 'yearly']).default('monthly'),
+    anchorDay: z.coerce.number().int().min(1).max(31),
+    anchorMonth: z.coerce.number().int().min(1).max(12).optional().nullable(),
+    startDate: ymdSchema,
+    endDate: ymdSchema.optional().nullable(),
+    autoDebit: z.boolean().default(true),
+    remindDaysBefore: z.coerce.number().int().min(0).max(7).optional().default(2),
+    accountId: z.coerce.number().int().positive(),
+    categoryId: z.coerce.number().int().positive(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.frequency === 'yearly' && (value.anchorMonth == null || value.anchorMonth < 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'anchorMonth is required for yearly frequency',
+        path: ['anchorMonth'],
+      })
+    }
+    if (value.endDate && value.endDate < value.startDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'endDate must be on or after startDate',
+        path: ['endDate'],
+      })
+    }
+  })
+
+export const fixedExpenseUpdateSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine((value) => !/[<>]/.test(value), { message: 'Invalid name' })
+      .optional(),
+    amount: finitePositive.optional(),
+    amountMode: z.enum(['fixed', 'variable']).optional(),
+    frequency: z.enum(['weekly', 'biweekly', 'monthly', 'yearly']).optional(),
+    anchorDay: z.coerce.number().int().min(1).max(31).optional(),
+    anchorMonth: z.coerce.number().int().min(1).max(12).nullable().optional(),
+    endDate: ymdSchema.nullable().optional(),
+    autoDebit: z.boolean().optional(),
+    remindDaysBefore: z.coerce.number().int().min(0).max(7).optional(),
+    accountId: z.coerce.number().int().positive().optional(),
+    categoryId: z.coerce.number().int().positive().optional(),
+    status: z.enum(['active', 'paused', 'ended']).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'Empty update' })
+
+export const fixedExpenseConfirmSchema = z.object({
+  amount: finitePositive.optional(),
+})
+
 export function parseOrThrow<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data)
   if (!result.success) {
