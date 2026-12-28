@@ -12,7 +12,6 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import GoogleIcon from '@/app/icons/GoogleIcon'
 import { APP_VERSION } from '@/lib/version'
 import {
   formatCurrencyDisplay,
@@ -227,25 +226,27 @@ export default function Head() {
   const { data: session } = useSession()
 
   return (
-    <nav className="flex items-center justify-between p-5 px-10">
-      <div className="rounded-xl bg-[#DDDDDD] p-2 px-5 font-bold text-black bg-blur">
-        v{APP_VERSION}
+    <nav className="flex items-center justify-between px-6 py-5 sm:px-10">
+      <div className="flex items-center gap-3">
+        <span className="text-base font-semibold text-foreground">Ghost Finance</span>
+        <span className="rounded-[8px] bg-[#242424] px-2.5 py-1 text-xs font-medium text-nav-foreground">
+          v{APP_VERSION}
+        </span>
       </div>
       {session ? (
         <Link
           href="/private/profile"
-          className="rounded-xl bg-[#DDDDDD] p-2 px-5 text-sm font-medium text-black transition-all hover:opacity-80 bg-blur"
+          className="inline-flex min-h-[40px] items-center rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Ir al panel
         </Link>
       ) : (
         <button
           type="button"
-          className="flex items-center gap-2 rounded-xl bg-[#DDDDDD] p-2 px-5 text-sm font-medium text-black transition-all hover:opacity-80 bg-blur md:text-sm"
+          className="inline-flex min-h-[40px] items-center gap-1 rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => signIn('google')}
         >
-          <GoogleIcon className="h-5 w-5" />
-          Log In
+          Iniciar sesión ↗
         </button>
       )}
     </nav>
