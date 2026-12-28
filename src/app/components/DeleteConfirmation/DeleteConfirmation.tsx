@@ -74,7 +74,9 @@ export default function DeleteConfirmation({
               ) : null}
             </div>
           ) : null}
-          <div className="text-sm text-[#b7b0bc]">{message}</div>
+          <div className="min-w-0 break-words text-sm text-[#b7b0bc] [overflow-wrap:anywhere]">
+            {message}
+          </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"

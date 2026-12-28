@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { Sparkles } from 'lucide-react'
 import AIResponse from '../AiResponse/AiResponse'
 
 type Movement = {
@@ -27,7 +28,8 @@ export default function AiAdvice({
   const ask = async () => {
     const expenses = transactions.filter((item) => item.type === 'expense')
     const incomes = transactions.filter((item) => item.type !== 'expense')
-    const sum = (rows: Movement[]) => rows.reduce((total, item) => total + Number(item.value || 0), 0)
+    const sum = (rows: Movement[]) =>
+      rows.reduce((total, item) => total + Number(item.value || 0), 0)
     const byCategoryMap = new Map<string, number>()
     expenses.forEach((item) => {
       const name = item.categoryname || 'Sin categoría'
@@ -71,58 +73,58 @@ export default function AiAdvice({
   }
 
   return (
-    <section className="mt-10 rounded-[12px] border border-border bg-card p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 max-w-xl">
-          <h2 className="text-lg font-semibold text-foreground">Consejo de {monthName}</h2>
-          {!needsKey && !text && !loading && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              Qué está pasando, qué gasto se sale y una acción para esta semana.
-            </p>
-          )}
-          {needsKey && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              Para usar la IA necesitas configurar tu clave de proveedor.
-            </p>
-          )}
-          {text && !needsKey && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              Análisis generado a partir de tus movimientos del mes.
-            </p>
-          )}
-        </div>
-
-        {needsKey ? (
-          <Link
-            href="/private/settings"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Ir a Configuración
-          </Link>
-        ) : (
-          <button
-            onClick={ask}
-            disabled={loading}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? 'Pensando…' : text ? 'Volver a pedir' : 'Pedir consejo'}
-          </button>
-        )}
+    <section className="flex min-w-0 flex-col gap-3 rounded-[12px] border border-[#343034] bg-[#191919] p-[20px]">
+      <div className="flex items-center gap-2">
+        <Sparkles className="h-4 w-4 shrink-0 text-[#c58bff]" aria-hidden="true" />
+        <h2 className="bg-gradient-to-r from-[#c58bff] via-[#f5a5cf] to-[#a2baff] bg-clip-text text-[16px] font-semibold text-transparent">
+          Consejo de {monthName}
+        </h2>
       </div>
 
+      {!needsKey && !text && !loading && (
+        <p className="text-[13px] text-[#b7b0bc]">
+          Qué está pasando, qué gasto se sale y una acción para esta semana.
+        </p>
+      )}
       {needsKey && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          Agrega tu clave en{' '}
-          <Link href="/private/settings" className="font-medium text-primary underline underline-offset-4">
+        <p className="text-[13px] text-[#b7b0bc]">
+          Para usar la IA necesitas configurar tu clave de proveedor. Agrega tu clave en{' '}
+          <Link
+            href="/private/settings"
+            className="font-medium text-[#d3a5ff] underline underline-offset-4"
+          >
             Configuración
           </Link>
-          {' '}para generar consejos personalizados.
+          .
         </p>
       )}
 
-      <div className="mt-4">
-        <AIResponse content={text} loading={loading} />
-      </div>
+      {needsKey ? (
+        <Link
+          href="/private/settings"
+          className="inline-flex min-h-[44px] w-fit items-center justify-center rounded-[8px] border border-[#c58bff] bg-[#242424] px-4 text-[13px] font-medium text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] lg:min-h-[36px]"
+        >
+          Ir a Configuración
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={ask}
+          disabled={loading}
+          className="inline-flex min-h-[44px] w-fit items-center justify-center rounded-[8px] border border-[#c58bff] bg-[#242424] px-4 text-[13px] font-medium text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-[36px]"
+        >
+          {loading ? 'Pensando…' : text ? 'Volver a pedir' : 'Pedir consejo'}
+        </button>
+      )}
+
+      {(text || loading) && !needsKey && (
+        <div className="min-w-0 rounded-[8px] bg-[#242424] p-3">
+          <p className="mb-2 bg-gradient-to-r from-[#c58bff] via-[#f5a5cf] to-[#a2baff] bg-clip-text text-[12px] font-semibold text-transparent">
+            Una acción para esta semana
+          </p>
+          <AIResponse content={text} loading={loading} />
+        </div>
+      )}
     </section>
   )
 }

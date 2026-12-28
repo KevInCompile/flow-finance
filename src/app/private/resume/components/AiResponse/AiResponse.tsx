@@ -11,10 +11,10 @@ export default function AIResponse({
 }) {
   if (loading) {
     return (
-      <div className="animate-pulse space-y-2 rounded-[12px] border border-border bg-secondary/40 p-4">
-        <div className="h-2 w-3/4 rounded bg-secondary" />
-        <div className="h-2 w-1/2 rounded bg-secondary" />
-        <div className="h-2 w-2/3 rounded bg-secondary" />
+      <div className="animate-pulse space-y-2">
+        <div className="h-2 w-3/4 rounded bg-[#343034]" />
+        <div className="h-2 w-1/2 rounded bg-[#343034]" />
+        <div className="h-2 w-2/3 rounded bg-[#343034]" />
       </div>
     )
   }
@@ -22,10 +22,8 @@ export default function AIResponse({
   if (!content) return null
 
   return (
-    <div className="rounded-[12px] border border-border bg-secondary/30 p-4">
-      <div className="prose prose-invert prose-sm max-w-none prose-headings:text-foreground prose-p:text-muted-foreground prose-strong:text-foreground prose-li:text-muted-foreground prose-a:text-primary">
-        <ReactMarkdown>{content}</ReactMarkdown>
-      </div>
+    <div className="prose prose-invert prose-sm min-w-0 max-w-none break-words [overflow-wrap:anywhere] prose-headings:text-[#f5f2f6] prose-p:text-[#b7b0bc] prose-strong:text-[#f5f2f6] prose-li:text-[#b7b0bc] prose-a:text-[#d3a5ff]">
+      <ReactMarkdown>{content}</ReactMarkdown>
     </div>
   )
 }

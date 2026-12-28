@@ -33,7 +33,13 @@ const emptyForm = () => ({
 })
 
 const fieldClass =
-  'h-12 w-full rounded-md border border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+  'min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+
+const dialogContentClass =
+  'grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100'
+
+const actionBtnClass =
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] bg-[#242424] px-3 text-[13px] font-medium text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50'
 
 export default function DialogNewExpense(props: Props) {
   const { accounts, setIncomes, typeAction, setAccounts, setExpenses } = props
@@ -68,35 +74,37 @@ export default function DialogNewExpense(props: Props) {
     <Dialog open={open} onOpenChange={setOpen}>
       {typeAction === 'income' && (
         <button
+          type="button"
           onClick={() => setOpen(true)}
-          className={`flex min-h-[44px] items-center justify-center gap-1 border-r border-border p-4 text-foreground transition-colors hover:bg-accent ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
+          className={actionBtnClass}
           disabled={accounts.length < 1}
         >
-          <ArrowDownLeft className="h-4 w-4 text-[#4ade80]" />
-          <span className="text-sm">Ingreso</span>
+          <ArrowDownLeft className="h-4 w-4 text-[#4ade80]" aria-hidden="true" />
+          <span>Ingreso</span>
         </button>
       )}
       {typeAction === 'expense' && (
         <button
-          className={`flex min-h-[44px] items-center justify-center gap-1 border-r border-border p-4 text-foreground transition-colors hover:bg-accent ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
+          type="button"
+          className={actionBtnClass}
           disabled={accounts.length < 1}
           onClick={() => setOpen(true)}
         >
-          <ArrowUpRight className="h-4 w-4 text-[#f87171]" />
-          <span className="text-sm">Gasto</span>
+          <ArrowUpRight className="h-4 w-4 text-[#f87171]" aria-hidden="true" />
+          <span>Gasto</span>
         </button>
       )}
 
-      <DialogContent>
+      <DialogContent className={dialogContentClass}>
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-foreground">
+          <DialogTitle className="pr-10 text-left text-[20px] font-semibold text-[#f5f2f6]">
             {typeAction === 'expense' ? 'Nuevo gasto' : 'Nuevo ingreso'}
           </DialogTitle>
         </DialogHeader>
-        <form id="form" className="space-y-3 py-2 text-foreground" onSubmit={sendMove}>
+        <form id="form" className="space-y-3 py-2 text-[#f5f2f6]" onSubmit={sendMove}>
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-muted-foreground">
-              Monto <span className="text-destructive">*</span>
+            <label className="text-[13px] font-medium text-[#b7b0bc]">
+              Monto <span className="text-[#f87171]">*</span>
             </label>
             <input
               type="number"
@@ -110,11 +118,11 @@ export default function DialogNewExpense(props: Props) {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-muted-foreground">
-              Cuenta <span className="text-destructive">*</span>
+            <label className="text-[13px] font-medium text-[#b7b0bc]">
+              Cuenta <span className="text-[#f87171]">*</span>
             </label>
             <select
-              className="selectField"
+              className={fieldClass}
               name="accountid"
               value={data.accountid}
               onChange={handleChange}
@@ -132,11 +140,11 @@ export default function DialogNewExpense(props: Props) {
           </div>
           {typeAction === 'expense' && (
             <div className="flex flex-col gap-1">
-              <label className="text-sm text-muted-foreground">
-                ¿En qué lo usó? <span className="text-destructive">*</span>
+              <label className="text-[13px] font-medium text-[#b7b0bc]">
+                ¿En qué lo usó? <span className="text-[#f87171]">*</span>
               </label>
               <select
-                className="selectField"
+                className={fieldClass}
                 value={data.categoryid}
                 name="categoryid"
                 onChange={handleChange}
@@ -154,8 +162,8 @@ export default function DialogNewExpense(props: Props) {
             </div>
           )}
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-muted-foreground">
-              Fecha <span className="text-destructive">*</span>
+            <label className="text-[13px] font-medium text-[#b7b0bc]">
+              Fecha <span className="text-[#f87171]">*</span>
             </label>
             <input
               type="date"
@@ -167,9 +175,9 @@ export default function DialogNewExpense(props: Props) {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-muted-foreground">Descripción</label>
+            <label className="text-[13px] font-medium text-[#b7b0bc]">Descripción</label>
             <textarea
-              className="rounded-md border border-input bg-transparent p-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] p-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring"
               name="description"
               rows={2}
               value={data.description}
@@ -180,7 +188,7 @@ export default function DialogNewExpense(props: Props) {
           <div className="flex justify-end pt-2">
             <button
               disabled={loading}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-[14px] font-semibold text-[#191919] transition-colors hover:bg-[#e6b820] disabled:cursor-not-allowed disabled:opacity-70"
             >
               Agregar
             </button>

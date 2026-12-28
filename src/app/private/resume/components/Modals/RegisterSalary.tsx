@@ -9,7 +9,10 @@ import { Dispatch, SetStateAction, useState } from 'react'
 import { toast } from 'sonner'
 
 const fieldClass =
-  'h-12 w-full rounded-md border border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+  'min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+
+const dialogContentClass =
+  'grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100'
 
 export default function RegisterSalaryModal({ setRefetching }: { setRefetching: Dispatch<SetStateAction<boolean>> }) {
   const [open, setOpen] = useState(false)
@@ -40,18 +43,21 @@ export default function RegisterSalaryModal({ setRefetching }: { setRefetching: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="inline-flex min-h-[44px] items-center rounded-md border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
+        className="inline-flex min-h-[44px] items-center rounded-[8px] border border-input bg-[#242424] px-4 text-[13px] font-medium text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Ingresa tu salario
       </button>
-      <DialogContent>
+      <DialogContent className={dialogContentClass}>
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-foreground">Registrar salario</DialogTitle>
+          <DialogTitle className="pr-10 text-left text-[20px] font-semibold text-[#f5f2f6]">
+            Registrar salario
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm text-muted-foreground" htmlFor="salary_net_monthly">
+            <label className="mb-1 block text-[13px] font-medium text-[#b7b0bc]" htmlFor="salary_net_monthly">
               Salario mensual neto
             </label>
             <input
@@ -63,16 +69,16 @@ export default function RegisterSalaryModal({ setRefetching }: { setRefetching: 
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted-foreground" htmlFor="hire_date">
+            <label className="mb-1 block text-[13px] font-medium text-[#b7b0bc]" htmlFor="hire_date">
               Fecha de ingreso
             </label>
             <input id="hire_date" name="hire_date" type="date" required className={fieldClass} />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted-foreground" htmlFor="pay_frequency">
+            <label className="mb-1 block text-[13px] font-medium text-[#b7b0bc]" htmlFor="pay_frequency">
               Frecuencia de pago
             </label>
-            <select id="pay_frequency" name="pay_frequency" className="selectField">
+            <select id="pay_frequency" name="pay_frequency" className={fieldClass}>
               <option value="weekly">Semanal</option>
               <option value="biweekly">Quincenal</option>
               <option value="monthly">Mensual</option>
@@ -82,7 +88,7 @@ export default function RegisterSalaryModal({ setRefetching }: { setRefetching: 
             <button
               disabled={loading}
               type="submit"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-[14px] font-semibold text-[#191919] transition-colors hover:bg-[#e6b820] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loading ? 'Creando...' : 'Registrar'}
             </button>
