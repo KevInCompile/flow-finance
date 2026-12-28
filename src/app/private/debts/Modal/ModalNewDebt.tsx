@@ -38,8 +38,13 @@ export default function ModalNewDebt({ onCreated }: { onCreated: () => void }) {
     onCreated()
   }
 
+  const handleOpenChange = (next: boolean) => {
+    if (loading) return
+    setOpen(next)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <button
           type="button"
@@ -52,6 +57,8 @@ export default function ModalNewDebt({ onCreated }: { onCreated: () => void }) {
 
       <DialogContent
         aria-describedby={undefined}
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
         className="grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100"
       >
         <DialogHeader>
@@ -82,8 +89,9 @@ export default function ModalNewDebt({ onCreated }: { onCreated: () => void }) {
           <div className="flex flex-col-reverse gap-2 pt-2 sm:col-span-2 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] ${focus}`}
+              disabled={loading}
+              onClick={() => handleOpenChange(false)}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] disabled:opacity-70 ${focus}`}
             >
               Cancelar
             </button>

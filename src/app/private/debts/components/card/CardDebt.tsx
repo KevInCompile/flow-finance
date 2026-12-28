@@ -295,6 +295,12 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           aria-describedby={undefined}
+          onPointerDownOutside={(e) => {
+            if (dialog === 'pay') e.preventDefault()
+          }}
+          onInteractOutside={(e) => {
+            if (dialog === 'pay') e.preventDefault()
+          }}
           className={`${dialogClass} ${dialog === 'amortization' ? 'max-w-[720px]' : ''}`}
         >
           <DialogHeader>

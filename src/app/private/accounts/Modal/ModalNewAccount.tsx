@@ -6,9 +6,20 @@ import { Plus } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import createItem from '../actions/createAccount.action'
 import { AccountModel } from '../models/account.model'
+import {
+  buildAccountFormData,
+  normalizeAccountAmount,
+  validateAccountForm,
+} from '../lib/account-form'
 
 interface Props {
   setData: React.Dispatch<React.SetStateAction<AccountModel[]>>
+}
+
+const INITIAL_FORM = {
+  name: '',
+  value: '',
+  type: '',
 }
 
 const fieldClass =
@@ -20,23 +31,42 @@ const focus =
 export default function ModalNewAccount({ setData }: Props) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [form, setForm] = useState(INITIAL_FORM)
+
+  const resetForm = () => setForm(INITIAL_FORM)
+
+  const handleOpenChange = (next: boolean) => {
+    if (loading) return
+    setOpen(next)
+    if (!next) resetForm()
+  }
 
   async function createAccount(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setLoading(true)
-    const [error, result] = await createItem(new FormData(e.currentTarget))
-    setLoading(false)
-    if (error || !result?.result) {
-      toast.warning('Error al crear la cuenta...')
+    const validated = validateAccountForm(form)
+    if (!validated.ok) {
+      toast.warning(validated.error)
       return
     }
-    setData((prev) => [...prev, result.result])
-    setOpen(false)
-    toast.success('Cuenta creada!')
+
+    setLoading(true)
+    try {
+      const [error, result] = await createItem(buildAccountFormData(validated.data))
+      if (error || !result?.result) {
+        toast.warning(error instanceof Error ? error.message : 'Error al crear la cuenta...')
+        return
+      }
+      setData((prev) => [...prev, result.result])
+      resetForm()
+      setOpen(false)
+      toast.success('Cuenta creada!')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <button
           type="button"
@@ -49,6 +79,8 @@ export default function ModalNewAccount({ setData }: Props) {
 
       <DialogContent
         aria-describedby={undefined}
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
         className="grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100"
       >
         <DialogHeader className="space-y-1 text-left">
@@ -70,6 +102,8 @@ export default function ModalNewAccount({ setData }: Props) {
               required
               maxLength={50}
               placeholder="Ej. Bancolombia"
+              value={form.name}
+              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
               className={fieldClass}
             />
           </div>
@@ -79,12 +113,20 @@ export default function ModalNewAccount({ setData }: Props) {
             </label>
             <input
               id="account-value"
-              type="number"
+              type="text"
               name="value"
-              step="0.01"
-              min="0"
+              inputMode="decimal"
+              autoComplete="off"
               required
               placeholder="$ 0"
+              value={form.value}
+              onChange={(e) => setForm((prev) => ({ ...prev, value: e.target.value }))}
+              onBlur={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  value: normalizeAccountAmount(prev.value) || prev.value,
+                }))
+              }
               className={`${fieldClass} tabular-nums`}
             />
           </div>
@@ -92,7 +134,13 @@ export default function ModalNewAccount({ setData }: Props) {
             <label htmlFor="account-type" className={labelClass}>
               Tipo
             </label>
-            <select id="account-type" className={fieldClass} name="type" defaultValue="">
+            <select
+              id="account-type"
+              className={fieldClass}
+              name="type"
+              value={form.type}
+              onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value }))}
+            >
               <option value="" disabled>
                 Seleccione un tipo
               </option>
@@ -108,8 +156,9 @@ export default function ModalNewAccount({ setData }: Props) {
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] ${focus}`}
+              disabled={loading}
+              onClick={() => handleOpenChange(false)}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] disabled:opacity-70 ${focus}`}
             >
               Cancelar
             </button>
@@ -118,7 +167,7 @@ export default function ModalNewAccount({ setData }: Props) {
               type="submit"
               className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309] transition-colors hover:bg-[#e5b81a] disabled:cursor-not-allowed disabled:opacity-70 ${focus}`}
             >
-              Crear cuenta
+              {loading ? 'Creando…' : 'Crear cuenta'}
             </button>
           </div>
         </form>

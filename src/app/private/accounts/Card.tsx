@@ -6,6 +6,7 @@ import { Landmark, Pencil, TrendingUp, Wallet } from 'lucide-react'
 import DeleteConfirmation from '@/app/components/DeleteConfirmation/DeleteConfirmation'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatCurrency } from '@/app/private/resume/utils/formatPrice'
+import { normalizeAccountAmount } from './lib/account-form'
 import { AccountModel } from './models/account.model'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -41,11 +42,25 @@ export default function Card({
   async function updateItem(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!itemSelected) return
+
+    const name = itemSelected.name.trim()
+    const normalizedValue = normalizeAccountAmount(itemSelected.value)
+    const amount = Number(normalizedValue)
+    if (!name) {
+      toast.warning('El nombre de la cuenta es obligatorio')
+      return
+    }
+    if (!normalizedValue || !Number.isFinite(amount) || amount < 0) {
+      toast.warning('Ingresa un monto válido')
+      return
+    }
+
+    const nextItem = { ...itemSelected, name, value: String(amount) }
     setSaving(true)
     try {
-      const res = await fetch(`/api/account?id=${itemSelected.id}`, {
+      const res = await fetch(`/api/account?id=${nextItem.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ name: itemSelected.name, value: itemSelected.value }),
+        body: JSON.stringify({ name: nextItem.name, value: nextItem.value }),
       })
       const json = await res.json()
 
@@ -54,7 +69,7 @@ export default function Card({
         return
       }
 
-      setData((prev) => prev.map((item) => (item.id === itemSelected.id ? itemSelected : item)))
+      setData((prev) => prev.map((item) => (item.id === nextItem.id ? nextItem : item)))
       setItemSelected(null)
       toast.success(json.message)
     } catch {
@@ -62,6 +77,11 @@ export default function Card({
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleEditOpenChange = (open: boolean) => {
+    if (saving) return
+    if (!open) setItemSelected(null)
   }
 
   async function deleteItem(id: number) {
@@ -129,9 +149,11 @@ export default function Card({
         </article>
       ))}
 
-      <Dialog open={itemSelected !== null} onOpenChange={(open) => !open && setItemSelected(null)}>
+      <Dialog open={itemSelected !== null} onOpenChange={handleEditOpenChange}>
         <DialogContent
           aria-describedby={undefined}
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
           className="grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100"
         >
           <DialogHeader>
@@ -160,12 +182,22 @@ export default function Card({
                 </label>
                 <input
                   id="edit-account-value"
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   required
                   value={itemSelected.value}
                   onChange={(e) => setItemSelected({ ...itemSelected, value: e.target.value })}
+                  onBlur={() =>
+                    setItemSelected((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            value: normalizeAccountAmount(prev.value) || prev.value,
+                          }
+                        : prev,
+                    )
+                  }
                   className={`${fieldClass} tabular-nums`}
                 />
               </div>
@@ -183,8 +215,9 @@ export default function Card({
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setItemSelected(null)}
-                  className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] ${focus}`}
+                  disabled={saving}
+                  onClick={() => handleEditOpenChange(false)}
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] disabled:opacity-70 ${focus}`}
                 >
                   Cancelar
                 </button>
