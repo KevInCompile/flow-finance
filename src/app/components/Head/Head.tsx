@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signIn, useSession } from 'next-auth/react'
-import { Menu, X } from 'lucide-react'
+import { Bell, Menu, X } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -12,6 +12,11 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import {
+  NotificationsProvider,
+  useNotifications,
+} from '@/app/components/Notifications/NotificationsContext'
+import { formatUnreadBadge } from '@/app/components/Notifications/notification-ui'
 import { APP_VERSION } from '@/lib/version'
 import {
   formatCurrencyDisplay,
@@ -19,6 +24,7 @@ import {
   isNavActive,
   QUICK_LINKS,
 } from '@/lib/private-nav'
+import { cn } from '@/lib/utils'
 import Aside, { NavLinks, ShellFooter } from './Aside'
 
 function useLiveCurrency(fallback = 'COP') {
@@ -106,119 +112,163 @@ export function PrivateShell({ children }: { children: ReactNode }) {
     return () => panel.removeEventListener('keydown', onKeyDown)
   }, [menuOpen])
 
+  const hideQuickLinks = pathname === '/private/notifications'
+
   return (
-    <div className="flex min-h-dvh w-full">
-      <Aside currency={currency} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="hidden h-[68px] items-center justify-between border-b border-[#2d2a2e] bg-[#171717] px-9 lg:flex">
-          <nav
-            aria-label="Breadcrumb"
-            className="text-sm text-[#a9a4ae]"
-          >
-            <span>Panel financiero</span>
-            <span className="mx-2 text-[#2d2a2e]">/</span>
-            <span className="font-medium text-foreground">
-              {section.breadcrumb}
-            </span>
-          </nav>
-          <div className="rounded-[8px] bg-[#242424] px-3 py-1.5 text-xs font-medium text-[#c4bec8]">
-            {formatCurrencyDisplay(currency)}
-          </div>
-        </header>
-
-        <header className="flex h-[64px] items-center justify-between border-b border-[#2d2a2e] bg-[#171717] px-5 lg:hidden">
-          <div className="text-base font-semibold text-foreground">
-            Ghost Finance
-          </div>
-          <button
-            ref={menuButtonRef}
-            type="button"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] text-[#c4bec8] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={menuOpen}
-            aria-controls={panelId}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? (
-              <X size={22} aria-hidden="true" />
-            ) : (
-              <Menu size={22} aria-hidden="true" />
-            )}
-          </button>
-        </header>
-
-        <div className="border-b border-[#2d2a2e] bg-[#171717] px-5 py-3 lg:hidden">
-          <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[#a9a4ae]">
-            Accesos rápidos
-          </div>
-          <div className="flex gap-2 overflow-x-auto">
-            {QUICK_LINKS.map((item) => {
-              const active = isNavActive(pathname, item.href)
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center rounded-[8px] px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                    active
-                      ? 'bg-[#2b2037] text-[#d9b2ff]'
-                      : 'bg-[#242424] text-[#c4bec8] hover:bg-white/5'
-                  }`}
-                >
-                  {item.title}
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-
-        {menuOpen ? (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <div className="absolute inset-0 bg-black/60" aria-hidden="true" />
-            <div
-              ref={panelRef}
-              id={panelId}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Menú de navegación"
-              className="absolute left-4 right-4 top-4 z-50 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[12px] border border-[#39343b] bg-[#191919] p-4"
+    <NotificationsProvider>
+      <div className="flex min-h-dvh w-full">
+        <Aside currency={currency} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="hidden h-[68px] items-center justify-between border-b border-[#2d2a2e] bg-[#171717] px-9 lg:flex">
+            <nav
+              aria-label="Breadcrumb"
+              className="text-sm text-[#a9a4ae]"
             >
-              <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
-                <div>
-                  <div className="text-base font-semibold text-foreground">
-                    Ghost Finance
-                  </div>
-                  <div className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#a9a4ae]">
-                    Panel financiero
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] text-[#c4bec8] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Cerrar menú"
-                  onClick={closeMenu}
-                >
-                  <X size={20} aria-hidden="true" />
-                </button>
+              <span>Panel financiero</span>
+              <span className="mx-2 text-[#2d2a2e]">/</span>
+              <span className="font-medium text-foreground">
+                {section.breadcrumb}
+              </span>
+            </nav>
+            <div className="flex items-center gap-[10px]">
+              <NotificationsBell />
+              <div className="rounded-[8px] bg-[#242424] px-3 py-1.5 text-xs font-medium text-[#c4bec8]">
+                {formatCurrencyDisplay(currency)}
               </div>
-              <nav
-                className="min-h-0 flex-1 overflow-y-auto"
-                aria-label="Navegación móvil"
-              >
-                <NavLinks variant="mobile" onNavigate={closeMenu} />
-              </nav>
-              <ShellFooter
-                currency={currency}
-                className="shrink-0 border-t border-[#2d2a2e] pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-              />
             </div>
-          </div>
-        ) : null}
+          </header>
 
-        <main className="min-w-0 flex-1 px-5 py-6 lg:px-9 lg:pb-12 lg:pt-9">
-          {children}
-        </main>
+          <header className="flex h-[64px] items-center justify-between border-b border-[#2d2a2e] bg-[#171717] px-5 lg:hidden">
+            <div className="text-base font-semibold text-foreground">
+              Ghost Finance
+            </div>
+            <div className="flex items-center gap-[8px]">
+              <NotificationsBell />
+              <button
+                ref={menuButtonRef}
+                type="button"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] text-[#c4bec8] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+                aria-expanded={menuOpen}
+                aria-controls={panelId}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                {menuOpen ? (
+                  <X size={22} aria-hidden="true" />
+                ) : (
+                  <Menu size={22} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </header>
+
+          {!hideQuickLinks ? (
+            <div className="border-b border-[#2d2a2e] bg-[#171717] px-5 py-3 lg:hidden">
+              <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[#a9a4ae]">
+                Accesos rápidos
+              </div>
+              <div className="flex gap-2 overflow-x-auto">
+                {QUICK_LINKS.map((item) => {
+                  const active = isNavActive(pathname, item.href)
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center rounded-[8px] px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                        active
+                          ? 'bg-[#2b2037] text-[#d9b2ff]'
+                          : 'bg-[#242424] text-[#c4bec8] hover:bg-white/5'
+                      }`}
+                    >
+                      {item.title}
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {menuOpen ? (
+            <div className="fixed inset-0 z-40 lg:hidden">
+              <div className="absolute inset-0 bg-black/60" aria-hidden="true" />
+              <div
+                ref={panelRef}
+                id={panelId}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Menú de navegación"
+                className="absolute left-4 right-4 top-4 z-50 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[12px] border border-[#39343b] bg-[#191919] p-4"
+              >
+                <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
+                  <div>
+                    <div className="text-base font-semibold text-foreground">
+                      Ghost Finance
+                    </div>
+                    <div className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#a9a4ae]">
+                      Panel financiero
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] text-[#c4bec8] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label="Cerrar menú"
+                    onClick={closeMenu}
+                  >
+                    <X size={20} aria-hidden="true" />
+                  </button>
+                </div>
+                <nav
+                  className="min-h-0 flex-1 overflow-y-auto"
+                  aria-label="Navegación móvil"
+                >
+                  <NavLinks variant="mobile" onNavigate={closeMenu} />
+                </nav>
+                <ShellFooter
+                  currency={currency}
+                  className="shrink-0 border-t border-[#2d2a2e] pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <main className="min-w-0 flex-1 px-5 py-6 lg:px-9 lg:pb-12 lg:pt-9">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </NotificationsProvider>
+  )
+}
+
+function NotificationsBell() {
+  const pathname = usePathname()
+  const { unreadCount } = useNotifications()
+  const active = pathname === '/private/notifications'
+  const badge = formatUnreadBadge(unreadCount)
+  const ariaLabel =
+    unreadCount > 0
+      ? `Notificaciones, ${unreadCount} sin leer`
+      : 'Notificaciones'
+
+  return (
+    <Link
+      href="/private/notifications"
+      aria-label={ariaLabel}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        active
+          ? 'border border-[#60417d] bg-[#2b2037] text-[#d9b2ff]'
+          : 'bg-[#242424] text-[#c4bec8] hover:bg-white/10',
+      )}
+    >
+      <Bell size={19} aria-hidden="true" />
+      {badge ? (
+        <span className="absolute right-[2px] top-[2px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[8px] bg-[#d9b2ff] px-[4px] text-[10px] font-bold leading-none text-[#231531]">
+          {badge}
+        </span>
+      ) : null}
+    </Link>
   )
 }
 

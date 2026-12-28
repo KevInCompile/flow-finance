@@ -1,0 +1,191 @@
+'use client'
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import type { NotificationRow } from '@/lib/notifications'
+
+type NotificationsResponse = {
+  items: NotificationRow[]
+  unreadCount: number
+}
+
+type RefreshOptions = {
+  unreadOnly?: boolean
+  limit?: number
+}
+
+type NotificationsContextValue = {
+  items: NotificationRow[]
+  unreadCount: number
+  loading: boolean
+  error: string | null
+  refresh: (options?: RefreshOptions) => Promise<void>
+  markRead: (id: number) => Promise<void>
+  markAllRead: () => Promise<void>
+}
+
+const NotificationsContext = createContext<NotificationsContextValue | null>(
+  null,
+)
+
+async function fetchNotifications(
+  options: RefreshOptions = {},
+): Promise<NotificationsResponse> {
+  const params = new URLSearchParams()
+  params.set('limit', String(options.limit ?? 20))
+  if (options.unreadOnly) params.set('unreadOnly', 'true')
+
+  const response = await fetch(`/api/notifications?${params.toString()}`, {
+    method: 'GET',
+    credentials: 'same-origin',
+  })
+
+  if (response.status === 429) {
+    throw new Error('Demasiadas solicitudes. Intenta de nuevo en un momento.')
+  }
+  if (!response.ok) {
+    throw new Error('No se pudieron cargar las notificaciones.')
+  }
+
+  return (await response.json()) as NotificationsResponse
+}
+
+export function NotificationsProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<NotificationRow[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const mountedRef = useRef(true)
+  const itemsRef = useRef(items)
+  const unreadRef = useRef(unreadCount)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    itemsRef.current = items
+  }, [items])
+
+  useEffect(() => {
+    unreadRef.current = unreadCount
+  }, [unreadCount])
+
+  const refresh = useCallback(async (options?: RefreshOptions) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await fetchNotifications(options)
+      if (!mountedRef.current) return
+      setItems(data.items)
+      setUnreadCount(data.unreadCount)
+    } catch (err) {
+      if (!mountedRef.current) return
+      setError(err instanceof Error ? err.message : 'Error desconocido')
+    } finally {
+      if (mountedRef.current) setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refresh({ limit: 20 })
+  }, [refresh])
+
+  const markRead = useCallback(async (id: number) => {
+    const previousItems = itemsRef.current
+    const previousUnread = unreadRef.current
+    const target = previousItems.find((item) => item.id === id)
+    if (!target || target.read_at !== null) return
+
+    const readAt = new Date().toISOString()
+    setItems(
+      previousItems.map((item) =>
+        item.id === id ? { ...item, read_at: readAt } : item,
+      ),
+    )
+    setUnreadCount(Math.max(0, previousUnread - 1))
+
+    try {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ read: true }),
+      })
+      if (!response.ok) throw new Error('mark-read-failed')
+      const updated = (await response.json()) as NotificationRow
+      if (!mountedRef.current) return
+      setItems((current) =>
+        current.map((item) => (item.id === id ? updated : item)),
+      )
+    } catch {
+      if (!mountedRef.current) return
+      setItems(previousItems)
+      setUnreadCount(previousUnread)
+    }
+  }, [])
+
+  const markAllRead = useCallback(async () => {
+    const previousItems = itemsRef.current
+    const previousUnread = unreadRef.current
+    if (previousUnread === 0) return
+
+    const readAt = new Date().toISOString()
+    setItems(
+      previousItems.map((item) =>
+        item.read_at === null ? { ...item, read_at: readAt } : item,
+      ),
+    )
+    setUnreadCount(0)
+
+    try {
+      const response = await fetch('/api/notifications/read-all', {
+        method: 'POST',
+        credentials: 'same-origin',
+      })
+      if (!response.ok) throw new Error('mark-all-failed')
+    } catch {
+      if (!mountedRef.current) return
+      setItems(previousItems)
+      setUnreadCount(previousUnread)
+    }
+  }, [])
+
+  const value = useMemo(
+    () => ({
+      items,
+      unreadCount,
+      loading,
+      error,
+      refresh,
+      markRead,
+      markAllRead,
+    }),
+    [items, unreadCount, loading, error, refresh, markRead, markAllRead],
+  )
+
+  return (
+    <NotificationsContext.Provider value={value}>
+      {children}
+    </NotificationsContext.Provider>
+  )
+}
+
+export function useNotifications(): NotificationsContextValue {
+  const ctx = useContext(NotificationsContext)
+  if (!ctx) {
+    throw new Error('useNotifications must be used within NotificationsProvider')
+  }
+  return ctx
+}
