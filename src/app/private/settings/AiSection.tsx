@@ -118,7 +118,7 @@ export default function AiSection() {
         <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
           Proveedor
           <select
-            className="selectField min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="selectField h-[50px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={settings.provider}
             onChange={(event) => onProvider(event.target.value as ProviderId)}
           >

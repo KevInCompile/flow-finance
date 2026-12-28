@@ -134,7 +134,7 @@ export default function ConfirmPaymentModal({
               required
               value={accountId}
               onChange={(event) => setAccountId(event.target.value)}
-              className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[14px] text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="native-select h-[46px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 text-[14px] leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="" disabled>
                 Selecciona una cuenta

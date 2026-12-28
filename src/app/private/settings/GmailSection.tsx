@@ -223,7 +223,7 @@ export default function GmailSection() {
             <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
               Cuenta por defecto
               <select
-                className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                className="selectField h-[50px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 value={accountId}
                 onChange={(event) => setAccountId(event.target.value)}
                 required
@@ -246,7 +246,7 @@ export default function GmailSection() {
             <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
               Categoría por defecto (gastos)
               <select
-                className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                className="selectField h-[50px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
                 required

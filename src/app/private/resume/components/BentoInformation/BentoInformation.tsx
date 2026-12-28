@@ -99,7 +99,7 @@ export default function BentoInformation(props: Props) {
             <h2 className="shrink-0 text-[14px] font-semibold text-[#d3a5ff]">Saldo del mes</h2>
             {accounts.length >= 1 ? (
               <select
-                className="min-h-[44px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[13px] font-semibold text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:max-w-[260px] lg:min-h-[36px]"
+                className="native-select h-[44px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 text-[13px] font-semibold leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:max-w-[260px] lg:h-[36px]"
                 value={accountSelected}
                 onChange={(e) => setAccountSelected(e.target.value)}
                 aria-label="Seleccionar cuenta"
