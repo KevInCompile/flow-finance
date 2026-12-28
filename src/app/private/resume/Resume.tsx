@@ -103,15 +103,17 @@ export default function Resume() {
 
             <div className="flex shrink-0 items-center gap-2">
               <button
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border transition-colors hover:border-brand-bright hover:bg-accent"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border transition-colors hover:border-brand-bright hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Mes anterior"
+                aria-label="Mes anterior"
                 onClick={() => cambiarMes("anterior")}
               >
                 <BackIcon />
               </button>
               <button
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border transition-colors hover:border-brand-bright hover:bg-accent"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border transition-colors hover:border-brand-bright hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Mes siguiente"
+                aria-label="Mes siguiente"
                 onClick={() => cambiarMes("siguiente")}
               >
                 <NextIcon />

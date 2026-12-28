@@ -59,59 +59,59 @@ export default function WrapperTable({ transactionsFilterForDate, loadingExpense
 
   return (
     <div className="overflow-hidden rounded-[12px] border border-border bg-card">
-      <div className="flex flex-row items-start justify-between gap-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="min-w-0">
           <div className="flex flex-row items-center gap-3">
             <h2 className="text-base font-semibold text-foreground">Transacciones</h2>
-            <label className="switch" title="Agrupadas">
-              <input
-                type="checkbox"
-                id="toggle-switch"
-                onChange={handleAgruped}
-                checked={isDataAgruped}
-                aria-label="Agrupadas"
-              />
-              <span className="slider"></span>
-            </label>
-            <span className="text-xs text-muted-foreground">Agrupadas</span>
+            <div className="flex shrink-0 items-center gap-2">
+              <label className="switch" title="Agrupadas">
+                <input
+                  type="checkbox"
+                  id="toggle-switch"
+                  onChange={handleAgruped}
+                  checked={isDataAgruped}
+                  aria-label="Agrupadas"
+                />
+                <span className="slider"></span>
+              </label>
+              <span className="text-xs text-muted-foreground">Agrupadas</span>
+            </div>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">Tu historial de transacciones</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {isSearching ? (
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                placeholder={
-                  isDataAgruped
-                    ? "Buscar categoría"
-                    : "Buscar descripción"
-                }
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="h-11 w-[min(100%,11rem)] rounded-md border border-input bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-48"
-                autoFocus
-              />
-              <button
-                type="button"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-secondary"
-                onClick={toggleSearch}
-                aria-label="Cerrar búsqueda"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
+        {isSearching ? (
+          <div className="flex w-full basis-full items-center gap-2 sm:w-auto sm:basis-auto">
+            <input
+              type="text"
+              placeholder={
+                isDataAgruped
+                  ? "Buscar categoría"
+                  : "Buscar descripción"
+              }
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-48 sm:flex-none"
+              autoFocus
+            />
             <button
               type="button"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary"
+              className="flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-secondary"
               onClick={toggleSearch}
-              aria-label="Buscar"
+              aria-label="Cerrar búsqueda"
             >
-              <Search className="h-4 w-4" />
+              <X className="h-4 w-4" />
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary"
+            onClick={toggleSearch}
+            aria-label="Buscar"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        )}
       </div>
       {loadingExpenses ? (
         <SkeletonTable />

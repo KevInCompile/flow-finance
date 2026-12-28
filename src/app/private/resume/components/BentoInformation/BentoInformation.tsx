@@ -81,9 +81,10 @@ export default function BentoInformation(props: Props) {
               <h2 className="text-sm font-medium text-muted-foreground">Saldo del mes</h2>
               {accounts.length >= 1 ? (
                 <select
-                  className="rounded-md border border-input bg-transparent px-2 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-[44px] rounded-md border border-input bg-transparent px-2 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[40px]"
                   value={accountSelected || accounts[0]?.name || ''}
                   onChange={(e) => setAccountSelected(e.target.value)}
+                  aria-label="Seleccionar cuenta"
                 >
                   {accounts.map((account) => (
                     <option key={account.id} value={account.name} className="bg-card text-foreground">
@@ -96,7 +97,7 @@ export default function BentoInformation(props: Props) {
 
             <div>
               {accounts.length >= 1 && selectedAccount ? (
-                <p className="text-[37px] font-semibold leading-none tabular-nums text-foreground lg:text-[48px]">
+                <p className="whitespace-nowrap text-[32px] font-semibold leading-none tabular-nums text-foreground sm:text-[37px] lg:text-[48px]">
                   {formatCurrency(parseFloat(selectedAccount.value))}
                 </p>
               ) : (
