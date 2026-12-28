@@ -39,6 +39,26 @@ describe('zod API validation', () => {
     ).toThrow(/Validation failed/)
   })
 
+  it('rejects missing or zero expense category/account ids', () => {
+    expect(() =>
+      parseOrThrow(expenseCreateSchema, {
+        value: 10,
+        accountid: '1',
+        categoryid: '0',
+        description: 'x',
+      }),
+    ).toThrow(/Validation failed/)
+
+    expect(() =>
+      parseOrThrow(expenseCreateSchema, {
+        value: 10,
+        accountid: 0,
+        categoryid: 2,
+        description: 'x',
+      }),
+    ).toThrow(/Validation failed/)
+  })
+
   it('rejects oversized description strings', () => {
     expect(() =>
       parseOrThrow(expenseCreateSchema, {

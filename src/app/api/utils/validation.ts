@@ -10,7 +10,15 @@ const finiteNonNegative = z.coerce
   .finite()
   .nonnegative()
 
-const idSchema = z.coerce.string().trim().min(1).max(64)
+const idSchema = z.coerce
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((value) => {
+    const parsed = Number(value)
+    return Number.isInteger(parsed) && parsed > 0
+  }, { message: 'Invalid id' })
 
 const optionalDate = z
   .union([z.string().max(32), z.null(), z.undefined()])

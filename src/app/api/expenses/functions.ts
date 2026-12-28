@@ -16,9 +16,13 @@ export async function insertExpense(form: expenseModel) {
   if (!user_id) {
     throw new Error('Unauthorized')
   }
-  if (!accountid || !categoryid) {
+  const accountId = Number(accountid)
+  const categoryId = Number(categoryid)
+  if (!Number.isInteger(accountId) || accountId <= 0 || !Number.isInteger(categoryId) || categoryId <= 0) {
     throw new Error('Account and category are required')
   }
+  const ownedAccountId = String(accountId)
+  const ownedCategoryId = String(categoryId)
 
   const value =
     typeof valueString === 'number' ? valueString : parseFloat(String(valueString).replace(/,/g, ''))
@@ -28,22 +32,32 @@ export async function insertExpense(form: expenseModel) {
   const dateRegister = /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ? date : new Date().toISOString().slice(0, 10)
 
   return withTransaction(async (query) => {
-    const account = await VERIFY_ACCOUNT_OWNERSHIP(accountid, user_id, query)
+    const account = await VERIFY_ACCOUNT_OWNERSHIP(ownedAccountId, user_id, query)
     if (!account.rowCount) {
       throw new Error('Account not found')
     }
 
-    const category = await VERIFY_CATEGORY_OWNERSHIP(categoryid, user_id, query)
+    const category = await VERIFY_CATEGORY_OWNERSHIP(ownedCategoryId, user_id, query)
     if (!category.rowCount) {
       throw new Error('Category not found')
     }
 
     await INSERT_EXPENSE(
-      { accountid, categoryid, user_id, description, value, date: dateRegister },
+      {
+        accountid: ownedAccountId,
+        categoryid: ownedCategoryId,
+        user_id,
+        description,
+        value,
+        date: dateRegister,
+      },
       query,
     )
 
-    const updated = await UPDATE_ACCOUNT_EXPENSE({ accountid, value, user_id }, query)
+    const updated = await UPDATE_ACCOUNT_EXPENSE(
+      { accountid: ownedAccountId, value, user_id },
+      query,
+    )
     if (!updated.rowCount) {
       throw new Error('Account not found')
     }

@@ -7,6 +7,7 @@ const SAFE_CLIENT_MESSAGES = new Set([
   'Forbidden',
   'name, value is required',
   'Account not found',
+  'Account and category are required',
   'Category not found',
   'Expense not found',
   'Income not found',

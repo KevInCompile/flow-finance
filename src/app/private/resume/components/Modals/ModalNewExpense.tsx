@@ -26,8 +26,8 @@ const today = () => {
 
 const emptyForm = () => ({
   description: '',
-  categoryid: 0,
-  accountid: 0,
+  categoryid: '',
+  accountid: '',
   value: '',
   date: today(),
 })
@@ -120,7 +120,7 @@ export default function DialogNewExpense(props: Props) {
               onChange={handleChange}
               required
             >
-              <option value="0" disabled>
+              <option value="" disabled>
                 Seleccionar cuenta
               </option>
               {accounts?.map((item) => (
@@ -142,7 +142,7 @@ export default function DialogNewExpense(props: Props) {
                 onChange={handleChange}
                 required
               >
-                <option value="0" disabled>
+                <option value="" disabled>
                   Seleccione categoría
                 </option>
                 {categories?.map((item) => (
