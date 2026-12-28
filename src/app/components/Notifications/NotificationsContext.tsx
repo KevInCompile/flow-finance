@@ -64,8 +64,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const mountedRef = useRef(true)
+  const requestIdRef = useRef(0)
   const itemsRef = useRef(items)
-  const unreadRef = useRef(unreadCount)
 
   useEffect(() => {
     mountedRef.current = true
@@ -78,23 +78,22 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     itemsRef.current = items
   }, [items])
 
-  useEffect(() => {
-    unreadRef.current = unreadCount
-  }, [unreadCount])
-
   const refresh = useCallback(async (options?: RefreshOptions) => {
+    const requestId = ++requestIdRef.current
     setLoading(true)
     setError(null)
     try {
       const data = await fetchNotifications(options)
-      if (!mountedRef.current) return
+      if (!mountedRef.current || requestId !== requestIdRef.current) return
       setItems(data.items)
       setUnreadCount(data.unreadCount)
     } catch (err) {
-      if (!mountedRef.current) return
+      if (!mountedRef.current || requestId !== requestIdRef.current) return
       setError(err instanceof Error ? err.message : 'Error desconocido')
     } finally {
-      if (mountedRef.current) setLoading(false)
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setLoading(false)
+      }
     }
   }, [])
 
@@ -103,18 +102,18 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [refresh])
 
   const markRead = useCallback(async (id: number) => {
-    const previousItems = itemsRef.current
-    const previousUnread = unreadRef.current
-    const target = previousItems.find((item) => item.id === id)
-    if (!target || target.read_at !== null) return
+    const previous = itemsRef.current.find((item) => item.id === id)
+    if (!previous || previous.read_at !== null) return
 
     const readAt = new Date().toISOString()
-    setItems(
-      previousItems.map((item) =>
-        item.id === id ? { ...item, read_at: readAt } : item,
+    setItems((current) =>
+      current.map((item) =>
+        item.id === id && item.read_at === null
+          ? { ...item, read_at: readAt }
+          : item,
       ),
     )
-    setUnreadCount(Math.max(0, previousUnread - 1))
+    setUnreadCount((current) => Math.max(0, current - 1))
 
     try {
       const response = await fetch(`/api/notifications/${id}`, {
@@ -131,19 +130,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       )
     } catch {
       if (!mountedRef.current) return
-      setItems(previousItems)
-      setUnreadCount(previousUnread)
+      setItems((current) =>
+        current.map((item) => (item.id === id ? previous : item)),
+      )
+      setUnreadCount((current) => current + 1)
     }
   }, [])
 
   const markAllRead = useCallback(async () => {
-    const previousItems = itemsRef.current
-    const previousUnread = unreadRef.current
-    if (previousUnread === 0) return
+    const previousUnreadItems = itemsRef.current.filter(
+      (item) => item.read_at === null,
+    )
+    if (previousUnreadItems.length === 0) return
 
+    const previousUnreadCount = previousUnreadItems.length
     const readAt = new Date().toISOString()
-    setItems(
-      previousItems.map((item) =>
+    setItems((current) =>
+      current.map((item) =>
         item.read_at === null ? { ...item, read_at: readAt } : item,
       ),
     )
@@ -157,8 +160,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error('mark-all-failed')
     } catch {
       if (!mountedRef.current) return
-      setItems(previousItems)
-      setUnreadCount(previousUnread)
+      setItems((current) =>
+        current.map((item) => {
+          const prior = previousUnreadItems.find((entry) => entry.id === item.id)
+          return prior ?? item
+        }),
+      )
+      setUnreadCount((current) =>
+        current === 0 ? previousUnreadCount : current + previousUnreadCount,
+      )
     }
   }, [])
 

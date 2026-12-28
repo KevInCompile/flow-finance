@@ -48,18 +48,11 @@ export default function NotificationCard({ item }: NotificationCardProps) {
   }
 
   return (
-    <article
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       onClick={() => void handleOpen()}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          void handleOpen()
-        }
-      }}
       className={cn(
-        'flex cursor-pointer flex-col gap-3 p-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:gap-3 lg:flex-row lg:items-center lg:justify-between',
+        'flex w-full flex-col gap-3 p-[14px] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:gap-3 lg:flex-row lg:items-center lg:justify-between',
         unread
           ? 'rounded-[10px] border border-[#483551] bg-[#211b27]'
           : 'rounded-[10px] border border-[#343034] bg-[#1c1b1d]',
@@ -77,19 +70,22 @@ export default function NotificationCard({ item }: NotificationCardProps) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             {unread ? (
-              <span
-                className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#c994ff] lg:hidden"
-                aria-hidden="true"
-              />
+              <>
+                <span
+                  className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#c994ff] lg:hidden"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">Sin leer</span>
+              </>
             ) : null}
-            <h3
+            <span
               className={cn(
-                'min-w-0 truncate text-[14px] text-[#f5f2f6]',
+                'min-w-0 break-words text-[14px] text-[#f5f2f6] [overflow-wrap:anywhere]',
                 unread ? 'font-bold' : 'font-semibold',
               )}
             >
               {item.title}
-            </h3>
+            </span>
             {unread ? (
               <span
                 className="hidden h-[7px] w-[7px] shrink-0 rounded-full bg-[#c994ff] lg:inline-block"
@@ -97,29 +93,24 @@ export default function NotificationCard({ item }: NotificationCardProps) {
               />
             ) : null}
           </div>
-          <p className="mt-1 text-[13px] text-[#b7b0bc]">{item.body}</p>
+          <p className="mt-1 break-words text-[13px] text-[#b7b0bc] [overflow-wrap:anywhere]">
+            {item.body}
+          </p>
           <p className="mt-2 text-[12px] font-medium text-[#b7b0bc]">
             {formatNotificationDate(item.created_at)}
           </p>
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation()
-          void handleOpen()
-        }}
+      <span
         className={cn(
-          'inline-flex min-h-[38px] items-center gap-1 self-end rounded-[8px] px-[11px] text-[12px] font-semibold text-[#d9b2ff] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-[44px]',
-          unread
-            ? 'bg-[#32263c] hover:bg-[#3f2f4d]'
-            : 'bg-[#272427] hover:bg-white/10',
+          'inline-flex min-h-[38px] items-center gap-1 self-end rounded-[8px] px-[11px] text-[12px] font-semibold text-[#d9b2ff] max-lg:min-h-[44px]',
+          unread ? 'bg-[#32263c]' : 'bg-[#272427]',
         )}
       >
         {visual.ctaLabel}
         <ChevronRight size={14} aria-hidden="true" />
-      </button>
-    </article>
+      </span>
+    </button>
   )
 }

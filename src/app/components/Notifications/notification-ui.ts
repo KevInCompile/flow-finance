@@ -44,7 +44,11 @@ export function getNotificationVisual(type: string): NotificationVisual {
 export function isSafeClientHref(href: string | null | undefined): href is string {
   if (!href) return false
   if (!href.startsWith('/private/')) return false
-  if (href.includes('//')) return false
+  if (/[\u0000-\u001f\u007f]/.test(href)) return false
+  if (/%2e|%2f|%5c/i.test(href)) return false
+  if (href.includes('//') || href.includes('\\') || href.includes('..')) {
+    return false
+  }
   return true
 }
 

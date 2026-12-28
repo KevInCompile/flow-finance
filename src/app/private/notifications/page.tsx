@@ -38,7 +38,7 @@ export default function NotificationsPage() {
         className="inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-[#b7b0bc] outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
       >
         <ArrowLeft size={16} aria-hidden="true" />
-        ← Volver al panel
+        Volver al panel
       </Link>
 
       <header>

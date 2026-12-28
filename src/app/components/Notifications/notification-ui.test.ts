@@ -66,6 +66,19 @@ describe('safe client href', () => {
     expect(isSafeClientHref('/public/x')).toBe(false)
     expect(isSafeClientHref('javascript:alert(1)')).toBe(false)
   })
+
+  it('rejects traversal, backslashes, encoded separators, and control chars', () => {
+    expect(isSafeClientHref('/private/../admin')).toBe(false)
+    expect(isSafeClientHref('/private/foo\\bar')).toBe(false)
+    expect(isSafeClientHref('/private/%2e%2e/admin')).toBe(false)
+    expect(isSafeClientHref('/private/%2E%2E/admin')).toBe(false)
+    expect(isSafeClientHref('/private/%2fadmin')).toBe(false)
+    expect(isSafeClientHref('/private/%2Fadmin')).toBe(false)
+    expect(isSafeClientHref('/private/%5cadmin')).toBe(false)
+    expect(isSafeClientHref('/private/%5Cadmin')).toBe(false)
+    expect(isSafeClientHref('/private/debts\u0000')).toBe(false)
+    expect(isSafeClientHref('/private/debts\u007f')).toBe(false)
+  })
 })
 
 describe('notification date formatting', () => {
