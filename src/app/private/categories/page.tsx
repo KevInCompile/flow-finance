@@ -81,7 +81,7 @@ export default function Categories() {
                   <div className="flex items-center gap-[7px]">
                     <button
                       type="button"
-                      aria-label="Editar categoría"
+                      aria-label={`Editar categoría ${typed.name}`}
                       onClick={() => setEditing(typed)}
                       className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] bg-[#242424] px-[10px] text-[#f5f2f6] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-[44px] max-lg:min-w-[44px]"
                     >

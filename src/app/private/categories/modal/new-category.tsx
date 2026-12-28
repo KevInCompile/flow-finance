@@ -100,7 +100,7 @@ export function CategoryFormModal({
             type="button"
             aria-label="Cerrar"
             onClick={() => onOpenChange(false)}
-            className="inline-flex shrink-0 rounded-[8px] bg-[#242424] p-[9px] text-[#f5f2f6] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-[#242424] text-[#f5f2f6] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -120,7 +120,7 @@ export function CategoryFormModal({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Ej. Alimentación"
-              className="min-h-[46px] w-full rounded-[8px] border border-[#423943] bg-[#242424] px-[12px] text-[14px] text-[#f5f2f6] outline-none placeholder:text-[#766d7c] focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-[12px] text-[14px] text-[#f5f2f6] outline-none placeholder:text-[#766d7c] focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
@@ -133,6 +133,7 @@ export function CategoryFormModal({
             >
               <button
                 type="button"
+                aria-pressed={type === 'expense'}
                 onClick={() => setType('expense')}
                 className={cn(
                   'inline-flex min-h-[44px] items-center justify-center rounded-[8px] text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
@@ -145,6 +146,7 @@ export function CategoryFormModal({
               </button>
               <button
                 type="button"
+                aria-pressed={type === 'income'}
                 onClick={() => setType('income')}
                 className={cn(
                   'inline-flex min-h-[44px] items-center justify-center rounded-[8px] text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
@@ -170,7 +172,7 @@ export function CategoryFormModal({
                     aria-label={preset.name}
                     aria-pressed={selected}
                     onClick={() => setColor(preset.hex)}
-                    className="inline-flex h-[41px] w-[41px] items-center justify-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-[37px] max-lg:w-[37px]"
+                    className="inline-flex h-[41px] w-[41px] items-center justify-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-11 max-lg:w-11"
                     style={{ backgroundColor: preset.hex }}
                   >
                     {selected ? <Check size={18} color="#171309" aria-hidden="true" /> : null}
