@@ -1,4 +1,5 @@
 import { withTransaction } from '@/lib/db'
+import { createNotification, goalReachedDedupeKey } from '@/lib/notifications'
 
 export async function updateSavingGoal(
   data: { amount: string | number; accountId: string | number; savingGoalId: string | number },
@@ -7,7 +8,7 @@ export async function updateSavingGoal(
   const { amount, accountId, savingGoalId } = data
   const parsedAmount = parseFloat(String(amount))
 
-  return withTransaction(async (query) => {
+  const updated = await withTransaction(async (query) => {
     const goal = await query`
       SELECT id FROM saving_goals WHERE Id = ${savingGoalId} AND user_id = ${user_id}
     `
@@ -42,4 +43,24 @@ export async function updateSavingGoal(
     `
     return rows[0]
   })
+
+  if (updated) {
+    const moneySaved = Number(updated.money_saved) || 0
+    const goalAmount = Number(updated.goal) || 0
+    if (goalAmount > 0 && moneySaved >= goalAmount) {
+      try {
+        const name = String(updated.name_goal || 'Meta').slice(0, 80)
+        await createNotification({
+          userId: user_id,
+          type: 'goal_reached',
+          title: 'Meta de ahorro alcanzada',
+          body: `Completaste la meta "${name}".`,
+          href: '/private/saving-goals',
+          dedupeKey: goalReachedDedupeKey(updated.id),
+        })
+      } catch {}
+    }
+  }
+
+  return updated
 }

@@ -1,0 +1,206 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const getGmailConnectionMock = vi.fn()
+const updateGmailSyncResultMock = vi.fn()
+const createNotificationMock = vi.fn()
+const gmailErrorDedupeKeyMock = vi.fn(() => 'gmail_error:2024-06-10')
+const parseBankEmailMock = vi.fn()
+const sqlMock = vi.fn()
+
+vi.mock('./connections', () => ({
+  listEnabledGmailConnections: vi.fn(),
+  getGmailConnection: (...args: unknown[]) => getGmailConnectionMock(...args),
+  updateGmailAccessToken: vi.fn(),
+  updateGmailSyncResult: (...args: unknown[]) => updateGmailSyncResultMock(...args),
+}))
+
+vi.mock('./oauth', () => ({
+  fetchGmailProfileEmail: vi.fn(async () => 'user@example.com'),
+  refreshAccessToken: vi.fn(),
+  tokenExpiryFromExpiresIn: vi.fn(),
+}))
+
+vi.mock('./parser', () => ({
+  parseBankEmail: (...args: unknown[]) => parseBankEmailMock(...args),
+}))
+
+vi.mock('@/lib/db', () => ({
+  sql: (...args: unknown[]) => sqlMock(...args),
+}))
+
+vi.mock('@/lib/notifications', () => ({
+  createNotification: (...args: unknown[]) => createNotificationMock(...args),
+  gmailErrorDedupeKey: (...args: unknown[]) => gmailErrorDedupeKeyMock(...args),
+}))
+
+function connection() {
+  return {
+    userId: 'user-1',
+    gmailEmail: 'user@example.com',
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    tokenExpiry: new Date(Date.now() + 3_600_000),
+    defaultAccountId: 1,
+    defaultCategoryId: 2,
+    enabled: true,
+  }
+}
+
+describe('gmail sync notification hooks', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    getGmailConnectionMock.mockReset()
+    updateGmailSyncResultMock.mockReset()
+    createNotificationMock.mockReset()
+    gmailErrorDedupeKeyMock.mockClear()
+    parseBankEmailMock.mockReset()
+    sqlMock.mockReset()
+    createNotificationMock.mockResolvedValue({ id: 1 })
+    sqlMock.mockResolvedValue({ rows: [], rowCount: 0 })
+  })
+
+  it('creates gmail_sync summary when importing at least one movement', async () => {
+    getGmailConnectionMock.mockResolvedValue(connection())
+    parseBankEmailMock.mockReturnValue({
+      direction: 'expense',
+      amount: 10000,
+      description: 'Compra',
+      date: '2024-06-10',
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ messages: [{ id: 'm1' }] }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            id: 'm1',
+            payload: {
+              headers: [
+                { name: 'From', value: 'davivienda@example.com' },
+                { name: 'Subject', value: 'Compra' },
+              ],
+              mimeType: 'text/plain',
+              body: { data: Buffer.from('body').toString('base64url') },
+            },
+          }),
+        }),
+    )
+
+    const { syncGmailForUser } = await import('./sync')
+    const result = await syncGmailForUser('user-1')
+
+    expect(result.imported).toBe(1)
+    expect(createNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'gmail_sync',
+        href: '/private/profile',
+      }),
+    )
+  })
+
+  it('creates daily-deduped gmail_error with a generic body on hard sync failure', async () => {
+    getGmailConnectionMock.mockResolvedValue(connection())
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        json: async () => ({ error: { message: 'Gmail API down <secret>' } }),
+      })),
+    )
+
+    const { syncGmailForUser } = await import('./sync')
+    await expect(syncGmailForUser('user-1')).rejects.toThrow(/Gmail API down/)
+
+    expect(createNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'gmail_error',
+        href: '/private/settings',
+        dedupeKey: 'gmail_error:2024-06-10',
+        body: 'No se pudo sincronizar Gmail. Revisa la conexión en Configuración.',
+      }),
+    )
+    const notifArg = createNotificationMock.mock.calls[0][0] as { body: string }
+    expect(notifArg.body).not.toContain('secret')
+    expect(notifArg.body).not.toContain('<')
+    spy.mockRestore()
+  })
+
+  it('creates gmail_error when all messages fail without throwing', async () => {
+    getGmailConnectionMock.mockResolvedValue(connection())
+    parseBankEmailMock.mockReturnValue({
+      direction: 'expense',
+      amount: 10000,
+      description: 'Compra',
+      date: '2024-06-10',
+    })
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      const text = strings.join('?')
+      if (text.includes('INSERT INTO expenses')) {
+        throw new Error('insert boom <internal>')
+      }
+      return { rows: [], rowCount: 0 }
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ messages: [{ id: 'm1' }] }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            id: 'm1',
+            payload: {
+              headers: [
+                { name: 'From', value: 'davivienda@example.com' },
+                { name: 'Subject', value: 'Compra' },
+              ],
+              mimeType: 'text/plain',
+              body: { data: Buffer.from('body').toString('base64url') },
+            },
+          }),
+        }),
+    )
+
+    const { syncGmailForUser } = await import('./sync')
+    const result = await syncGmailForUser('user-1')
+    expect(result.imported).toBe(0)
+    expect(result.failed).toBeGreaterThanOrEqual(1)
+    expect(createNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'gmail_error',
+        body: 'No se pudo sincronizar Gmail. Revisa la conexión en Configuración.',
+        dedupeKey: 'gmail_error:2024-06-10',
+      }),
+    )
+  })
+
+  it('does not break sync when notification creation fails', async () => {
+    getGmailConnectionMock.mockResolvedValue(connection())
+    createNotificationMock.mockRejectedValue(new Error('notif down'))
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        json: async () => ({ error: { message: 'boom' } }),
+      })),
+    )
+
+    const { syncGmailForUser } = await import('./sync')
+    await expect(syncGmailForUser('user-1')).rejects.toThrow(/boom/)
+  })
+})
