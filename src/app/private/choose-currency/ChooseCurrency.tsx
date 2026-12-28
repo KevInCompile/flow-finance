@@ -5,6 +5,7 @@ import { updateUserCurrency } from '../resume/actions/updateUser.actions'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import Button from '@/app/components/Button/Button'
+import { CURRENCIES } from '../settings/currencies'
 
 export default function ChooseCurrency({
   setDataSaved,
@@ -16,19 +17,26 @@ export default function ChooseCurrency({
   const { user } = useParams()
 
   const handleCurrencySelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const { value } = e.target
-    setCurrency(value)
-    // Here you would typically save the currency to the user's profile or local storage
+    setCurrency(e.target.value)
   }
 
   const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!currency) {
+      toast.error('Selecciona una divisa')
+      return
+    }
     setLoading(true)
     try {
       const [error, result] = await updateUserCurrency(user as string, currency)
       if (error) {
         toast.error(error)
       } else {
+        try {
+          localStorage.setItem('userCurrency', currency)
+          window.dispatchEvent(new Event('currency-changed'))
+        } catch {
+        }
         toast.success(result)
         setDataSaved(true)
       }
@@ -40,42 +48,47 @@ export default function ChooseCurrency({
   }
 
   return (
-    <div className="flex flex-col gap-5 items-center my-10 h-screen animate-fade-in-down">
-      <img
-        src="/gravity-falls.gif"
-        alt="Welcome to Gravity Falls"
-        className="w-64 h-auto mb-4 rounded-lg"
-      />
-      <h1 className="text-2xl font-bold mb-4 text-purple-500">
-        Bienvenido a tu Panel Financiero
-      </h1>
-      <p className="mb-4">
-        Para comenzar, por favor selecciona la moneda de tu país:
-      </p>
-      <form onSubmit={handleSubmit} className="flex">
-        <select
-          className="p-2 border rounded text-black"
-          value={currency}
-          id="currency"
-          onChange={handleCurrencySelect}
-        >
-          <option value="">Select Currency</option>
-          <option value="USD">US Dollar (USD)</option>
-          <option value="EUR">Euro (EUR)</option>
-          <option value="COP">Colombian Peso (COP)</option>
-          <option value="MXN">Mexican Peso (MXN)</option>
-          <option value="ARS">Argentine Peso (ARS)</option>
-          <option value="BRL">Brazilian Real (BRL)</option>
-          <option value="CLP">Chilean Peso (CLP)</option>
-          <option value="PEN">Peruvian Sol (PEN)</option>
-        </select>
-        <Button
-          isLoading={loading}
-          className=" p-2 ml-3 px-10 bg-purple-500 text-white rounded hover:bg-purple-600 transition-colors"
-          type="submit"
-          text="Save"
-        />
-      </form>
+    <div className="flex min-h-[70vh] w-full items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-md rounded-[12px] border border-border bg-card p-6 sm:p-8">
+        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-caption-foreground">
+          CONFIGURACIÓN INICIAL
+        </p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+          Elige tu divisa
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Se usará para mostrar montos en todo el panel. Podrás cambiarla después
+          en ajustes.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+          <label htmlFor="currency" className="sr-only">
+            Divisa
+          </label>
+          <select
+            className="selectField min-h-[44px] w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            value={currency}
+            id="currency"
+            onChange={handleCurrencySelect}
+            required
+          >
+            <option value="" disabled>
+              Selecciona una divisa
+            </option>
+            {CURRENCIES.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <Button
+            isLoading={loading}
+            className="min-h-[44px] rounded-[8px] bg-primary px-6 text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            type="submit"
+            text="Guardar"
+          />
+        </form>
+      </div>
     </div>
   )
 }
