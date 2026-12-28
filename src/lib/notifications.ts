@@ -6,6 +6,10 @@ export const NOTIFICATION_TYPES = [
   'gmail_sync',
   'gmail_error',
   'goal_reached',
+  'fixed_expense_upcoming',
+  'fixed_expense_charged',
+  'fixed_expense_pending',
+  'fixed_expense_failed',
 ] as const
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]

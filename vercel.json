@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/gmail-sync",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/fixed-expenses",
+      "schedule": "0 6 * * *"
     }
   ]
 }

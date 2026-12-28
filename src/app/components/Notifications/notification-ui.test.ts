@@ -24,7 +24,7 @@ function row(
 }
 
 describe('notification visual mapping', () => {
-  it('maps the four MVP types and a fallback', () => {
+  it('maps MVP and fixed-expense types plus a fallback', () => {
     expect(getNotificationVisual('debt_due')).toEqual({
       icon: 'CalendarClock',
       chipClass: 'bg-[#332b1c] text-[#facc15]',
@@ -45,6 +45,10 @@ describe('notification visual mapping', () => {
       chipClass: 'bg-[#2b2021] text-[#f87171]',
       ctaLabel: 'Revisar Gmail',
     })
+    expect(getNotificationVisual('fixed_expense_upcoming').ctaLabel).toBe('Ver gasto fijo')
+    expect(getNotificationVisual('fixed_expense_charged').icon).toBe('Wallet')
+    expect(getNotificationVisual('fixed_expense_pending').ctaLabel).toBe('Confirmar cobro')
+    expect(getNotificationVisual('fixed_expense_failed').icon).toBe('MailWarning')
     expect(getNotificationVisual('unknown_type')).toEqual({
       icon: 'Bell',
       chipClass: 'bg-[#242424] text-[#c4bec8]',

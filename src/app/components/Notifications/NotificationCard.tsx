@@ -7,6 +7,7 @@ import {
   MailCheck,
   MailWarning,
   Target,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -25,6 +26,7 @@ const ICONS: Record<ReturnType<typeof getNotificationVisual>['icon'], LucideIcon
   MailCheck,
   MailWarning,
   Bell,
+  Wallet,
 }
 
 type NotificationCardProps = {
