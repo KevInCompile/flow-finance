@@ -73,7 +73,7 @@ export default function AiAdvice({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-[12px] border border-[#343034] bg-[#191919] p-[20px]">
+    <section className="flex min-w-0 flex-col gap-3 rounded-[12px] border border-[#343034] bg-[#191919] p-[20px]">
       <div className="flex items-center gap-2">
         <Sparkles className="h-4 w-4 shrink-0 text-[#c58bff]" aria-hidden="true" />
         <h2 className="bg-gradient-to-r from-[#c58bff] via-[#f5a5cf] to-[#a2baff] bg-clip-text text-[16px] font-semibold text-transparent">
@@ -118,7 +118,7 @@ export default function AiAdvice({
       )}
 
       {(text || loading) && !needsKey && (
-        <div className="rounded-[8px] bg-[#242424] p-3">
+        <div className="min-w-0 rounded-[8px] bg-[#242424] p-3">
           <p className="mb-2 bg-gradient-to-r from-[#c58bff] via-[#f5a5cf] to-[#a2baff] bg-clip-text text-[12px] font-semibold text-transparent">
             Una acción para esta semana
           </p>

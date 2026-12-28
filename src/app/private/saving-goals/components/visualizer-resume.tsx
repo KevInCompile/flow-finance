@@ -17,7 +17,7 @@ export default function VisualizerSavingGoals() {
         <h3 className="text-[17px] font-semibold text-[#d3a5ff]">Metas de ahorro</h3>
         <Link
           href="/private/saving-goals"
-          className="text-[12px] font-medium text-[#d3a5ff] transition-colors hover:text-[#e2c2ff]"
+          className="inline-flex min-h-[44px] items-center px-1 text-[12px] font-medium text-[#d3a5ff] transition-colors hover:text-[#e2c2ff] lg:min-h-0"
         >
           Ver todas ↗
         </Link>

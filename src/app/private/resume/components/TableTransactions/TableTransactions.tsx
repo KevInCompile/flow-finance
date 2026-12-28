@@ -168,8 +168,8 @@ export default function TableTransactions(props: Transactions) {
                       aria-describedby={undefined}
                       className={dialogContentClass}
                     >
-                      <DialogHeader>
-                        <DialogTitle className="pr-10 text-left text-[20px] font-semibold text-[#f5f2f6]">
+                      <DialogHeader className="min-w-0 space-y-1.5 text-left">
+                        <DialogTitle className="min-w-0 break-words pr-10 text-left text-[20px] font-semibold text-[#f5f2f6] [overflow-wrap:anywhere]">
                           Detalles de {item.categoryname ?? 'Ingresos'}
                         </DialogTitle>
                         <DialogDescription className="text-[13px] text-[#b7b0bc]">
