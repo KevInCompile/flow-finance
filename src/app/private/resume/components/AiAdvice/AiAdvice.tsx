@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import ReactMarkdown from 'react-markdown'
 import { toast } from 'sonner'
+import AIResponse from '../AiResponse/AiResponse'
 
 type Movement = {
   type?: string
@@ -71,34 +71,58 @@ export default function AiAdvice({
   }
 
   return (
-    <section className="mt-10 rounded-xl bg-[#191919] p-6 shadow-lg">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-purple-500">Consejo de {monthName}</h2>
-          <p className="text-sm text-gray-400">Qué está pasando, qué gasto se sale y una acción para esta semana.</p>
+    <section className="mt-10 rounded-[12px] border border-border bg-card p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 max-w-xl">
+          <h2 className="text-lg font-semibold text-foreground">Consejo de {monthName}</h2>
+          {!needsKey && !text && !loading && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Qué está pasando, qué gasto se sale y una acción para esta semana.
+            </p>
+          )}
+          {needsKey && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Para usar la IA necesitas configurar tu clave de proveedor.
+            </p>
+          )}
+          {text && !needsKey && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Análisis generado a partir de tus movimientos del mes.
+            </p>
+          )}
         </div>
-        <button
-          onClick={ask}
-          disabled={loading}
-          className="rounded-md bg-purple-500 px-4 py-2 text-sm text-white disabled:opacity-60"
-        >
-          {loading ? 'Pensando…' : text ? 'Volver a pedir' : 'Pedir consejo'}
-        </button>
+
+        {needsKey ? (
+          <Link
+            href="/private/settings"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Ir a Configuración
+          </Link>
+        ) : (
+          <button
+            onClick={ask}
+            disabled={loading}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? 'Pensando…' : text ? 'Volver a pedir' : 'Pedir consejo'}
+          </button>
+        )}
       </div>
+
       {needsKey && (
-        <p className="mt-4 text-sm text-gray-300">
-          Para usar la IA, agrega tu clave en{' '}
-          <Link href="/private/settings" className="text-purple-400 underline">
+        <p className="mt-4 text-sm text-muted-foreground">
+          Agrega tu clave en{' '}
+          <Link href="/private/settings" className="font-medium text-primary underline underline-offset-4">
             Configuración
           </Link>
-          .
+          {' '}para generar consejos personalizados.
         </p>
       )}
-      {text && (
-        <div className="prose prose-invert prose-sm mt-4 max-w-none text-gray-300">
-          <ReactMarkdown>{text}</ReactMarkdown>
-        </div>
-      )}
+
+      <div className="mt-4">
+        <AIResponse content={text} loading={loading} />
+      </div>
     </section>
   )
 }

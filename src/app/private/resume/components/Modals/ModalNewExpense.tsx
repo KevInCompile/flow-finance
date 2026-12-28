@@ -1,4 +1,3 @@
-import Input from '@/app/components/Input/Input'
 import { SetStateAction, useState } from 'react'
 import useCategories from '../../hooks/useCategories'
 import { AccountModel } from '../../../accounts/models/account.model'
@@ -32,6 +31,9 @@ const emptyForm = () => ({
   value: '',
   date: today(),
 })
+
+const fieldClass =
+  'h-12 w-full rounded-md border border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
 
 export default function DialogNewExpense(props: Props) {
   const { accounts, setIncomes, typeAction, setAccounts, setExpenses } = props
@@ -67,51 +69,54 @@ export default function DialogNewExpense(props: Props) {
       {typeAction === 'income' && (
         <button
           onClick={() => setOpen(true)}
-          className={`flex items-center gap-1 text-primary justify-center p-4 border-r border-zinc-800 hover:bg-purple-600 ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
+          className={`flex min-h-[44px] items-center justify-center gap-1 border-r border-border p-4 text-foreground transition-colors hover:bg-accent ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
           disabled={accounts.length < 1}
         >
-          <ArrowDownLeft className="text-purple-400" />
+          <ArrowDownLeft className="h-4 w-4 text-[#4ade80]" />
           <span className="text-sm">Ingreso</span>
         </button>
       )}
       {typeAction === 'expense' && (
         <button
-          className={`flex items-center gap-1 text-primary justify-center p-4 border-r border-zinc-800 rounded-bl-lg hover:bg-purple-600 ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
+          className={`flex min-h-[44px] items-center justify-center gap-1 border-r border-border p-4 text-foreground transition-colors hover:bg-accent ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
           disabled={accounts.length < 1}
           onClick={() => setOpen(true)}
         >
-          <ArrowUpRight className="text-purple-400" />
+          <ArrowUpRight className="h-4 w-4 text-[#f87171]" />
           <span className="text-sm">Gasto</span>
         </button>
       )}
 
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-2xl md:text-3xl font-medium text-purple-500">
-            {typeAction === 'expense' ? 'New expense' : 'New income'}
+          <DialogTitle className="text-xl font-semibold text-foreground">
+            {typeAction === 'expense' ? 'Nuevo gasto' : 'Nuevo ingreso'}
           </DialogTitle>
         </DialogHeader>
-        <form id="form" className="py-5 text-white" onSubmit={sendMove}>
-          <div className="flex flex-col gap-1 pb-2">
-            <Input
+        <form id="form" className="space-y-3 py-2 text-foreground" onSubmit={sendMove}>
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-muted-foreground">
+              Monto <span className="text-destructive">*</span>
+            </label>
+            <input
               type="number"
-              label="Amount"
               name="value"
               step="0.01"
               value={data.value}
               onChange={handleChange}
               autoComplete="off"
+              required
+              className={fieldClass}
             />
           </div>
-          <div className="flex flex-col gap-1 pb-2">
-            <span>
-              Cuenta <span className="text-red-500">*</span>
-            </span>
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-muted-foreground">
+              Cuenta <span className="text-destructive">*</span>
+            </label>
             <select
               className="selectField"
               name="accountid"
               value={data.accountid}
-              defaultValue="0"
               onChange={handleChange}
               required
             >
@@ -126,20 +131,19 @@ export default function DialogNewExpense(props: Props) {
             </select>
           </div>
           {typeAction === 'expense' && (
-            <div className="flex flex-col gap-1 pb-2">
-              <span>
-                ¿En que lo usó? <span className="text-red-500">*</span>
-              </span>
+            <div className="flex flex-col gap-1">
+              <label className="text-sm text-muted-foreground">
+                ¿En qué lo usó? <span className="text-destructive">*</span>
+              </label>
               <select
                 className="selectField"
                 value={data.categoryid}
                 name="categoryid"
-                defaultValue="0"
                 onChange={handleChange}
                 required
               >
                 <option value="0" disabled>
-                  Seleccione categoria
+                  Seleccione categoría
                 </option>
                 {categories?.map((item) => (
                   <option key={item?.id} value={item?.id}>
@@ -149,23 +153,23 @@ export default function DialogNewExpense(props: Props) {
               </select>
             </div>
           )}
-          <div className="flex flex-col gap-1 pb-2">
-            <span>
-              Fecha <span className="text-red-500">*</span>
-            </span>
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-muted-foreground">
+              Fecha <span className="text-destructive">*</span>
+            </label>
             <input
               type="date"
               name="date"
               value={data.date}
               onChange={handleChange}
               required
-              className="h-12 rounded-md border-2 border-white bg-transparent px-3 text-white outline-none [color-scheme:dark]"
+              className={fieldClass}
             />
           </div>
-          <div className="flex flex-col gap-1 pb-2">
-            <span>Descripción</span>
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-muted-foreground">Descripción</label>
             <textarea
-              className="rounded-md p-2 border-2 bg-transparent"
+              className="rounded-md border border-input bg-transparent p-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               name="description"
               rows={2}
               value={data.description}
@@ -173,12 +177,12 @@ export default function DialogNewExpense(props: Props) {
               onChange={handleChange}
             />
           </div>
-          <div className="pb-2">
+          <div className="flex justify-end pt-2">
             <button
               disabled={loading}
-              className="bg-palette text-black rounded-md p-2 w-3/12 float-right disabled:bg-opacity-70 disabled:cursor-not-allowed"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              Add
+              Agregar
             </button>
           </div>
         </form>

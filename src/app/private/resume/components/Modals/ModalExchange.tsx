@@ -8,6 +8,9 @@ import { SendToBack } from 'lucide-react'
 import { useState } from 'react'
 import { handleExchangeHelper } from '../../helpers/newExchange'
 
+const fieldClass =
+  'h-12 w-full rounded-md border border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
 export default function ModalExchange(props: any) {
   const { accounts, setAccounts } = props
   const [open, setOpen] = useState(false)
@@ -15,20 +18,21 @@ export default function ModalExchange(props: any) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <button
-        className={`flex items-center gap-1 text-primary justify-center p-4 hover:bg-purple-600 rounded-br-lg ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
+        className={`flex min-h-[44px] items-center justify-center gap-1 p-4 text-foreground transition-colors hover:bg-accent ${accounts.length < 1 ? 'cursor-not-allowed opacity-50' : ''}`}
         disabled={accounts.length < 1}
         onClick={() => setOpen(true)}
       >
-        <SendToBack className="text-purple-400" />
+        <SendToBack className="h-4 w-4 text-brand-bright" />
         <span className="text-sm">Intercambio</span>
       </button>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-purple-500 text-2xl mb-4">
-            Exchange Money
+          <DialogTitle className="text-xl font-semibold text-foreground">
+            Intercambiar dinero
           </DialogTitle>
         </DialogHeader>
         <form
+          className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault()
             const fromAccount = (e.target as any).fromAccount.value
@@ -43,15 +47,11 @@ export default function ModalExchange(props: any) {
             )
           }}
         >
-          <div className="mb-4">
-            <label htmlFor="fromAccount" className="block mb-2">
-              From Account:
+          <div>
+            <label htmlFor="fromAccount" className="mb-1 block text-sm text-muted-foreground">
+              Cuenta origen
             </label>
-            <select
-              id="fromAccount"
-              name="fromAccount"
-              className="w-full bg-gray-700 p-2 rounded"
-            >
+            <select id="fromAccount" name="fromAccount" className="selectField">
               {accounts.map((account: any) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
@@ -59,15 +59,11 @@ export default function ModalExchange(props: any) {
               ))}
             </select>
           </div>
-          <div className="mb-4">
-            <label htmlFor="toAccount" className="block mb-2">
-              To Account:
+          <div>
+            <label htmlFor="toAccount" className="mb-1 block text-sm text-muted-foreground">
+              Cuenta destino
             </label>
-            <select
-              id="toAccount"
-              name="toAccount"
-              className="w-full bg-gray-700 p-2 rounded"
-            >
+            <select id="toAccount" name="toAccount" className="selectField">
               {accounts.map((account: any) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
@@ -75,24 +71,24 @@ export default function ModalExchange(props: any) {
               ))}
             </select>
           </div>
-          <div className="mb-4">
-            <label htmlFor="amount" className="block mb-2">
-              Amount:
+          <div>
+            <label htmlFor="amount" className="mb-1 block text-sm text-muted-foreground">
+              Monto
             </label>
             <input
               type="number"
               id="amount"
               name="amount"
-              className="w-full bg-gray-700 p-2 rounded"
+              className={fieldClass}
               required
             />
           </div>
           <div className="flex justify-end">
             <button
               type="submit"
-              className="bg-purple-600 px-4 py-2 rounded mr-2"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              Exchange
+              Intercambiar
             </button>
           </div>
         </form>
