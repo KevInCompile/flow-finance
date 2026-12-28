@@ -66,6 +66,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const mountedRef = useRef(true)
   const requestIdRef = useRef(0)
   const itemsRef = useRef(items)
+  const unreadCountRef = useRef(unreadCount)
 
   useEffect(() => {
     mountedRef.current = true
@@ -78,6 +79,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     itemsRef.current = items
   }, [items])
 
+  useEffect(() => {
+    unreadCountRef.current = unreadCount
+  }, [unreadCount])
+
   const refresh = useCallback(async (options?: RefreshOptions) => {
     const requestId = ++requestIdRef.current
     setLoading(true)
@@ -86,6 +91,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       const data = await fetchNotifications(options)
       if (!mountedRef.current || requestId !== requestIdRef.current) return
       setItems(data.items)
+      itemsRef.current = data.items
+      unreadCountRef.current = data.unreadCount
       setUnreadCount(data.unreadCount)
     } catch (err) {
       if (!mountedRef.current || requestId !== requestIdRef.current) return
@@ -113,7 +120,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           : item,
       ),
     )
-    setUnreadCount((current) => Math.max(0, current - 1))
+    setUnreadCount((current) => {
+      const next = Math.max(0, current - 1)
+      unreadCountRef.current = next
+      return next
+    })
 
     try {
       const response = await fetch(`/api/notifications/${id}`, {
@@ -133,23 +144,28 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setItems((current) =>
         current.map((item) => (item.id === id ? previous : item)),
       )
-      setUnreadCount((current) => current + 1)
+      setUnreadCount((current) => {
+        const next = current + 1
+        unreadCountRef.current = next
+        return next
+      })
     }
   }, [])
 
   const markAllRead = useCallback(async () => {
+    const previousTotalUnread = unreadCountRef.current
+    if (previousTotalUnread === 0) return
+
     const previousUnreadItems = itemsRef.current.filter(
       (item) => item.read_at === null,
     )
-    if (previousUnreadItems.length === 0) return
-
-    const previousUnreadCount = previousUnreadItems.length
     const readAt = new Date().toISOString()
     setItems((current) =>
       current.map((item) =>
         item.read_at === null ? { ...item, read_at: readAt } : item,
       ),
     )
+    unreadCountRef.current = 0
     setUnreadCount(0)
 
     try {
@@ -166,9 +182,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           return prior ?? item
         }),
       )
-      setUnreadCount((current) =>
-        current === 0 ? previousUnreadCount : current + previousUnreadCount,
-      )
+      setUnreadCount((current) => {
+        const next =
+          current === 0 ? previousTotalUnread : current + previousTotalUnread
+        unreadCountRef.current = next
+        return next
+      })
     }
   }, [])
 
