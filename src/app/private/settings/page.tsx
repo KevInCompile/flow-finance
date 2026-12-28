@@ -17,23 +17,23 @@ export default function SettingsPage() {
   }, [status, router])
 
   return (
-    <>
-      <section className="mx-auto flex max-w-3xl flex-col gap-4 px-5 pb-16">
-        <div className="mb-2 text-center">
-          <h1 className="text-2xl font-medium text-purple-500">Configuración</h1>
-          <p className="mt-2 text-sm text-gray-400">Cuenta, dinero, Gmail e inteligencia artificial.</p>
-        </div>
-        {status === 'authenticated' ? (
-          <>
-            <AccountSection />
-            <MoneySection />
-            <GmailSection />
-            <AiSection />
-          </>
-        ) : (
-          <div className="h-64 animate-pulse rounded-xl bg-[#191919]" />
-        )}
-      </section>
-    </>
+    <section className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pb-16 sm:px-5">
+      <header className="mb-2 min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Configuración</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Cuenta, dinero, inteligencia artificial y Gmail.
+        </p>
+      </header>
+      {status === 'authenticated' ? (
+        <>
+          <AccountSection />
+          <MoneySection />
+          <AiSection />
+          <GmailSection />
+        </>
+      ) : (
+        <div className="h-64 animate-pulse rounded-[12px] border border-border bg-card" />
+      )}
+    </section>
   )
 }
