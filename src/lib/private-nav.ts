@@ -3,6 +3,11 @@ export const PRIVATE_NAV = [
   { href: '/private/accounts', title: 'Cuentas', breadcrumb: 'Cuentas' },
   { href: '/private/debts', title: 'Deudas', breadcrumb: 'Deudas' },
   {
+    href: '/private/fixed-expenses',
+    title: 'Gastos fijos',
+    breadcrumb: 'Gastos fijos',
+  },
+  {
     href: '/private/saving-goals',
     title: 'Metas de ahorro',
     breadcrumb: 'Metas de ahorro',
