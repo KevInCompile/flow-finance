@@ -162,7 +162,11 @@ function ActionButtons({
       </button>
       <DeleteConfirmation
         deleteItem={onDelete}
-        message={<p>Se eliminará el gasto fijo «{expense.name}» y sus cobros pendientes.</p>}
+        message={
+          <p className="break-words [overflow-wrap:anywhere]">
+            Se eliminará el gasto fijo «{expense.name}» y sus cobros pendientes.
+          </p>
+        }
         label={`Eliminar ${expense.name}`}
         className={deleteBtn}
       />

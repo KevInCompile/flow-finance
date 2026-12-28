@@ -6,6 +6,7 @@ import {
   graceDeadlineYmd,
   isAutomaticExpense,
   resolveUiStatus,
+  runForCurrentPeriod,
 } from './status'
 
 function expense(overrides: Partial<FixedExpenseRow> = {}): FixedExpenseRow {
@@ -89,5 +90,25 @@ describe('fixed expense UI status', () => {
     expect(formatShortDue('2026-12-05')).toMatch(/05\s+dic/i)
     const month = formatMonthYearBogota(new Date('2026-12-28T18:00:00.000Z'))
     expect(month).toMatch(/Diciembre 2026/i)
+  })
+
+  it('keeps pending runs across month/year within the grace window', () => {
+    const item = expense({
+      anchor_day: 28,
+      next_due_date: '2027-01-28',
+    })
+    const decemberPending = run({
+      id: 201,
+      period_key: '2026-12',
+      due_date: '2026-12-28',
+      status: 'pending',
+    })
+    const selected = runForCurrentPeriod(item, [decemberPending], '2027-01-02')
+    expect(selected).toEqual(decemberPending)
+    expect(formatShortDue(String(selected?.due_date))).toMatch(/28\s+dic/i)
+
+    const status = resolveUiStatus(item, selected, '2027-01-02')
+    expect(status.kind).toBe('overdue')
+    expect(status.label).toBe('Atrasado · 5 días')
   })
 })

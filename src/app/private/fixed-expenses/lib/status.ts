@@ -1,6 +1,7 @@
 import {
   addCalendarDays,
   diffCalendarDays,
+  graceCutoffYmd,
   periodKeyFor,
   todayBogota,
 } from '@/lib/fixed-expenses/dates'
@@ -39,6 +40,22 @@ export function runForCurrentPeriod(
   runs: FixedExpenseRunRow[],
   todayYmd = todayBogota(),
 ): FixedExpenseRunRow | null {
+  const cutoff = graceCutoffYmd(todayYmd, GRACE_WINDOW_DAYS)
+  const pendingInGrace = runs
+    .filter((run) => {
+      if (run.fixed_expense_id !== expense.id) return false
+      if (run.status !== 'pending') return false
+      const due = String(run.due_date).slice(0, 10)
+      return due >= cutoff
+    })
+    .sort((a, b) => {
+      const dueCmp = String(a.due_date).localeCompare(String(b.due_date))
+      if (dueCmp !== 0) return dueCmp
+      return a.id - b.id
+    })
+
+  if (pendingInGrace[0]) return pendingInGrace[0]
+
   const key = currentPeriodKey(expense, todayYmd)
   return (
     runs.find(

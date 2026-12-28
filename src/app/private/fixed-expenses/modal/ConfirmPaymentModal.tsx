@@ -98,12 +98,12 @@ export default function ConfirmPaymentModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        className="max-w-[500px] gap-0 border border-[#39343b] bg-[#191919] p-5 max-lg:max-w-[350px] max-lg:p-4 [&>button:last-child]:hidden"
+        className="grid-cols-[minmax(0,1fr)] max-w-[500px] gap-0 border border-[#39343b] bg-[#191919] p-5 max-lg:max-w-[350px] max-lg:p-4 [&>button:last-child]:hidden"
       >
         <DialogTitle className="text-[24px] font-bold text-[#f5f2f6] max-lg:text-[21px]">
           Confirmar pago
         </DialogTitle>
-        <p className="mt-1.5 text-[13px] text-[#b7b0bc]">
+        <p className="mt-1.5 break-words text-[13px] text-[#b7b0bc] [overflow-wrap:anywhere]">
           Registra el monto pagado este mes{expense ? ` para ${expense.name}` : ''}.
         </p>
 

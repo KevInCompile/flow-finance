@@ -105,7 +105,7 @@ export default function FixedExpenseFormModal({
       name: name.trim(),
       amount: parsedAmount,
       amountMode: mode === 'automatic' ? 'fixed' : 'variable',
-      frequency: 'monthly' as const,
+      frequency: isEdit && expense ? expense.frequency : ('monthly' as const),
       anchorDay: day,
       autoDebit: mode === 'automatic',
       accountId: Number(accountId),
@@ -162,6 +162,7 @@ export default function FixedExpenseFormModal({
               onChange={(event) => setName(event.target.value)}
               placeholder="Ej. Internet hogar"
               required
+              maxLength={100}
               autoComplete="off"
               className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[14px] text-[#f5f2f6] outline-none placeholder:text-[#766d7c] focus-visible:ring-2 focus-visible:ring-ring"
             />
@@ -289,11 +290,14 @@ export default function FixedExpenseFormModal({
             </label>
             <select
               id="fixed-frequency"
-              value="monthly"
+              value={expense?.frequency ?? 'monthly'}
               disabled
               className="min-h-[46px] w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[14px] text-[#f5f2f6] outline-none disabled:opacity-80"
             >
+              <option value="weekly">Semanal</option>
+              <option value="biweekly">Quincenal</option>
               <option value="monthly">Mensual</option>
+              <option value="yearly">Anual</option>
             </select>
           </div>
 
