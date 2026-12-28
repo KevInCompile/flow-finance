@@ -105,12 +105,11 @@ export default function FixedExpenseFormModal({
       name: name.trim(),
       amount: parsedAmount,
       amountMode: mode === 'automatic' ? 'fixed' : 'variable',
-      frequency: isEdit && expense ? expense.frequency : ('monthly' as const),
       anchorDay: day,
       autoDebit: mode === 'automatic',
       accountId: Number(accountId),
       categoryId: Number(categoryId),
-      ...(isEdit ? {} : { startDate: todayBogota() }),
+      ...(isEdit ? {} : { frequency: 'monthly' as const, startDate: todayBogota() }),
     }
 
     try {
