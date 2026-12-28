@@ -94,7 +94,7 @@ export default function ModalAddMoneySavingGoal(props: Props) {
               id={`account-${id}`}
               name="accountId"
               value={form.accountId}
-              className="selectField"
+              className="selectField h-12"
               onChange={handleChange}
               required
             >
