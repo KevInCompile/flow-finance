@@ -1,39 +1,30 @@
 import { useState } from 'react'
-import Portal from '../Portal/Portal'
 
 export default function DeleteConfirmation({
   deleteItem,
   message,
+  label = 'Eliminar',
 }: {
   deleteItem: () => void
   message: string | JSX.Element
+  label?: string
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
-
-  const handleDeleteConfirmation = () => {
-    setConfirmDelete(true)
-  }
-
-  const handleConfirmDelete = () => {
-    deleteItem()
-    setConfirmDelete(false)
-  }
-
-  const handleCancelDelete = () => {
-    setConfirmDelete(false)
-  }
 
   return (
     <>
       <button
-        className="text-gray-400 hover:text-red-500"
-        onClick={() => handleDeleteConfirmation()}
+        type="button"
+        aria-label={label}
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => setConfirmDelete(true)}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           className="h-4 w-4"
           viewBox="0 0 20 20"
           fill="currentColor"
+          aria-hidden="true"
         >
           <path
             fillRule="evenodd"
@@ -43,28 +34,38 @@ export default function DeleteConfirmation({
         </svg>
       </button>
       {confirmDelete && (
-          <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm z-[999]">
-            <div className="bg-[#242424] text-white p-5 rounded-md max-w-md w-full md:w-auto border">
-              <h3 className="font-medium text-xl text-center text-purple-500 mb-2">
-                ¿Estás seguro?
-              </h3>
-              <div className="text-center">{message}</div>
-              <div className="flex pt-5 gap-5 justify-center">
-                <button
-                  className="bg-red-500 hover:bg-red-700 rounded-xl p-2 px-10 text-sm 2xl:text-md"
-                  onClick={handleConfirmDelete}
-                >
-                  Sí, elimina
-                </button>
-                <button
-                  className="border rounded-xl p-2 hover:bg-slate-500 px-10 text-sm 2xl:text-md"
-                  onClick={handleCancelDelete}
-                >
-                  Cancelar
-                </button>
-              </div>
+        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-confirm-title"
+            className="w-full max-w-[500px] rounded-[12px] border border-border bg-card p-5 text-foreground"
+          >
+            <h3 id="delete-confirm-title" className="mb-2 text-center text-xl font-semibold text-foreground">
+              ¿Estás seguro?
+            </h3>
+            <div className="text-center text-sm text-muted-foreground">{message}</div>
+            <div className="flex justify-center gap-3 pt-5">
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-destructive px-6 text-sm font-medium text-destructive-foreground transition-colors hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => {
+                  deleteItem()
+                  setConfirmDelete(false)
+                }}
+              >
+                Sí, elimina
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-border px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Cancelar
+              </button>
             </div>
           </div>
+        </div>
       )}
     </>
   )

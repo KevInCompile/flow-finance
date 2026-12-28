@@ -1,31 +1,30 @@
-import { PiggyBank } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
 import useAccounts from '../../accounts/hooks/useAccounts'
 import { moneySavingAction } from '../actions/add-money-saving.action'
-import { useState } from 'react'
+import { Dispatch, FormEvent, SetStateAction, useState } from 'react'
 import { toast } from 'sonner'
 import { SavingGoalModel } from '../models/saving-goals.model'
 
 interface Props {
   id: number
-  setSaving: any
+  setSaving: Dispatch<SetStateAction<SavingGoalModel[]>>
   data: SavingGoalModel[]
   item: SavingGoalModel
 }
 
+const fieldClass =
+  'h-12 w-full rounded-md border border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+
 export default function ModalAddMoneySavingGoal(props: Props) {
   const { id, setSaving, data: savingGoals, item } = props
-  const [data, setData] = useState({
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState({
     amount: '',
     accountId: '',
   })
@@ -35,91 +34,102 @@ export default function ModalAddMoneySavingGoal(props: Props) {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target
-    setData({ ...data, [name]: value })
+    setForm({ ...form, [name]: value })
   }
 
-  const handleUpdate = async (e: any, body: any) => {
+  const handleUpdate = async (e: FormEvent) => {
     e.preventDefault()
-    if (data.accountId === '' || data.amount === '')
-      return toast.info('All fields are required')
+    if (form.accountId === '' || form.amount === '') {
+      return toast.info('Todos los campos son obligatorios')
+    }
+
     const [error, message] = await moneySavingAction({
-      ...body,
+      ...form,
       savingGoalId: id,
     })
+
     if (message) {
-      const findItem = savingGoals.find((item) => item.id === id)!
-      const newData = {
-        ...findItem,
-        moneysaved: parseFloat(findItem?.money_saved) + parseFloat(data.amount),
-      }
-      const newSavingGoals = savingGoals.map((item) =>
-        item.id === +id ? newData : item
+      const nextAmount = Number(item.money_saved || 0) + Number(form.amount)
+      setSaving(
+        savingGoals.map((goal) =>
+          goal.id === id
+            ? { ...goal, money_saved: String(nextAmount) }
+            : goal
+        )
       )
-      setSaving(newSavingGoals)
       toast.success(message)
+      setForm({ amount: '', accountId: '' })
+      setOpen(false)
     } else {
-      toast.success(error)
+      toast.error(String(error ?? 'Error al agregar dinero'))
     }
   }
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <button className="mr-2 text-white hover:text-green-600 opacity-80">
-          <PiggyBank className="h-5" />
-        </button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+    <Dialog open={open} onOpenChange={setOpen}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Agregar dinero
+      </button>
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-purple-500 text-2xl mb-4">
-            Add to Savings Goal
+          <DialogTitle className="text-xl font-semibold text-foreground">
+            Agregar a {item.name_goal}
           </DialogTitle>
           <DialogDescription>
-            Choose an account and enter the amount to add to your savings goal.
+            Elige una cuenta e ingresa el monto a sumar a esta meta.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={(e) => handleUpdate(e, data)}>
-          <div className="mb-4">
-            <label htmlFor="fromAccount" className="text-sm">
-              Account:
+        <form onSubmit={handleUpdate} className="space-y-4">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`account-${id}`} className="text-sm text-muted-foreground">
+              Cuenta
             </label>
             <select
-              id="fromAccount"
+              id={`account-${id}`}
               name="accountId"
-              value={data.accountId}
-              className="w-full bg-gray-700 p-2 rounded"
+              value={form.accountId}
+              className="selectField min-h-[44px]"
               onChange={handleChange}
+              required
             >
-              <option>Select account</option>
-              {accounts.map((account: any) => (
+              <option value="" disabled>
+                Seleccionar cuenta
+              </option>
+              {accounts.map((account) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
                 </option>
               ))}
             </select>
-            <div className="my-4">
-              <Label htmlFor="amount" className="text-right">
-                Amount
-              </Label>
-              <Input
-                value={data.amount}
-                id="amount"
-                type="number"
-                name="amount"
-                className="w-full bg-gray-700 p-2 rounded"
-                placeholder="Enter amount"
-                onChange={handleChange}
-              />
-            </div>
           </div>
-          <DialogFooter>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`amount-${id}`} className="text-sm text-muted-foreground">
+              Monto
+            </label>
+            <input
+              id={`amount-${id}`}
+              value={form.amount}
+              type="number"
+              name="amount"
+              step="0.01"
+              className={`${fieldClass} tabular-nums`}
+              placeholder="0.00"
+              onChange={handleChange}
+              required
+            />
+          </div>
+          <div className="flex justify-end">
             <button
               type="submit"
-              className="bg-purple-600 px-4 py-2 rounded mr-2"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              Add to Savings
+              Agregar dinero
             </button>
-          </DialogFooter>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
