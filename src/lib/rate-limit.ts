@@ -85,4 +85,5 @@ export const RATE_LIMITS = {
   gmailConnect: { limit: 10, windowMs: 60_000 },
   ai: { limit: 30, windowMs: 60_000 },
   cron: { limit: 5, windowMs: 60_000 },
+  notifications: { limit: 60, windowMs: 60_000 },
 } as const

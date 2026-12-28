@@ -37,6 +37,7 @@ describe('selectMigrationFiles', () => {
         'run-migrations.sql',
         '008_gmail_connections.sql',
         'notes.txt',
+        '009_notifications.sql',
         '007_fresh_schema.sql',
         '006_user_ai_settings.sql',
       ]),
@@ -44,6 +45,7 @@ describe('selectMigrationFiles', () => {
       '006_user_ai_settings.sql',
       '007_fresh_schema.sql',
       '008_gmail_connections.sql',
+      '009_notifications.sql',
     ])
   })
 

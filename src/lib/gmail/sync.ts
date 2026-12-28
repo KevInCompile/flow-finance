@@ -1,5 +1,9 @@
 import { sql } from '@/lib/db'
 import {
+  createNotification,
+  gmailErrorDedupeKey,
+} from '@/lib/notifications'
+import {
   getGmailConnection,
   listEnabledGmailConnections,
   updateGmailAccessToken,
@@ -247,10 +251,49 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
       status,
       result.errors[0] ?? null,
     )
+
+    if (result.imported >= 1) {
+      try {
+        const label =
+          result.imported === 1
+            ? 'Se importó 1 movimiento desde Gmail.'
+            : `Se importaron ${result.imported} movimientos desde Gmail.`
+        await createNotification({
+          userId,
+          type: 'gmail_sync',
+          title: 'Gmail sincronizado',
+          body: label,
+          href: '/private/profile',
+        })
+      } catch {}
+    } else if (status === 'error') {
+      try {
+        await createNotification({
+          userId,
+          type: 'gmail_error',
+          title: 'Error al sincronizar Gmail',
+          body: 'No se pudo sincronizar Gmail. Revisa la conexión en Configuración.',
+          href: '/private/settings',
+          dedupeKey: gmailErrorDedupeKey(),
+        })
+      } catch {}
+    }
+
     return result
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error de sincronización'
+    console.error('[gmail/sync] sync failed', message)
     await updateGmailSyncResult(userId, 'error', message)
+    try {
+      await createNotification({
+        userId,
+        type: 'gmail_error',
+        title: 'Error al sincronizar Gmail',
+        body: 'No se pudo sincronizar Gmail. Revisa la conexión en Configuración.',
+        href: '/private/settings',
+        dedupeKey: gmailErrorDedupeKey(),
+      })
+    } catch {}
     throw error
   }
 }
