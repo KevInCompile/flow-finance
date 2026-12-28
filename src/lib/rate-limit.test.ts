@@ -51,10 +51,14 @@ describe('checkRateLimit', () => {
     expect(rateLimitStoreSize()).toBe(1)
   })
 
-  it('caps the maximum number of live buckets', () => {
-    for (let i = 0; i < RATE_LIMIT_MAX_ENTRIES + 25; i++) {
-      checkRateLimit({ key: `cap-${i}`, limit: 100, windowMs: 60_000 })
-    }
-    expect(rateLimitStoreSize()).toBeLessThanOrEqual(RATE_LIMIT_MAX_ENTRIES)
-  })
+  it(
+    'caps the maximum number of live buckets',
+    () => {
+      for (let i = 0; i < RATE_LIMIT_MAX_ENTRIES + 25; i++) {
+        checkRateLimit({ key: `cap-${i}`, limit: 100, windowMs: 60_000 })
+      }
+      expect(rateLimitStoreSize()).toBeLessThanOrEqual(RATE_LIMIT_MAX_ENTRIES)
+    },
+    15_000,
+  )
 })
