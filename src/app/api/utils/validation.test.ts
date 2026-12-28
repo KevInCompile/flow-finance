@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  categoryCreateSchema,
+  categoryUpdateSchema,
   debtCreateSchema,
   expenseCreateSchema,
   incomeCreateSchema,
@@ -75,4 +77,54 @@ describe('zod API validation', () => {
       })
     }
   })
+
+  it('validates category create/update payloads', () => {
+    expect(
+      parseOrThrow(categoryCreateSchema, {
+        name: '  Alimentación  ',
+        color: '#e9b868',
+      }),
+    ).toEqual({
+      name: 'Alimentación',
+      color: '#e9b868',
+      type: 'expense',
+    })
+
+    expect(
+      parseOrThrow(categoryUpdateSchema, {
+        name: 'Salary',
+        color: '#4ade80',
+        type: 'income',
+      }),
+    ).toEqual({
+      name: 'Salary',
+      color: '#4ade80',
+      type: 'income',
+    })
+
+    expect(() =>
+      parseOrThrow(categoryCreateSchema, {
+        name: 'Bad<script>',
+        color: '#e9b868',
+        type: 'expense',
+      }),
+    ).toThrow(/Validation failed/)
+
+    expect(() =>
+      parseOrThrow(categoryUpdateSchema, {
+        name: 'Food',
+        color: '#gg0000',
+        type: 'expense',
+      }),
+    ).toThrow(/Validation failed/)
+
+    expect(() =>
+      parseOrThrow(categoryUpdateSchema, {
+        name: 'Food',
+        color: '#e9b868',
+        type: 'transfer',
+      }),
+    ).toThrow(/Validation failed/)
+  })
 })
+

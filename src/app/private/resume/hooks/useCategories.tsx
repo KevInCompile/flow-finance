@@ -3,10 +3,13 @@ import CategoriesFetch from '../services/categories.service'
 import { toast } from 'sonner'
 import { QueryResultRow } from '@vercel/postgres'
 
+export type CategoryType = 'expense' | 'income'
+
 export interface Category {
   id: number
   name: string
   color: string
+  type?: CategoryType
 }
 
 export default function useCategories() {

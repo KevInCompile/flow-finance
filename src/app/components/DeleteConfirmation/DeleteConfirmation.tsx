@@ -6,10 +6,12 @@ export default function DeleteConfirmation({
   deleteItem,
   message,
   label,
+  className,
 }: {
   deleteItem: () => void
   message: string | JSX.Element
   label?: string
+  className?: string
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -28,15 +30,14 @@ export default function DeleteConfirmation({
 
   if (label) {
     const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+    const triggerClass =
+      className ??
+      `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-destructive-foreground hover:text-destructive ${focus}`
     return (
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogTrigger asChild>
-          <button
-            type="button"
-            aria-label={label}
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-destructive-foreground hover:text-destructive ${focus}`}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          <button type="button" aria-label={label} className={triggerClass}>
+            <Trash2 size={16} aria-hidden="true" />
           </button>
         </DialogTrigger>
         <DialogContent

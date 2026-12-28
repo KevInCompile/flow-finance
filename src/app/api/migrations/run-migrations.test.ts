@@ -37,6 +37,7 @@ describe('selectMigrationFiles', () => {
         'run-migrations.sql',
         '008_gmail_connections.sql',
         'notes.txt',
+        '010_categories_type.sql',
         '009_notifications.sql',
         '007_fresh_schema.sql',
         '006_user_ai_settings.sql',
@@ -46,7 +47,9 @@ describe('selectMigrationFiles', () => {
       '007_fresh_schema.sql',
       '008_gmail_connections.sql',
       '009_notifications.sql',
+      '010_categories_type.sql',
     ])
+
   })
 
   it('lists run-migrations.sql as an excluded migration file', () => {
