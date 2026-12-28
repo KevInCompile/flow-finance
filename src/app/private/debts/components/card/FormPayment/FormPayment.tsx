@@ -11,6 +11,7 @@ interface Props {
   monthlyPayment: number
   onSuccess: () => void
   onCancel: () => void
+  onSubmittingChange?: (submitting: boolean) => void
 }
 
 const paymentTypes = [
@@ -21,14 +22,20 @@ const paymentTypes = [
 ]
 
 const fieldClass =
-  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-[#423943] bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const labelClass = 'text-[13px] font-medium text-[#b7b0bc]'
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const secondaryButton = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#242424] px-3 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] disabled:cursor-not-allowed disabled:opacity-50 ${focus}`
 const primaryButton = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309] transition-colors hover:bg-[#e5b81a] disabled:cursor-not-allowed disabled:opacity-70 ${focus}`
 
-export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, onSuccess, onCancel }: Props) {
+export default function FormAbono({
+  debtID,
+  monthlyPayment: rawMonthlyPayment,
+  onSuccess,
+  onCancel,
+  onSubmittingChange,
+}: Props) {
   const monthlyPayment = Math.round(rawMonthlyPayment * 100) / 100
   const [data, setData] = useState({
     paymentType: 'Pago de cuota',
@@ -37,21 +44,29 @@ export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, o
   const [loading, setLoading] = useState(false)
   const isInstallment = data.paymentType === 'Pago de cuota' && monthlyPayment > 0
 
+  const setSubmitting = (next: boolean) => {
+    setLoading(next)
+    onSubmittingChange?.(next)
+  }
+
   const createAbono = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
-    const [error] = await createPayment({
-      debtID,
-      paymentType: data.paymentType,
-      payValue: data.payValue,
-    })
-    setLoading(false)
-    if (error) {
-      toast.warning('Error al hacer el abono...')
-      return
+    setSubmitting(true)
+    try {
+      const [error] = await createPayment({
+        debtID,
+        paymentType: data.paymentType,
+        payValue: data.payValue,
+      })
+      if (error) {
+        toast.warning('Error al hacer el abono...')
+        return
+      }
+      toast.success('Abono registrado!')
+      onSuccess()
+    } finally {
+      setSubmitting(false)
     }
-    toast.success('Abono registrado!')
-    onSuccess()
   }
 
   const handlePaymentTypeChange = (type: string) => {
@@ -83,7 +98,7 @@ export default function FormAbono({ debtID, monthlyPayment: rawMonthlyPayment, o
                 className={`flex min-h-[44px] items-center gap-2 rounded-[8px] border p-3 text-left transition-colors ${focus} ${
                   selected
                     ? 'border-[#c994ff] bg-[#2d2237] text-[#f5f2f6]'
-                    : 'border-[#423943] bg-[#242424] text-[#f5f2f6] hover:bg-[#2e2e2e]'
+                    : 'border-input bg-[#242424] text-[#f5f2f6] hover:bg-[#2e2e2e]'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

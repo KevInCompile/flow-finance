@@ -15,7 +15,7 @@ const fields = [
 ]
 
 const fieldClass =
-  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-[#423943] bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
 const labelClass = 'text-[13px] font-medium text-[#b7b0bc]'
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'

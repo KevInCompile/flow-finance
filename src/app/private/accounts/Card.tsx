@@ -24,7 +24,7 @@ function TypeIcon({ type }: { type?: string }) {
 }
 
 const fieldClass =
-  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-[#423943] bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70'
+  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70'
 const labelClass = 'text-[13px] font-medium text-[#b7b0bc]'
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -129,6 +129,7 @@ export default function Card({
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
+              aria-label={`Editar ${item.name}`}
               onClick={() => setItemSelected(item)}
               className={`inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#242424] px-[12px] text-[12px] font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] ${focus}`}
             >

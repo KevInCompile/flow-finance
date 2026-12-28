@@ -64,10 +64,18 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
 
   const [dialog, setDialog] = useState<DialogKind>('pay')
   const [open, setOpen] = useState(false)
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false)
 
   const openDialog = (kind: DialogKind) => {
     setDialog(kind)
+    setPaymentSubmitting(false)
     setOpen(true)
+  }
+
+  const handleDialogOpenChange = (next: boolean) => {
+    if (!next && paymentSubmitting) return
+    setOpen(next)
+    if (!next) setPaymentSubmitting(false)
   }
 
   const safeAccumulatedInterest = safeNumber(accumulated_interest)
@@ -292,7 +300,7 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
         </div>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent
           aria-describedby={undefined}
           onPointerDownOutside={(e) => {
@@ -300,6 +308,9 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
           }}
           onInteractOutside={(e) => {
             if (dialog === 'pay') e.preventDefault()
+          }}
+          onEscapeKeyDown={(e) => {
+            if (paymentSubmitting) e.preventDefault()
           }}
           className={`${dialogClass} ${dialog === 'amortization' ? 'max-w-[720px]' : ''}`}
         >
@@ -313,8 +324,10 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
             <FormAbono
               debtID={id}
               monthlyPayment={monthlyPaymentWithInterest}
-              onCancel={() => setOpen(false)}
+              onSubmittingChange={setPaymentSubmitting}
+              onCancel={() => handleDialogOpenChange(false)}
               onSuccess={() => {
+                setPaymentSubmitting(false)
                 setOpen(false)
                 onRefresh()
               }}
