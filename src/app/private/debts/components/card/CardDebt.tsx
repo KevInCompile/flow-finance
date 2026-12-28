@@ -1,34 +1,55 @@
+'use client'
+
 import { useState } from 'react'
-import FormAbono from './FormPayment/FormPayment'
-import DeleteConfirmation from '@/app/components/DeleteConfirmation/DeleteConfirmation'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { PropsCardDebt } from './models/card-debt.model'
+import { Calendar, Clock, PiggyBank, TrendingUp } from 'lucide-react'
+import DeleteConfirmation from '@/app/components/DeleteConfirmation/DeleteConfirmation'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatCurrency } from '@/app/private/resume/utils/formatPrice'
 import { FormatDate } from '@/app/utils/FormatDate'
-import { PiggyBank, CircleX, Calendar, TrendingUp, DollarSign, Percent, ChevronDown, ChevronUp, CreditCard, Clock } from 'lucide-react'
+import FormAbono from './FormPayment/FormPayment'
+import { PropsCardDebt } from './models/card-debt.model'
 
-export default function CardDebt(props: PropsCardDebt) {
-  const { data, setData, fullData, deleteDebt } = props
-  const { description, total_amount, pay_date, start_date, installments, id, payments, interest = 0, accumulated_interest = 0, total_with_interest = 0, monthly_payment = 0, total_interest = 0, amortization_table = [] } = data
-
-  const [isPay, setIsPay] = useState(false)
-  const [showAmortization, setShowAmortization] = useState(false)
-
-  // Helper function to safely convert to number
-  const safeNumber = (value: any): number => {
-    if (value === null || value === undefined) return 0
-    if (typeof value === 'number') {
-      return isNaN(value) || !isFinite(value) ? 0 : value
-    }
-    if (typeof value === 'string') {
-      const num = parseFloat(value)
-      return isNaN(num) || !isFinite(num) ? 0 : num
-    }
-    return 0
+function safeNumber(value: unknown): number {
+  if (value === null || value === undefined) return 0
+  if (typeof value === 'number') {
+    return isNaN(value) || !isFinite(value) ? 0 : value
   }
+  if (typeof value === 'string') {
+    const num = parseFloat(value)
+    return isNaN(num) || !isFinite(num) ? 0 : num
+  }
+  return 0
+}
 
-  // Use safe values for calculations
+function paymentTypeLabel(type?: string) {
+  if (!type) return 'Pago regular'
+  if (type.toLowerCase() === 'automatic') return 'Automático'
+  return type
+}
+
+export default function CardDebt(props: PropsCardDebt & { onRefresh?: () => void }) {
+  const { data, setData, fullData, deleteDebt, onRefresh } = props
+  const {
+    description,
+    total_amount,
+    start_date,
+    installments,
+    id,
+    payments,
+    interest = 0,
+    accumulated_interest = 0,
+    total_with_interest = 0,
+    monthly_payment = 0,
+    total_interest = 0,
+    amortization_table = [],
+  } = data
+
+  const [payOpen, setPayOpen] = useState(false)
+  const [amortOpen, setAmortOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+
   const safeAccumulatedInterest = safeNumber(accumulated_interest)
   const safeTotalWithInterest = safeNumber(total_with_interest)
   const safeTotalAmount = safeNumber(total_amount)
@@ -36,371 +57,311 @@ export default function CardDebt(props: PropsCardDebt) {
   const deletePayment = async (idPayment: number) => {
     try {
       const call = await axios.delete(`/api/payments?id=${idPayment}`)
-      const { data } = call
-      if (data.message) {
+      if (call.data?.message) {
         toast.success('Abono eliminado!')
+        return true
       }
-    } catch (e: any) {
-      toast.error(e)
-    }
-    return true
-  }
-
-  const handleDelete = async (id: number, idDebt: number, value: number) => {
-    const isDelete = await deletePayment(id)
-    if (isDelete) {
-      const filter = {
-        ...data,
-        totalamount: data.total_amount + value,
-        payments: data.payments.filter((item) => item.id !== id),
-      }
-      setData([...fullData.filter((item) => item.id !== idDebt), filter])
+      toast.error('Error al eliminar el abono')
+      return false
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Error al eliminar el abono'
+      toast.error(message)
+      return false
     }
   }
 
+  const handleDelete = async (paymentId: number, debtId: number) => {
+    const isDelete = await deletePayment(paymentId)
+    if (!isDelete) return
+    setData(
+      fullData.map((item) =>
+        item.id === debtId
+          ? { ...item, payments: item.payments.filter((pay: any) => pay.id !== paymentId) }
+          : item
+      )
+    )
+  }
 
-  const totalAmountPayments = payments.reduce((sum, debt: any) => {
+  const totalAmountPayments = (payments || []).reduce((sum, debt: any) => {
     const payValue = parseFloat(debt.pay_value) || 0
     return sum + (isNaN(payValue) ? 0 : payValue)
   }, 0)
-  const totalWithInterest = safeTotalWithInterest > 0 ? safeTotalWithInterest : (safeTotalAmount + safeAccumulatedInterest)
-  const remainingWithInterest = totalWithInterest - totalAmountPayments
-  const monthlyPaymentWithInterest = monthly_payment > 0 ? monthly_payment : (safeTotalAmount / installments)
 
-   // Calcular cuotas vencidas con lógica mejorada
-   const calculateDueInstallments = () => {
-     const startDate = new Date(start_date)
-     const currentDate = new Date()
-     const payDay = parseInt(pay_date) || 1
+  const totalWithInterest =
+    safeTotalWithInterest > 0 ? safeTotalWithInterest : safeTotalAmount + safeAccumulatedInterest
+  const remainingWithInterest = Math.max(0, totalWithInterest - totalAmountPayments)
+  const monthlyPaymentWithInterest =
+    monthly_payment > 0 ? monthly_payment : safeTotalAmount / Math.max(installments, 1)
 
-     let dueInstallments = 0
-     let nextPaymentDate = new Date(startDate)
+  const progress =
+    totalWithInterest > 0 ? Math.min(100, (totalAmountPayments / totalWithInterest) * 100) : 0
 
-     // Ajustar primer día de pago
-     const startDay = startDate.getDate()
-     if (startDay !== payDay) {
-       nextPaymentDate.setDate(payDay)
-       if (nextPaymentDate <= startDate) {
-         nextPaymentDate.setMonth(nextPaymentDate.getMonth() + 1)
-         nextPaymentDate.setDate(payDay)
-       }
-     }
-
-     // Contar cuántas fechas de pago han pasado hasta la fecha actual
-     while (nextPaymentDate <= currentDate && dueInstallments < installments) {
-       dueInstallments++
-
-       // Calcular próximo día de pago
-       nextPaymentDate.setMonth(nextPaymentDate.getMonth() + 1)
-
-       // Ajustar día de pago si el mes no tiene ese día (ej: 31 en febrero)
-       const daysInMonth = new Date(nextPaymentDate.getFullYear(), nextPaymentDate.getMonth() + 1, 0).getDate()
-       if (payDay > daysInMonth) {
-         nextPaymentDate.setDate(daysInMonth)
-       } else {
-         nextPaymentDate.setDate(payDay)
-       }
-     }
-
-     return { dueInstallments, nextPaymentDate }
-   }
-
-   const { dueInstallments, nextPaymentDate: nextPaymentCalc } = calculateDueInstallments()
-   const paidInstallments = Math.min(payments.length, dueInstallments)
-   const pendingInstallments = Math.max(0, dueInstallments - paidInstallments)
-
-   // Calcular próxima fecha de pago corregida
-   const calculateNextPaymentDate = () => {
-     if (dueInstallments >= installments) {
-       return "Deuda completada"
-     }
-
-     const today = new Date()
-     const payDay = new Date(start_date)
-
-
-     // Si ya pasó el día de pago de este mes, mostrar próximo mes
-     if (today.getDate() >= payDay.getDate()) {
-       // Próximo pago es el próximo mes
-       const nextDate = new Date(today)
-       nextDate.setMonth(nextDate.getMonth() + 1)
-       nextDate.setDate(payDay.getDate())
-       return FormatDate(nextDate.toISOString().split('T')[0])
-     } else {
-       // Aún no pasa el día de pago este mes
-       const nextDate = new Date(today)
-       nextDate.setDate(payDay.getDate() + 1)
-       return FormatDate(nextDate.toISOString().split('T')[0])
-     }
-   }
-
-   const nextPaymentDate = calculateNextPaymentDate()
   return (
-    <div className="bg-gradient-to-br from-[#242424] to-gray-900 rounded-xl border border-gray-700 overflow-hidden hover:border-gray-600">
-      {/* Header de la tarjeta */}
-      <div className="p-5 border-b border-gray-700">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <div className="p-2 bg-[#242424]/20 rounded-lg">
-                <CreditCard className="h-5 w-5 text-blue-400" />
-              </div>
-              <h1 className="text-lg font-bold text-white truncate">{description}</h1>
-            </div>
-            <div className="flex items-center gap-3 text-sm text-gray-400">
-              <span className="flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
+    <article className="overflow-hidden rounded-[12px] border border-border bg-card text-foreground">
+      <div className="space-y-4 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-lg font-semibold text-foreground">{description}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" />
                 {FormatDate(start_date)}
               </span>
-              <span className="flex items-center gap-1">
-                {interest}% anual
+              <span className="inline-flex items-center rounded-md bg-[#352e19] px-2 py-0.5 text-xs font-medium text-[#facc15]">
+                {safeNumber(interest)}% anual
               </span>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              className={`p-2 rounded-lg transition-all ${isPay ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`}
-              onClick={() => setIsPay(!isPay)}
-              title={isPay ? 'Cerrar pago' : 'Registrar pago'}
-            >
-              {isPay ? <CircleX className="h-4 w-4" /> : <PiggyBank className="h-4 w-4" />}
-            </button>
-            <button
-              className={`p-2 rounded-lg transition-all ${showAmortization ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-700 text-gray-400'}`}
-              onClick={() => setShowAmortization(!showAmortization)}
-              title="Ver tabla de amortización"
-            >
-              {showAmortization ? <ChevronUp className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
-            </button>
-            <div className="p-2 rounded-lg bg-gray-700 hover:bg-red-500/20 text-gray-400 hover:text-red-400 transition-all">
-              <DeleteConfirmation
-                deleteItem={deleteDebt}
-                message="¿Está seguro de eliminar esta deuda?"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Información principal */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-3">
-            <div>
-              <p className="text-xs text-gray-400 mb-1">Capital inicial</p>
-              <p className="text-xl font-bold text-white">{formatCurrency(total_amount)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-1">Cuota mensual</p>
-              <p className="text-lg font-semibold text-green-400">{formatCurrency(monthlyPaymentWithInterest)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-1">Próximo pago</p>
-              <p className="text-sm font-medium text-white flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
-                {nextPaymentDate}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <p className="text-xs text-gray-400 mb-1">Saldo con interés</p>
-              <p className="text-xl font-bold text-white">{formatCurrency(remainingWithInterest)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-1">Interés acumulado</p>
-              <p className="text-lg font-semibold text-yellow-400">{formatCurrency(safeAccumulatedInterest)}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Barra de progreso */}
-        <div className="mt-4">
-          <div className="flex justify-between text-xs text-gray-400 mb-1">
-            <span>Pagado: {formatCurrency(totalAmountPayments)}</span>
-            <span>Saldo: {formatCurrency(remainingWithInterest)}</span>
-            <span>Total: {formatCurrency(totalWithInterest)}</span>
-          </div>
-          <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(100, (totalAmountPayments / totalWithInterest) * 100)}%` }}
+          <div className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary">
+            <DeleteConfirmation
+              deleteItem={deleteDebt}
+              message="¿Está seguro de eliminar esta deuda?"
             />
           </div>
         </div>
-      </div>
-      {/* Contenido expandible */}
-      {isPay ? (
-        <div className="p-5 bg-gray-800/50 border-t border-gray-700">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-              <PiggyBank className="h-5 w-5 text-green-400" />
-              Registrar Pago
-            </h3>
-            <button
-              onClick={() => setIsPay(false)}
-              className="p-1 rounded-lg hover:bg-gray-700 transition-colors"
-            >
-              <CircleX className="h-5 w-5 text-gray-400" />
-            </button>
-          </div>
-          <FormAbono debtID={id} setIsPay={setIsPay} monthlyPayment={monthlyPaymentWithInterest} />
+
+        <div>
+          <p className="text-xs text-muted-foreground">Saldo pendiente</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+            {formatCurrency(remainingWithInterest)}
+          </p>
         </div>
-      ) : showAmortization ? (
-        <div className="p-5 bg-gray-800/50 border-t border-gray-700">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-purple-400" />
-              Tabla de Amortización
-            </h3>
-            <button
-              onClick={() => setShowAmortization(false)}
-              className="p-1 rounded-lg hover:bg-gray-700 transition-colors"
-            >
-              <CircleX className="h-5 w-5 text-gray-400" />
-            </button>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-xs text-muted-foreground">Capital inicial</p>
+            <p className="mt-1 font-medium tabular-nums text-foreground">
+              {formatCurrency(safeTotalAmount)}
+            </p>
           </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Cuota mensual</p>
+            <p className="mt-1 font-medium tabular-nums text-success">
+              {formatCurrency(monthlyPaymentWithInterest)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Interés acumulado</p>
+            <p className="mt-1 font-medium tabular-nums text-warning">
+              {formatCurrency(safeAccumulatedInterest)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Pagado</p>
+            <p className="mt-1 font-medium tabular-nums text-foreground">
+              {formatCurrency(totalAmountPayments)}
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-1 flex justify-between text-xs text-muted-foreground">
+            <span className="tabular-nums">{formatCurrency(totalAmountPayments)}</span>
+            <span className="tabular-nums">{formatCurrency(totalWithInterest)}</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => setPayOpen(true)}
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <PiggyBank className="h-4 w-4" />
+            Registrar pago
+          </button>
+          <button
+            type="button"
+            onClick={() => setAmortOpen(true)}
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <TrendingUp className="h-4 w-4" />
+            Amortización
+          </button>
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Clock className="h-4 w-4" />
+            Historial
+          </button>
+        </div>
+      </div>
+
+      <Dialog open={payOpen} onOpenChange={setPayOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold text-foreground">
+              Registrar pago
+            </DialogTitle>
+          </DialogHeader>
+          <FormAbono
+            debtID={id}
+            monthlyPayment={monthlyPaymentWithInterest}
+            onCancel={() => setPayOpen(false)}
+            onSuccess={() => {
+              setPayOpen(false)
+              onRefresh?.()
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={amortOpen} onOpenChange={setAmortOpen}>
+        <DialogContent className="max-w-[720px]">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold text-foreground">
+              Tabla de amortización
+            </DialogTitle>
+          </DialogHeader>
 
           {amortization_table && amortization_table.length > 0 ? (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[520px] text-sm">
                   <thead>
-                    <tr className="border-b border-gray-700">
-                      <th className="text-left py-3 px-2 text-gray-400 font-medium">Mes</th>
-                      <th className="text-right py-3 px-2 text-gray-400 font-medium">Cuota</th>
-                      <th className="text-right py-3 px-2 text-gray-400 font-medium">Interés</th>
-                      <th className="text-right py-3 px-2 text-gray-400 font-medium">Capital</th>
-                      <th className="text-right py-3 px-2 text-gray-400 font-medium">Saldo</th>
+                    <tr className="border-b border-border-subtle">
+                      <th className="px-2 py-3 text-left font-medium text-muted-foreground">Mes</th>
+                      <th className="px-2 py-3 text-right font-medium text-muted-foreground">Cuota</th>
+                      <th className="px-2 py-3 text-right font-medium text-muted-foreground">Interés</th>
+                      <th className="px-2 py-3 text-right font-medium text-muted-foreground">Capital</th>
+                      <th className="px-2 py-3 text-right font-medium text-muted-foreground">Saldo</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {amortization_table.slice(0, 6).map((row: any, i: number) => (
-                      <tr key={i} className="border-b border-gray-800 hover:bg-gray-800/30 transition-colors">
-                        <td className="py-3 px-2 text-white">{row.month}</td>
-                        <td className="py-3 px-2 text-right text-green-400 font-medium">{formatCurrency(row.payment)}</td>
-                        <td className="py-3 px-2 text-right text-yellow-400">{formatCurrency(row.interest)}</td>
-                        <td className="py-3 px-2 text-right text-blue-400">{formatCurrency(row.principal)}</td>
-                        <td className="py-3 px-2 text-right text-white">{formatCurrency(row.remainingBalance)}</td>
+                    {amortization_table.map((row: any, i: number) => (
+                      <tr key={i} className="border-b border-border-subtle/60">
+                        <td className="px-2 py-3 tabular-nums text-foreground">{row.month}</td>
+                        <td className="px-2 py-3 text-right tabular-nums text-success">
+                          {formatCurrency(row.payment)}
+                        </td>
+                        <td className="px-2 py-3 text-right tabular-nums text-warning">
+                          {formatCurrency(row.interest)}
+                        </td>
+                        <td className="px-2 py-3 text-right tabular-nums text-foreground">
+                          {formatCurrency(row.principal)}
+                        </td>
+                        <td className="px-2 py-3 text-right tabular-nums text-foreground">
+                          {formatCurrency(row.remainingBalance)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              {amortization_table.length > 6 && (
-                <div className="text-center text-sm text-gray-400 mt-4">
-                  Mostrando 6 de {amortization_table.length} meses
-                  <span className="mx-2">•</span>
-                  <button
-                    className="text-purple-400 hover:text-purple-300 transition-colors"
-                    onClick={() => {/* TODO: Implementar vista completa */}}
-                  >
-                    Ver tabla completa
-                  </button>
+              <div className="grid grid-cols-2 gap-3 border-t border-border-subtle pt-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">Total con interés</p>
+                  <p className="font-semibold tabular-nums text-destructive">
+                    {formatCurrency(
+                      total_with_interest > 0 ? total_with_interest : total_amount + total_interest
+                    )}
+                  </p>
                 </div>
-              )}
-
-              <div className="mt-6 pt-4 border-t border-gray-700">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1">Total a pagar</p>
-                    <p className="text-lg font-semibold text-red-400">
-                      {formatCurrency(total_with_interest > 0 ? total_with_interest : (total_amount + total_interest))}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1">Interés total</p>
-                    <p className="text-lg font-semibold text-yellow-400">
-                      {formatCurrency(total_interest)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1">Cuota mensual</p>
-                    <p className="text-sm font-medium text-green-400">
-                      {formatCurrency(monthlyPaymentWithInterest)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1">% Interés total</p>
-                    <p className="text-sm font-medium text-white">
-                      {total_amount > 0 ? ((total_interest / total_amount) * 100).toFixed(1) : 0}%
-                    </p>
-                  </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Interés total</p>
+                  <p className="font-semibold tabular-nums text-warning">
+                    {formatCurrency(total_interest)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Cuota mensual</p>
+                  <p className="font-medium tabular-nums text-success">
+                    {formatCurrency(monthlyPaymentWithInterest)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">% Interés total</p>
+                  <p className="font-medium tabular-nums text-foreground">
+                    {total_amount > 0
+                      ? ((total_interest / total_amount) * 100).toFixed(1)
+                      : 0}
+                    %
+                  </p>
                 </div>
               </div>
             </>
           ) : (
-            <div className="text-center py-6">
-              <TrendingUp className="h-12 w-12 text-gray-600 mx-auto mb-3" />
-              <p className="text-gray-400">No hay tabla de amortización disponible</p>
-              <p className="text-sm text-gray-500 mt-1">Esta deuda no tiene tasa de interés configurada</p>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="p-5 bg-[#242424]/90 border-t border-gray-700">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Clock className="h-5 w-5 text-blue-400" />
-              Historial de Pagos
-              <span className="text-sm font-normal text-gray-400 ml-2">
-                ({payments?.length || 0})
-              </span>
-            </h3>
-            {payments?.length > 0 && (
-              <span className="text-sm text-green-400 font-medium">
-                Total: {formatCurrency(totalAmountPayments)}
-              </span>
-            )}
-          </div>
-
-          {payments?.length > 0 ? (
-            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              {payments?.map((pay: any, i) => (
-                <div
-                  key={pay.id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-gray-800/50 hover:bg-gray-800 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex flex-col items-center justify-center w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 text-xs font-bold">
-                      {i + 1}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-white">
-                        {FormatDate(pay.pay_day)}
-                      </p>
-                      <p className="text-xs text-gray-400">
-                        {pay?.payment_type || 'Pago regular'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg font-bold text-green-400">
-                      {formatCurrency(pay.pay_value)}
-                    </span>
-                    <div className="p-1.5 rounded-lg hover:bg-red-500/20 text-gray-400 hover:text-red-400 transition-colors">
-                      <DeleteConfirmation
-                        deleteItem={() => handleDelete(pay.id, pay.debts_id, pay.pay_value)}
-                        message="¿Está seguro de eliminar este pago?"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-6">
-              <PiggyBank className="h-12 w-12 text-gray-600 mx-auto mb-3" />
-              <p className="text-gray-400">No hay pagos registrados</p>
-              <p className="text-sm text-gray-500 mt-1">
-                Haz clic en el ícono de pago para registrar el primer abono
+            <div className="py-8 text-center">
+              <TrendingUp className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+              <p className="text-muted-foreground">No hay tabla de amortización disponible</p>
+              <p className="mt-1 text-sm text-caption-foreground">
+                Esta deuda no tiene tasa de interés configurada
               </p>
             </div>
           )}
-        </div>
-      )}
-    </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold text-foreground">
+              Historial de pagos
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                ({payments?.length || 0})
+              </span>
+            </DialogTitle>
+          </DialogHeader>
+
+          {payments?.length > 0 ? (
+            <div className="space-y-3">
+              <p className="text-sm text-success">
+                Total: <span className="font-medium tabular-nums">{formatCurrency(totalAmountPayments)}</span>
+              </p>
+              <div className="max-h-[50dvh] space-y-2 overflow-y-auto pr-1">
+                {payments.map((pay: any, i: number) => (
+                  <div
+                    key={pay.id}
+                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-secondary/40 p-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
+                        {i + 1}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground">
+                          {FormatDate(pay.pay_day)}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {paymentTypeLabel(pay?.payment_type)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold tabular-nums text-success">
+                        {formatCurrency(pay.pay_value)}
+                      </span>
+                      <div className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary">
+                        <DeleteConfirmation
+                          deleteItem={() => handleDelete(pay.id, pay.debts_id || id)}
+                          message="¿Está seguro de eliminar este pago?"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="py-8 text-center">
+              <PiggyBank className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+              <p className="text-muted-foreground">No hay pagos registrados</p>
+              <p className="mt-1 text-sm text-caption-foreground">
+                Usa «Registrar pago» para el primer abono
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </article>
   )
 }

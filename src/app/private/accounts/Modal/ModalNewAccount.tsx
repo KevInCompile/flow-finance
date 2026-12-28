@@ -1,75 +1,110 @@
-import Input from "@/app/components/Input/Input";
-import Modal from "@/app/components/Modal/Modal";
-import createItem from "../actions/createAccount.action";
-import useModal from "@/app/components/Modal/useModal";
-import { toast } from "sonner";
-import { useState } from "react";
-import { AccountModel } from "../models/account.model";
+'use client'
 
-interface Props  {
-  setData: React.Dispatch<any>
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import createItem from '../actions/createAccount.action'
+import { AccountModel } from '../models/account.model'
+
+interface Props {
+  setData: React.Dispatch<React.SetStateAction<AccountModel[]>>
 }
 
-export default function ModalNewAccount(props: Props) {
-  const {setData} = props
-  const [loading, setLoading] = useState(false);
-  const { handleCloseModal } = useModal();
+const fieldClass =
+  'h-12 w-full rounded-md border border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [color-scheme:dark]'
+
+export default function ModalNewAccount({ setData }: Props) {
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   async function createAccount(formData: FormData): Promise<void> {
-    setLoading(true);
-    const [error, result] = await createItem(formData);
-    handleCloseModal();
-    if (error) {
-      toast.warning("Error al crear la cuenta...");
-      return;
+    setLoading(true)
+    try {
+      const [error, result] = await createItem(formData)
+      if (error || !result?.result) {
+        toast.warning('Error al crear la cuenta...')
+        return
+      }
+      setData((prev) => [...prev, result.result])
+      setOpen(false)
+      toast.success('Cuenta creada!')
+    } catch {
+      toast.warning('Error al crear la cuenta...')
+    } finally {
+      setLoading(false)
     }
-    // reset form and values
-    const $form = document.querySelector("#form") as HTMLFormElement;
-    $form.reset();
-    // Finally create
-    setLoading(false);
-    setData((prevState: AccountModel[]) => [...prevState, result.result])
-    toast.success("Cuenta creada!");
   }
 
   return (
-    <Modal>
-      <div className="p-5">
-        <div className="border-b pb-2">
-          <h1 className="text-3xl font-medium text-yellow-400">Nueva cuenta</h1>
-        </div>
-        <form
-          id="form"
-          action={createAccount}
-          className="my-5 flex flex-col gap-5"
-        >
-          <Input
-            type="text"
-            label="Nombre de cuenta"
-            name="name"
-            autoComplete="off"
-          />
-          <Input type="number" label="Monto" name="value" />
-          <select className="selectField" name="type">
-            <option disabled selected>
-              Seleccione un tipo
-            </option>
-            <option value="main">Main</option>
-            <option value="savings">Savings</option>
-            <option value="investment">Investments</option>
-            <option value="otra">Otra</option>
-          </select>
-          <div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Nueva cuenta
+      </button>
+
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold text-foreground">
+            Nueva cuenta
+          </DialogTitle>
+        </DialogHeader>
+        <form action={createAccount} className="space-y-3 py-2 text-foreground">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="account-name" className="text-sm text-muted-foreground">
+              Nombre de cuenta <span className="text-destructive">*</span>
+            </label>
+            <input
+              id="account-name"
+              type="text"
+              name="name"
+              autoComplete="off"
+              required
+              maxLength={50}
+              className={fieldClass}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="account-value" className="text-sm text-muted-foreground">
+              Monto <span className="text-destructive">*</span>
+            </label>
+            <input
+              id="account-value"
+              type="number"
+              name="value"
+              step="0.01"
+              min="0"
+              required
+              className={fieldClass}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="account-type" className="text-sm text-muted-foreground">
+              Tipo
+            </label>
+            <select id="account-type" className="selectField" name="type" defaultValue="">
+              <option value="" disabled>
+                Seleccione un tipo
+              </option>
+              <option value="main">Principal</option>
+              <option value="savings">Ahorros</option>
+              <option value="investment">Inversión</option>
+              <option value="otra">Otra</option>
+            </select>
+          </div>
+          <div className="flex justify-end pt-2">
             <button
               disabled={loading}
               type="submit"
-              className="bg-palette text-black rounded-md p-2 w-3/12 float-right disabled:bg-opacity-70 disabled:cursor-not-allowed"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Crear cuenta
             </button>
           </div>
         </form>
-      </div>
-    </Modal>
-  );
+      </DialogContent>
+    </Dialog>
+  )
 }

@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import debtsFetch from '../services/DebtsFetch'
@@ -14,10 +13,14 @@ export default function useDebts() {
   const getData = async () => {
     try {
       const [error, result] = await debtsFetch()
-      if (error) return toast.error(error)
-      setData(result)
-      setLoading(false)
-    } catch (e) {
+      if (error) {
+        toast.error(typeof error === 'string' ? error : 'Error al cargar deudas')
+        setData([])
+        return
+      }
+      setData(Array.isArray(result) ? result : [])
+    } catch {
+      setData([])
     } finally {
       setLoading(false)
     }
@@ -25,8 +28,10 @@ export default function useDebts() {
 
   const actionDelete = async (id: number) => {
     const [error, message] = await deleteDebt(id)
-    if (error) return toast.error(error)
-    setData(data.filter((item) => item.id !== id))
+    if (error) {
+      return toast.error(typeof error === 'string' ? error : 'Error al eliminar')
+    }
+    setData((prev) => prev.filter((item) => item.id !== id))
     return toast.success(message)
   }
 
@@ -34,5 +39,5 @@ export default function useDebts() {
     getData()
   }, [])
 
-  return { data, loading, setData, actionDelete }
+  return { data, loading, setData, actionDelete, getData }
 }

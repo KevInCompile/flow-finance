@@ -1,91 +1,97 @@
 'use client'
 
-import OpenButton from '../accounts/OpenButton/OpenButton'
 import ModalNewDebt from './Modal/ModalNewDebt'
 import useDebts from './hooks/useDebts'
 import CardDebt from './components/card/CardDebt'
+import { formatCurrency } from '@/app/private/resume/utils/formatPrice'
 
 export default function Debts() {
-  const { data, loading, setData, actionDelete } = useDebts()
+  const { data, loading, setData, actionDelete, getData } = useDebts()
 
-  // Calcular resumen de deudas
-  const totalDeudas = data?.reduce((sum, debt) => sum + (debt.total_amount || 0), 0) || 0
-  const totalInteresAcumulado = data?.reduce((sum, debt) => sum + (debt.accumulated_interest || 0), 0) || 0
-  const totalConInteres = data?.reduce((sum, debt) => sum + (debt.total_with_interest || debt.total_amount || 0), 0) || 0
-  const deudasActivas = data?.length || 0
+  const debts = Array.isArray(data) ? data : []
+  const totalDeudas = debts.reduce((sum, debt) => sum + (debt.total_amount || 0), 0)
+  const totalInteresAcumulado = debts.reduce(
+    (sum, debt) => sum + (debt.accumulated_interest || 0),
+    0
+  )
+  const totalConInteres = debts.reduce(
+    (sum, debt) => sum + (debt.total_with_interest || debt.total_amount || 0),
+    0
+  )
+  const deudasActivas = debts.length
 
   return (
-    <>
-      <div className="px-5 mb-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Mis Deudas</h1>
-            <p className="text-gray-400 text-sm">Gestión y seguimiento de obligaciones financieras</p>
-          </div>
-          <OpenButton />
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold text-foreground md:text-2xl">Deudas</h1>
+          <p className="text-sm text-muted-foreground">
+            Gestión y seguimiento de obligaciones financieras
+          </p>
         </div>
+        <ModalNewDebt onCreated={getData} />
       </div>
 
-      {/* Contenido principal */}
-      <div className="px-5">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <p className="text-gray-400 mt-4">Cargando deudas...</p>
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          {[1, 2, 3].map((key) => (
+            <div
+              key={key}
+              className="h-64 animate-pulse rounded-[12px] border border-border bg-card"
+            />
+          ))}
+        </div>
+      ) : deudasActivas === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <img src="/mascot/cat-empty.svg" alt="" className="mb-4 h-56 w-56" />
+          <h2 className="text-lg font-medium text-foreground">No tienes deudas registradas</h2>
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">
+            Agrega tu primera deuda para llevar el control de tus obligaciones.
+          </p>
+          <div className="mt-5">
+            <ModalNewDebt onCreated={getData} />
           </div>
-        ) : data?.length === 0 || data?.length === undefined ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <img src="/mascot/cat-empty.svg" alt="" className="mb-6 h-56 w-56" />
-            <h3 className="text-xl font-semibold text-white mb-2">No tienes deudas registradas</h3>
-            <p className="text-gray-400 mb-6 max-w-md">
-              Comienza agregando tu primera deuda para llevar un control detallado de tus obligaciones financieras.
-            </p>
-            <OpenButton />
-          </div>
-        ) : (
-          <>
-            {/* Grid de deudas */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-              {data?.map((item) => (
-                <div key={item.id}>
-                  <CardDebt
-                    deleteDebt={() => actionDelete(item.id)}
-                    fullData={data}
-                    data={item}
-                    setData={setData}
-                  />
-                </div>
-              ))}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-[12px] border border-border bg-card p-5">
+              <p className="text-sm text-muted-foreground">Total con interés</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-foreground md:text-2xl">
+                {formatCurrency(totalConInteres)}
+              </p>
+              <p className="mt-1 text-xs text-caption-foreground">
+                {deudasActivas} deuda{deudasActivas !== 1 ? 's' : ''}
+              </p>
             </div>
+            <div className="rounded-[12px] border border-border bg-card p-5">
+              <p className="text-sm text-muted-foreground">Capital</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-foreground md:text-2xl">
+                {formatCurrency(totalDeudas)}
+              </p>
+            </div>
+            <div className="rounded-[12px] border border-border bg-card p-5">
+              <p className="text-sm text-muted-foreground">Interés acumulado</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-warning md:text-2xl">
+                {formatCurrency(totalInteresAcumulado)}
+              </p>
+            </div>
+          </div>
 
-            {/* Resumen al final */}
-            {data?.length > 0 && (
-              <div className="mt-10 pt-6 border-t border-gray-800">
-                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                  <div className="text-center md:text-left">
-                    <p className="text-gray-400 text-sm">Resumen total</p>
-                    <p className="text-white font-medium">
-                      {deudasActivas} deuda{deudasActivas !== 1 ? 's' : ''} • ${totalConInteres.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} total
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-center">
-                      <p className="text-green-400 text-sm">Capital</p>
-                      <p className="text-white font-medium">${totalDeudas.toLocaleString()}</p>
-                    </div>
-                    <div className="h-8 w-px bg-gray-700"></div>
-                    <div className="text-center">
-                      <p className="text-yellow-400 text-sm">Interés</p>
-                      <p className="text-white font-medium">${totalInteresAcumulado.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      <ModalNewDebt />
-    </>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            {debts.map((item) => (
+              <CardDebt
+                key={item.id}
+                deleteDebt={() => actionDelete(item.id)}
+                fullData={debts}
+                data={item}
+                setData={setData}
+                onRefresh={getData}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
   )
 }
