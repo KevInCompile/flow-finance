@@ -7,11 +7,19 @@ export default function DeleteConfirmation({
   message,
   label,
   className,
+  title,
+  itemCategory,
+  itemName,
+  confirmLabel,
 }: {
   deleteItem: () => void
   message: string | JSX.Element
   label?: string
   className?: string
+  title?: string
+  itemCategory?: string
+  itemName?: string
+  confirmLabel?: string
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -42,28 +50,46 @@ export default function DeleteConfirmation({
         </DialogTrigger>
         <DialogContent
           aria-describedby={undefined}
-          className="grid-cols-[minmax(0,1fr)] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-foreground [&>button:last-child]:opacity-100"
+          className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-[12px] border border-[#39343b] bg-[#191919] p-[22px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100"
         >
-          <DialogHeader>
-            <DialogTitle className="pr-10 text-left text-xl font-semibold text-foreground">
-              ¿Estás seguro?
+          <DialogHeader className="space-y-0 text-left">
+            <div className="mb-1 flex h-[38px] w-[38px] items-center justify-center rounded-[9px] bg-[#382426] p-[10px] text-[#ffa6ab]">
+              <Trash2 size={18} aria-hidden="true" />
+            </div>
+            <DialogTitle className="pr-10 text-left text-xl font-semibold text-[#f5f2f6]">
+              {title ?? '¿Estás seguro?'}
             </DialogTitle>
           </DialogHeader>
-          <div className="text-sm text-muted-foreground">{message}</div>
+          {itemCategory || itemName ? (
+            <div className="rounded-[8px] border border-[#392f3b] bg-[#242124] px-3 py-[9px]">
+              {itemCategory ? (
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#ffa6ab]">
+                  {itemCategory}
+                </p>
+              ) : null}
+              {itemName ? (
+                <p className="break-words text-sm font-medium text-[#f5f2f6] [overflow-wrap:anywhere]">
+                  {itemName}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="text-sm text-[#b7b0bc]">{message}</div>
+          )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-md border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 ${focus}`}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[#392f3b] bg-[#262427] px-4 text-sm font-medium text-[#f5f2f6] transition-colors hover:bg-[#2e2c2f] ${focus}`}
               onClick={handleCancelDelete}
             >
               Cancelar
             </button>
             <button
               type="button"
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground transition-colors hover:bg-destructive/90 ${focus}`}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[#da6072] bg-[#b92f43] px-4 text-sm font-medium text-white transition-colors hover:bg-[#a5283b] ${focus}`}
               onClick={handleConfirmDelete}
             >
-              Sí, elimina
+              {confirmLabel ?? 'Sí, elimina'}
             </button>
           </div>
         </DialogContent>

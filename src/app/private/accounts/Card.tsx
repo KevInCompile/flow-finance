@@ -2,21 +2,11 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Pencil } from 'lucide-react'
+import { Landmark, Pencil, TrendingUp, Wallet } from 'lucide-react'
 import DeleteConfirmation from '@/app/components/DeleteConfirmation/DeleteConfirmation'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatCurrency } from '@/app/private/resume/utils/formatPrice'
 import { AccountModel } from './models/account.model'
-import {
-  cardClass,
-  dialogClass,
-  dialogTitleClass,
-  fieldClass,
-  iconButton,
-  labelClass,
-  primaryButton,
-  secondaryButton,
-} from './styles'
 
 const TYPE_LABELS: Record<string, string> = {
   main: 'Principal',
@@ -24,6 +14,19 @@ const TYPE_LABELS: Record<string, string> = {
   investment: 'Inversión',
   otra: 'Otra',
 }
+
+function TypeIcon({ type }: { type?: string }) {
+  const className = 'h-[18px] w-[18px]'
+  if (type === 'main') return <Landmark className={className} aria-hidden="true" />
+  if (type === 'investment') return <TrendingUp className={className} aria-hidden="true" />
+  return <Wallet className={className} aria-hidden="true" />
+}
+
+const fieldClass =
+  'min-h-[46px] w-full min-w-0 rounded-[8px] border border-[#423943] bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70'
+const labelClass = 'text-[13px] font-medium text-[#b7b0bc]'
+const focus =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function Card({
   data,
@@ -42,7 +45,7 @@ export default function Card({
     try {
       const res = await fetch(`/api/account?id=${itemSelected.id}`, {
         method: 'PUT',
-        body: JSON.stringify(itemSelected),
+        body: JSON.stringify({ name: itemSelected.name, value: itemSelected.value }),
       })
       const json = await res.json()
 
@@ -79,45 +82,65 @@ export default function Card({
   return (
     <>
       {data.map((item) => (
-        <article key={item.id} className={`${cardClass} space-y-4 p-5`}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="truncate text-base font-medium text-foreground">{item.name}</h2>
-              {item.type ? (
-                <span className="mt-1 inline-flex rounded-md bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
-                  {TYPE_LABELS[item.type] || item.type}
-                </span>
-              ) : null}
+        <article
+          key={item.id}
+          className="flex min-w-0 flex-col gap-[12px] rounded-[12px] border border-[#343034] bg-[#191919] p-[20px]"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="rounded-[8px] bg-[#2d2237] p-[8px] text-[#c994ff]">
+              <TypeIcon type={item.type} />
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setItemSelected(item)}
-                aria-label={`Editar ${item.name}`}
-                className={iconButton}
-              >
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <DeleteConfirmation
-                label={`Eliminar ${item.name}`}
-                deleteItem={() => deleteItem(item.id)}
-                message="¿Deseas eliminar esta cuenta? Los movimientos asociados se perderán."
-              />
-            </div>
+            {item.type ? (
+              <span className="rounded-[8px] bg-[#2d2237] px-[8px] py-[4px] text-[11px] font-semibold text-[#c994ff]">
+                {TYPE_LABELS[item.type] || item.type}
+              </span>
+            ) : null}
           </div>
-          <p className="break-words text-2xl font-semibold tabular-nums text-foreground">
+
+          <h2 className="truncate text-[18px] font-semibold text-[#f5f2f6]">{item.name}</h2>
+
+          <p className="text-[12px] font-medium text-[#b7b0bc]">Saldo disponible</p>
+          <p className="break-words text-[27px] font-bold leading-[1.12] tracking-[-0.03em] tabular-nums text-[#dcac0a] [overflow-wrap:anywhere]">
             {formatCurrency(parseFloat(item.value) || 0)}
           </p>
+
+          <div className="h-px w-full bg-[#343034]" />
+
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setItemSelected(item)}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#242424] px-[12px] text-[12px] font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] ${focus}`}
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Editar cuenta
+            </button>
+            <DeleteConfirmation
+              label={`Eliminar ${item.name}`}
+              deleteItem={() => deleteItem(item.id)}
+              message="¿Deseas eliminar esta cuenta? Los movimientos asociados se perderán."
+              title="¿Eliminar cuenta?"
+              itemCategory="CUENTA"
+              itemName={item.name}
+              confirmLabel="Eliminar cuenta"
+              className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border border-[#343034] bg-[#242424] text-[#f87171] transition-colors hover:bg-[#2e2e2e] ${focus}`}
+            />
+          </div>
         </article>
       ))}
 
       <Dialog open={itemSelected !== null} onOpenChange={(open) => !open && setItemSelected(null)}>
-        <DialogContent aria-describedby={undefined} className={dialogClass}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="grid-cols-[minmax(0,1fr)] gap-3 rounded-[12px] border border-[#39343b] bg-[#191919] p-[20px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100"
+        >
           <DialogHeader>
-            <DialogTitle className={dialogTitleClass}>Editar cuenta</DialogTitle>
+            <DialogTitle className="pr-10 text-left text-[24px] font-bold text-[#f5f2f6]">
+              Editar cuenta
+            </DialogTitle>
           </DialogHeader>
           {itemSelected ? (
-            <form onSubmit={updateItem} className="space-y-3 text-foreground">
+            <form onSubmit={updateItem} className="space-y-3 text-[#f5f2f6]">
               <div className="flex flex-col gap-1">
                 <label htmlFor="edit-account-name" className={labelClass}>
                   Nombre de cuenta
@@ -146,12 +169,31 @@ export default function Card({
                   className={`${fieldClass} tabular-nums`}
                 />
               </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="edit-account-type" className={labelClass}>
+                  Tipo
+                </label>
+                <input
+                  id="edit-account-type"
+                  value={TYPE_LABELS[itemSelected.type] || itemSelected.type || '—'}
+                  disabled
+                  className={fieldClass}
+                />
+              </div>
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => setItemSelected(null)} className={secondaryButton}>
+                <button
+                  type="button"
+                  onClick={() => setItemSelected(null)}
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] ${focus}`}
+                >
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} className={primaryButton}>
-                  Guardar
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309] transition-colors hover:bg-[#e5b81a] disabled:cursor-not-allowed disabled:opacity-70 ${focus}`}
+                >
+                  Guardar cambios
                 </button>
               </div>
             </form>
