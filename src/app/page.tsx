@@ -1,12 +1,15 @@
 'use client'
 
 import Image from 'next/image'
-import { signIn } from 'next-auth/react'
+import Link from 'next/link'
+import { signIn, useSession } from 'next-auth/react'
 import Head from './components/Head/Head'
 import GridBento from './components/GridBento/GridBento'
 import GoogleIcon from './icons/GoogleIcon'
 
 export default function Home() {
+  const { data: session } = useSession()
+
   return (
     <>
       <Head />
@@ -27,14 +30,23 @@ export default function Home() {
             Entiende tus gastos y asigna tu dinero con más precisión.
           </p>
 
-          <button
-            type="button"
-            onClick={() => signIn('google')}
-            className="mt-8 inline-flex h-[48px] items-center justify-center gap-2 rounded-[8px] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <GoogleIcon className="h-5 w-5" />
-            Iniciar sesión con Google
-          </button>
+          {session ? (
+            <Link
+              href="/private/profile"
+              className="mt-8 inline-flex h-[48px] items-center justify-center rounded-[8px] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Ir al panel
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => signIn('google')}
+              className="mt-8 inline-flex h-[48px] items-center justify-center gap-2 rounded-[8px] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <GoogleIcon className="h-5 w-5" />
+              Iniciar sesión con Google
+            </button>
+          )}
 
           <div className="mt-12 w-full max-w-4xl overflow-hidden rounded-[12px] border border-[#343034] bg-[#191919]">
             <div className="flex items-center gap-2 border-b border-[#343034] px-4 py-3">

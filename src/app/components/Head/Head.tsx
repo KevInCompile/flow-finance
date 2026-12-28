@@ -236,14 +236,14 @@ export default function Head() {
       {session ? (
         <Link
           href="/private/profile"
-          className="inline-flex min-h-[40px] items-center rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-[44px] items-center rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Ir al panel
         </Link>
       ) : (
         <button
           type="button"
-          className="inline-flex min-h-[40px] items-center gap-1 rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => signIn('google')}
         >
           Iniciar sesión ↗

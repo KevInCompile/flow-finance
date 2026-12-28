@@ -136,6 +136,11 @@ input:checked + .slider:before {
   background: transparent;
 }
 
+.selectField:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
 @layer base {
   * {
     @apply border-border;
