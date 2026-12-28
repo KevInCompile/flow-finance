@@ -38,10 +38,8 @@ export default function Resume() {
     setMesActual(currentDate.getMonth());
   }, []);
 
-  // Combines expenses and incomes into a single transactions array
   const transactions = [...(Array.isArray(expenses) ? expenses : []), ...(Array.isArray(incomes) ? incomes : [])];
 
-  // Filters transactions for the current month and year, and sorts them by date
   const transactionsFilterForDate = transactions
     .filter((gasto) => {
       if (typeof gasto.date_register !== "string") return false;
@@ -67,19 +65,20 @@ export default function Resume() {
 
   return (
     <>
-      <section className="w-full md:w-[100%] px-5 mt-5 md:px-10">
-        <div className="p-4 md:p-6 mb-2">
-          <div className="flex justify-between items-start md:items-center">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-lg md:text-2xl font-semibold text-purple-500 animate-fade-in">
+      <section className="mt-5 w-full px-5 md:w-full md:px-10">
+        <div className="mb-2 p-4 md:p-6">
+          <div className="flex items-start justify-between gap-4 md:items-center">
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center gap-3">
+                <h1 className="animate-fade-in text-lg font-semibold text-foreground md:text-2xl">
                   Balance de {monthName}
                 </h1>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-gray-400 hover:text-purple-400 hover:bg-purple-400/10"
+                  className="h-11 w-11 min-h-[44px] min-w-[44px] text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                   onClick={() => setTour(true)}
+                  aria-label="Iniciar tour"
                 >
                   <CircleHelp className="h-4 w-4" />
                 </Button>
@@ -87,31 +86,31 @@ export default function Resume() {
 
               {loadingSalary ? (
                 <div className="flex flex-col space-y-2">
-                  <div className="bg-gray-700 rounded-md animate-pulse h-4 w-40" />
-                  <div className="bg-gray-700 rounded-md animate-pulse h-3 w-32" />
+                  <div className="h-4 w-40 animate-pulse rounded-md bg-secondary" />
+                  <div className="h-3 w-32 animate-pulse rounded-md bg-secondary" />
                 </div>
               ) : !salary?.salary_net_monthly ? (
                 <RegisterSalaryModal setRefetching={setRefetching} />
               ) : (
-                <div className="flex items-center gap-3">
-                  <span className="text-gray-400 text-sm">Salario acumulado:</span>
-                  <span className="text-green-400 font-medium">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Salario acumulado:</span>
+                  <span className="font-medium tabular-nums text-[#4ade80]">
                     {formatCurrency(salary.salary_accumulated)}
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <button
-                className="border border-gray-600 rounded-lg p-2 hover:bg-purple-500/20 hover:border-purple-500 transition-colors"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border transition-colors hover:border-brand-bright hover:bg-accent"
                 title="Mes anterior"
                 onClick={() => cambiarMes("anterior")}
               >
                 <BackIcon />
               </button>
               <button
-                className="border border-gray-600 rounded-lg p-2 hover:bg-purple-500/20 hover:border-purple-500 transition-colors"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border transition-colors hover:border-brand-bright hover:bg-accent"
                 title="Mes siguiente"
                 onClick={() => cambiarMes("siguiente")}
               >
@@ -121,7 +120,7 @@ export default function Resume() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 mt-3 gap-14 items-start">
+        <div className="mt-3 grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-14">
           <BentoInformation
             expenses={transactionsFilterForDate}
             accounts={accounts}

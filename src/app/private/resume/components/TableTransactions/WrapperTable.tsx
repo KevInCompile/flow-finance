@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import TableTransactions from "./TableTransactions";
 import SkeletonTable from "@/app/loaders/SkeletonTable";
-import { Search } from "lucide-react";
-
+import { Search, X } from "lucide-react";
 
 interface WrapperTableProps {
   loadingExpenses: boolean;
@@ -17,7 +16,6 @@ interface WrapperTableProps {
 }
 
 export default function WrapperTable({ transactionsFilterForDate, loadingExpenses, monthCurrent, deleteIncome, deleteExpense, setAccounts, accounts }: WrapperTableProps) {
-
   const [isDataAgruped, setIsDataAgruped] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -31,13 +29,12 @@ export default function WrapperTable({ transactionsFilterForDate, loadingExpense
             ?.toLowerCase()
             ?.includes(searchTerm.toLowerCase()) ?? false
         );
-      } else {
-        return (
-          transaction?.description
-            ?.toLowerCase()
-            ?.includes(searchTerm.toLowerCase()) ?? false
-        );
       }
+      return (
+        transaction?.description
+          ?.toLowerCase()
+          ?.includes(searchTerm.toLowerCase()) ?? false
+      );
     },
   );
 
@@ -60,53 +57,60 @@ export default function WrapperTable({ transactionsFilterForDate, loadingExpense
     return setIsDataAgruped(false);
   }, []);
 
-
   return (
-    <div className="rounded-lg bg-[#191919] shadow-lg">
-      <div className="flex flex-row gap-5 justify-between p-4">
-        <div>
-          <div className="flex flex-row gap-3 items-center">
-            <h1 className="text-purple-400">Transacciones agrupadas</h1>
-            <label className="switch" title="Agruped">
+    <div className="overflow-hidden rounded-[12px] border border-border bg-card">
+      <div className="flex flex-row items-start justify-between gap-3 p-4">
+        <div className="min-w-0">
+          <div className="flex flex-row items-center gap-3">
+            <h2 className="text-base font-semibold text-foreground">Transacciones</h2>
+            <label className="switch" title="Agrupadas">
               <input
                 type="checkbox"
                 id="toggle-switch"
                 onChange={handleAgruped}
                 checked={isDataAgruped}
+                aria-label="Agrupadas"
               />
               <span className="slider"></span>
             </label>
+            <span className="text-xs text-muted-foreground">Agrupadas</span>
           </div>
-          <small>Tu historial de transacciones</small>
+          <p className="mt-1 text-sm text-muted-foreground">Tu historial de transacciones</p>
         </div>
-        <div className="flex gap-3 items-center">
-          <div
-            className={
-              isSearching ? "relative w-full" : "relative w-10 h-10"
-            }
-          >
-            <input
-              type="text"
-              placeholder={
-                isDataAgruped
-                  ? "Search by category"
-                  : "Search by description"
-              }
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className={`border-[1px] rounded-xl border-white px-2 h-10  bg-transparent text-white transition-all duration-300 ${
-                isSearching ? "w-full opacity-100" : "w-0 opacity-0"
-              }`}
-            />
+        <div className="flex shrink-0 items-center gap-2">
+          {isSearching ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                placeholder={
+                  isDataAgruped
+                    ? "Buscar categoría"
+                    : "Buscar descripción"
+                }
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-11 w-[min(100%,11rem)] rounded-md border border-input bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-48"
+                autoFocus
+              />
+              <button
+                type="button"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-secondary"
+                onClick={toggleSearch}
+                aria-label="Cerrar búsqueda"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
             <button
-              className={`border-[1px] rounded-xl border-gray-700 p-2 h-10 w-10 search absolute inset-0 transition-all duration-300 ${
-                isSearching ? "opacity-0" : "opacity-100"
-              }`}
+              type="button"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary"
               onClick={toggleSearch}
+              aria-label="Buscar"
             >
-              <Search />
+              <Search className="h-4 w-4" />
             </button>
-          </div>
+          )}
         </div>
       </div>
       {loadingExpenses ? (
@@ -122,7 +126,6 @@ export default function WrapperTable({ transactionsFilterForDate, loadingExpense
           deleteExpense={deleteExpense}
         />
       )}
-
     </div>
   )
 }
