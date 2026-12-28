@@ -1,79 +1,79 @@
-import Input from '@/app/components/Input/Input'
-import Modal from '@/app/components/Modal/Modal'
-import useModal from '@/app/components/Modal/useModal'
-import { toast } from 'sonner'
+'use client'
+
 import { useState } from 'react'
+import { toast } from 'sonner'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import {
+  dialogClass,
+  dialogTitleClass,
+  fieldClass,
+  labelClass,
+  primaryButton,
+} from '../../accounts/styles'
 import createDebt from '../actions/createDebts.action'
 
-export default function ModalNewDebt() {
-  const [valuesState, setValuesState] = useState('')
+const fields = [
+  { name: 'description', label: 'Descripción', type: 'text', required: true, maxLength: 50 },
+  { name: 'totalamount', label: 'Monto total', type: 'number', required: true, min: 1, step: 1 },
+  { name: 'installments', label: 'Cuotas', type: 'number', required: true, min: 1, max: 600 },
+  { name: 'startdate', label: 'Fecha de inicio', type: 'date', required: true },
+  { name: 'interest', label: 'Interés anual (%)', type: 'number', min: 0, max: 999.99, step: 0.01 },
+]
+
+export default function ModalNewDebt({ onCreated }: { onCreated: () => void }) {
+  const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const { handleCloseModal } = useModal()
 
-  async function createAccount(formData: FormData): Promise<void> {
-    try {
-      setLoading(true)
-      const [error] = await createDebt(formData)
-      handleCloseModal()
-      if (error) {
-        toast.warning('Server error...')
-        return
-      }
-      // reset form and values
-      const $form = document.querySelector('#form') as HTMLFormElement
-      $form.reset()
-      setValuesState('')
-      toast.success('New debt add!')
-    }catch(error){
-      toast.error('Error creating debt')
-    }finally{
-      setLoading(false)
+  async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setLoading(true)
+    const [error] = await createDebt(new FormData(e.currentTarget))
+    setLoading(false)
+    if (error) {
+      toast.warning('Error al crear la deuda')
+      return
     }
-
-  }
-
-  const formatedValue = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target
-    return setValuesState(value)
+    setOpen(false)
+    toast.success('Deuda creada')
+    onCreated()
   }
 
   return (
-    <Modal>
-      <div className="p-5">
-        <div className="border-b pb-2">
-          <h1 className="text-3xl font-medium text-yellow-400">Crear nueva deuda</h1>
-        </div>
-        <form
-          id="form"
-          action={createAccount}
-          className="my-5 flex flex-col gap-5 lg:grid lg:grid-cols-2 "
-        >
-          <Input
-            type="text"
-            label="Descripción"
-            name="description"
-            autoComplete="off"
-          />
-          <Input
-            type="number"
-            label="Monto total"
-            name="totalamount"
-            onChange={formatedValue}
-            value={valuesState}
-          />
-          <Input type="number" label="Cuotas" name="installments" />
-          <Input type='date' label="Fecha de inicio" name="startdate" />
-          <Input type='number' label="IEA" name="interest" step="0.01" />
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button type="button" className={primaryButton}>
+          Nueva deuda
+        </button>
+      </DialogTrigger>
+
+      <DialogContent aria-describedby={undefined} className={dialogClass}>
+        <DialogHeader>
+          <DialogTitle className={dialogTitleClass}>Nueva deuda</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 gap-3 text-foreground sm:grid-cols-2">
+          {fields.map(({ label, ...input }) => (
+            <div
+              key={input.name}
+              className={`flex min-w-0 flex-col gap-1 ${input.name === 'description' ? 'sm:col-span-2' : ''}`}
+            >
+              <label htmlFor={`debt-${input.name}`} className={labelClass}>
+                {label} {input.required ? <span className="text-destructive">*</span> : null}
+              </label>
+              <input
+                id={`debt-${input.name}`}
+                autoComplete="off"
+                className={`${fieldClass} ${input.type === 'number' ? 'tabular-nums' : ''}`}
+                {...input}
+              />
+            </div>
+          ))}
+          <div className="flex justify-end pt-2 sm:col-span-2">
+            <button disabled={loading} type="submit" className={primaryButton}>
+              Crear deuda
+            </button>
+          </div>
         </form>
-          <button
-            form='form'
-            disabled={loading}
-            type="submit"
-            className="bg-palette text-black rounded-md p-2 w-3/12 disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            Crear deuda
-          </button>
-      </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   )
 }
