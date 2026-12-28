@@ -1,4 +1,3 @@
-// import { useEffect } from "react";
 export default async function AccountsFetch() {
   try {
     const fetching = await fetch(`/api/account`)
