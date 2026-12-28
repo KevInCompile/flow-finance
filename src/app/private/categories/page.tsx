@@ -1,14 +1,23 @@
 'use client'
 
-import ModalNewCategory from './modal/new-category'
-import useCategories from '../resume/hooks/useCategories'
+import { useState } from 'react'
+import ModalNewCategory, { CategoryFormModal } from './modal/new-category'
+import useCategories, { Category } from '../resume/hooks/useCategories'
 import SkeletonCategory from './skeleton/skeleton-category'
 import { deleteCategory } from './actions/deleteCategory'
 import { toast } from 'sonner'
 import DeleteConfirmation from '@/app/components/DeleteConfirmation/DeleteConfirmation'
+import PageHeader from '@/app/components/PrivateLayout/PageHeader'
+import SectionBar from '@/app/components/PrivateLayout/SectionBar'
+import { Pencil } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const deleteButtonClass =
+  'inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] bg-[#242424] px-[10px] text-[#f87171] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-[44px] max-lg:min-w-[44px]'
 
 export default function Categories() {
   const { categories, setCategories, loading } = useCategories()
+  const [editing, setEditing] = useState<Category | null>(null)
 
   const handleDelete = async (categoryId: number) => {
     try {
@@ -16,8 +25,9 @@ export default function Categories() {
       if (action.success) {
         toast.success(action.success)
         setCategories((prevCategories) =>
-          prevCategories.filter((category) => category.id !== categoryId)
+          prevCategories.filter((category) => category.id !== categoryId),
         )
+        if (editing?.id === categoryId) setEditing(null)
       }
     } catch {
       toast.error('Error al eliminar la categoria')
@@ -25,47 +35,84 @@ export default function Categories() {
   }
 
   return (
-    <section className="mb-8 px-4 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-foreground">Categorías</h1>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">
-            Crea y organiza categorías para clasificar tus transacciones.
-          </p>
-        </div>
-        <ModalNewCategory setCategories={setCategories} />
-      </div>
+    <section className="mb-8 flex flex-col gap-[22px]">
+      <PageHeader
+        title="Categorías"
+        subtitle="Organiza tus movimientos para entender en qué gastas."
+      />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <SectionBar title="Tus categorías" action={<ModalNewCategory setCategories={setCategories} />} />
+
+      <div className="grid grid-cols-1 gap-[12px] lg:grid-cols-3">
         {loading ? (
           <SkeletonCategory />
         ) : categories && categories.length > 0 ? (
-          categories.map((category) => (
-            <div
-              key={category.id}
-              className="flex items-center gap-3 rounded-[12px] border border-border bg-card p-4"
-            >
-              <div
-                className="h-10 w-10 shrink-0 rounded-full border border-border"
-                style={{ backgroundColor: category.color }}
-                aria-hidden="true"
-              />
-              <h3 className="min-w-0 flex-1 truncate text-base font-medium text-foreground">
-                {category.name}
-              </h3>
-              <DeleteConfirmation
-                deleteItem={() => handleDelete(category.id)}
-                message={<p>Se eliminará la categoría y los registros asociados</p>}
-                label={`Eliminar categoría ${category.name}`}
-              />
-            </div>
-          ))
+          categories.map((category) => {
+            const typed = category as Category
+            const type = typed.type === 'income' ? 'income' : 'expense'
+            return (
+              <article
+                key={typed.id}
+                className="flex flex-col gap-[10px] rounded-[12px] border border-[#343034] bg-[#191919] p-[20px]"
+              >
+                <div className="flex min-w-0 items-center gap-[10px]">
+                  <span
+                    className="h-[13px] w-[13px] shrink-0 rounded-full"
+                    style={{ backgroundColor: typed.color }}
+                    aria-hidden="true"
+                  />
+                  <h3 className="break-words text-[16px] font-semibold text-[#f5f2f6] [overflow-wrap:anywhere]">
+                    {typed.name}
+                  </h3>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={cn(
+                      'rounded-[8px] px-[8px] py-[4px] text-[11px] font-semibold',
+                      type === 'income'
+                        ? 'bg-[#203428] text-[#4ade80]'
+                        : 'bg-[#382527] text-[#f87171]',
+                    )}
+                  >
+                    {type === 'income' ? 'Ingreso' : 'Gasto'}
+                  </span>
+
+                  <div className="flex items-center gap-[7px]">
+                    <button
+                      type="button"
+                      aria-label="Editar categoría"
+                      onClick={() => setEditing(typed)}
+                      className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] bg-[#242424] px-[10px] text-[#f5f2f6] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-[44px] max-lg:min-w-[44px]"
+                    >
+                      <Pencil size={16} aria-hidden="true" />
+                    </button>
+                    <DeleteConfirmation
+                      deleteItem={() => handleDelete(typed.id)}
+                      message={<p>Se eliminará la categoría y los registros asociados</p>}
+                      label={`Eliminar categoría ${typed.name}`}
+                      className={deleteButtonClass}
+                    />
+                  </div>
+                </div>
+              </article>
+            )
+          })
         ) : (
-          <div className="col-span-full py-8 text-center text-muted-foreground">
+          <div className="col-span-full py-8 text-center text-[#b7b0bc]">
             No hay categorías disponibles. Crea una nueva categoría para empezar.
           </div>
         )}
       </div>
+
+      <CategoryFormModal
+        open={editing !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null)
+        }}
+        category={editing}
+        setCategories={setCategories}
+      />
     </section>
   )
 }

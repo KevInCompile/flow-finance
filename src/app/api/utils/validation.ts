@@ -93,6 +93,32 @@ export const debtCreateSchema = z.object({
   paydate: z.string().trim().max(32).optional().nullable(),
 })
 
+export const categoryTypeSchema = z.enum(['expense', 'income'])
+
+export const categoryColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'Invalid color')
+
+export const categoryNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .refine((value) => !/[<>]/.test(value), { message: 'Invalid name' })
+
+export const categoryCreateSchema = z.object({
+  name: categoryNameSchema,
+  color: categoryColorSchema,
+  type: categoryTypeSchema.default('expense'),
+})
+
+export const categoryUpdateSchema = z.object({
+  name: categoryNameSchema,
+  color: categoryColorSchema,
+  type: categoryTypeSchema,
+})
+
 export function parseOrThrow<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data)
   if (!result.success) {
