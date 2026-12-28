@@ -9,7 +9,12 @@ export default function NotFound() {
       <Head />
       <div className="flex min-h-[70vh] w-full items-center justify-center px-4 py-10">
         <div className="flex w-full max-w-[500px] flex-col items-center gap-5 rounded-[12px] border border-border bg-card p-5 text-center">
-          <Image src={Gift} alt="404" className="rounded-container" priority />
+          <Image
+            src={Gift}
+            alt="Página no encontrada en Ghost Finance"
+            className="rounded-container"
+            priority
+          />
           <div className="font-semibold text-foreground">
             <span className="text-brand-bright">Vaya! </span>
             <span>parece que estas perdido. </span>

@@ -3,13 +3,23 @@ import Image from 'next/image'
 const primaryFeatures = [
   {
     title: 'Análisis simple',
-    body: 'Visualiza tus gastos en gráficas claras para detectar pérdidas y patrones sin fricción.',
-    image: { src: '/graphic.png', alt: 'Análisis de gastos', width: 80, height: 80 },
+    body: 'Visualiza tus gastos e ingresos en gráficas claras para detectar patrones sin fricción.',
+    image: {
+      src: '/graphic.png',
+      alt: 'Gráfica de análisis de gastos e ingresos en Ghost Finance',
+      width: 80,
+      height: 80,
+    },
   },
   {
     title: 'Variedad de divisas',
-    body: 'Elige la moneda de tu país y mantén montos legibles en todo el panel.',
-    image: { src: '/divisas.webp', alt: 'Divisas', width: 96, height: 40 },
+    body: 'Elige la moneda de tu país (COP y más) y mantén montos legibles en todo el panel.',
+    image: {
+      src: '/divisas.webp',
+      alt: 'Selector de divisas para finanzas personales en Latinoamérica',
+      width: 96,
+      height: 40,
+    },
   },
 ] as const
 
@@ -17,19 +27,29 @@ const secondaryFeatures = [
   {
     title: 'Metas de ahorro',
     body: 'Define objetivos y sigue el progreso hacia cada meta de ahorro.',
-    image: { src: '/saving.png', alt: 'Metas de ahorro', width: 96, height: 40 },
+    image: {
+      src: '/saving.png',
+      alt: 'Seguimiento visual de metas de ahorro personales',
+      width: 96,
+      height: 40,
+    },
   },
   {
     title: 'Registro de deudas',
     body: 'Registra deudas y lleva control de pagos o depósitos realizados.',
-    image: { src: '/debts-picture.png', alt: 'Registro de deudas', width: 96, height: 40 },
+    image: {
+      src: '/debts-picture.png',
+      alt: 'Tarjeta de registro y control de deudas personales',
+      width: 96,
+      height: 40,
+    },
   },
   {
-    title: 'Notificaciones y pagos',
-    body: 'Recibe recordatorios de deudas y consejos de IA sobre tus registros.',
+    title: 'Notificaciones y Gmail',
+    body: 'Recibe recordatorios de deudas, consejos de IA y sincroniza movimientos desde Gmail.',
     image: {
       src: '/notifications.png',
-      alt: 'Notificaciones y pagos automáticos',
+      alt: 'Notificaciones de deudas y sincronización con Gmail',
       width: 96,
       height: 40,
     },

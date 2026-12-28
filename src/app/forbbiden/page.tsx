@@ -36,7 +36,7 @@ export default function Forbbiden() {
         )}
         <Image
           src={Gift}
-          alt="Sin autorizacion"
+          alt="Acceso no autorizado a Ghost Finance"
           className="rounded-container px-1 md:px-0"
           priority
         />
