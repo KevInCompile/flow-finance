@@ -16,6 +16,13 @@ export const PRIVATE_NAV = [
   },
 ] as const
 
+export const PRIVATE_PAGE_META = {
+  '/private/notifications': {
+    title: 'Notificaciones',
+    breadcrumb: 'Notificaciones',
+  },
+} as const
+
 export const QUICK_LINKS = [
   { href: '/private/profile', title: 'Resumen' },
   { href: '/private/accounts', title: 'Cuentas' },
@@ -41,6 +48,13 @@ export function formatCurrencyDisplay(code: string): string {
 }
 
 export function getSectionFromPath(pathname: string) {
+  const pageMeta =
+    PRIVATE_PAGE_META[pathname as keyof typeof PRIVATE_PAGE_META] ??
+    Object.entries(PRIVATE_PAGE_META).find(
+      ([href]) => pathname.startsWith(`${href}/`),
+    )?.[1]
+  if (pageMeta) return pageMeta
+
   const exact = PRIVATE_NAV.find((item) => item.href === pathname)
   if (exact) return exact
   return (

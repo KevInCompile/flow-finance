@@ -50,6 +50,18 @@ describe('private navigation map', () => {
       'Configuración',
     )
     expect(getSectionFromPath('/private/profile').breadcrumb).toBe('Resumen')
+    expect(getSectionFromPath('/private/notifications').breadcrumb).toBe(
+      'Notificaciones',
+    )
+    expect(getSectionFromPath('/private/notifications').title).toBe(
+      'Notificaciones',
+    )
+  })
+
+  it('does not activate sidebar items on notifications', () => {
+    for (const item of PRIVATE_NAV) {
+      expect(isNavActive('/private/notifications', item.href)).toBe(false)
+    }
   })
 
   it('marks the active nav item for the current path', () => {
