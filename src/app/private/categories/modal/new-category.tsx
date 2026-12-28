@@ -1,59 +1,95 @@
-import Input from "@/app/components/Input/Input";
-import Modal from "@/app/components/Modal/Modal";
-import useModal from "@/app/components/Modal/useModal";
-import { createCategory } from "../actions/createCategory";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
-import { QueryResultRow } from "@vercel/postgres";
-import { Category } from "../../resume/hooks/useCategories";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { createCategory } from '../actions/createCategory'
+import { useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { QueryResultRow } from '@vercel/postgres'
+import { Category } from '../../resume/hooks/useCategories'
+import { Plus } from 'lucide-react'
 
-export default function ModalNewCategory({setCategories}: {setCategories: React.Dispatch<React.SetStateAction<Category[] | QueryResultRow[]>>}) {
-  const {handleCloseModal} = useModal()
-  const [loading, setLoading] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+const fieldClass =
+  'h-12 w-full rounded-md border border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+export default function ModalNewCategory({
+  setCategories,
+}: {
+  setCategories: React.Dispatch<React.SetStateAction<Category[] | QueryResultRow[]>>
+}) {
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const handleSubmit = async (formData: FormData) => {
     try {
       setLoading(true)
-      const action = await createCategory(formData);
-      handleCloseModal();
-      toast.success('Categoria creada exitosamente');
-      setCategories(prevCategories => [...prevCategories, action]);
+      const action = await createCategory(formData)
+      toast.success('Categoria creada exitosamente')
+      setCategories((prevCategories) => [...prevCategories, action])
       formRef.current?.reset()
+      setOpen(false)
     } catch (error) {
-      toast.error(error as string);
-    }finally{
-      setLoading(false);
+      toast.error(error as string)
+    } finally {
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <Modal>
-      <div className="p-5">
-        <div className="border-b pb-2">
-          <h1 className="text-3xl font-medium text-yellow-400">Nueva categoria</h1>
-        </div>
-        <form ref={formRef} action={handleSubmit} className="my-5">
-          <Input label="Nombre" type='text' name='name' />
-          <div className="flex justify-between py-6">
-            <label className="text-white">Elige un color para identificarlo:</label>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <button
+        type="button"
+        aria-label="Nueva categoría"
+        onClick={() => setOpen(true)}
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        Nueva categoría
+      </button>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold text-foreground">
+            Nueva categoría
+          </DialogTitle>
+        </DialogHeader>
+        <form ref={formRef} action={handleSubmit} className="space-y-4 py-2">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="category-name" className="text-sm text-muted-foreground">
+              Nombre
+            </label>
             <input
-              name='color'
-              type='color'
-              className="h-10 w-16 cursor-pointer"
+              id="category-name"
+              name="name"
+              type="text"
+              required
+              autoComplete="off"
+              className={fieldClass}
             />
           </div>
-          <div>
+
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="category-color" className="text-sm text-muted-foreground">
+              Color
+            </label>
+            <input
+              id="category-color"
+              name="color"
+              type="color"
+              defaultValue="#a855f7"
+              required
+              className="h-11 w-16 cursor-pointer rounded-md border border-border bg-transparent"
+            />
+          </div>
+
+          <div className="flex justify-end pt-2">
             <button
               disabled={loading}
               type="submit"
-              className="bg-palette text-black rounded-md p-2 w-3/12 float-right disabled:bg-opacity-70 disabled:cursor-not-allowed"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {loading ? 'Creando...' : 'Crear categoria'}
+              {loading ? 'Creando...' : 'Crear categoría'}
             </button>
           </div>
         </form>
-      </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   )
 }

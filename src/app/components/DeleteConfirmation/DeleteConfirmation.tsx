@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import Portal from '../Portal/Portal'
 
 export default function DeleteConfirmation({
   deleteItem,
