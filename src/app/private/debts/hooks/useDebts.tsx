@@ -13,14 +13,13 @@ export default function useDebts() {
   const getData = async () => {
     try {
       const [error, result] = await debtsFetch()
-      if (error) {
-        toast.error(typeof error === 'string' ? error : 'Error al cargar deudas')
-        setData([])
+      if (error || !Array.isArray(result)) {
+        toast.error('Error al cargar deudas')
         return
       }
-      setData(Array.isArray(result) ? result : [])
+      setData(result)
     } catch {
-      setData([])
+      toast.error('Error al cargar deudas')
     } finally {
       setLoading(false)
     }
@@ -29,7 +28,7 @@ export default function useDebts() {
   const actionDelete = async (id: number) => {
     const [error, message] = await deleteDebt(id)
     if (error) {
-      return toast.error(typeof error === 'string' ? error : 'Error al eliminar')
+      return toast.error('Error al eliminar la deuda')
     }
     setData((prev) => prev.filter((item) => item.id !== id))
     return toast.success(message)
@@ -39,5 +38,5 @@ export default function useDebts() {
     getData()
   }, [])
 
-  return { data, loading, setData, actionDelete, getData }
+  return { data, loading, actionDelete, getData }
 }

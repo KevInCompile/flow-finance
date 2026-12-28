@@ -27,8 +27,8 @@ export interface AmortizationRow {
 
 interface Payments {
   id: number
-  debtsid: number
-  paymentstype: string
-  paydate: string,
-  totalremaining: number
+  debts_id: number
+  payment_type: string
+  pay_day: string
+  pay_value: number | string
 }
