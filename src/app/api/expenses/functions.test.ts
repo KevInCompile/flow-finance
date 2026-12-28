@@ -25,6 +25,32 @@ describe('insertExpense ownership', () => {
     withTransactionMock.mockClear()
   })
 
+  it('rejects missing or zero category/account before querying', async () => {
+    await expect(
+      insertExpense({
+        user_id: 'user-a',
+        value: 10,
+        accountid: '1',
+        categoryid: '0',
+        description: 'coffee',
+        date: '2024-01-01',
+      }),
+    ).rejects.toThrow('Account and category are required')
+
+    await expect(
+      insertExpense({
+        user_id: 'user-a',
+        value: 10,
+        accountid: 0 as unknown as string,
+        categoryid: '2',
+        description: 'coffee',
+        date: '2024-01-01',
+      }),
+    ).rejects.toThrow('Account and category are required')
+
+    expect(queryMock).not.toHaveBeenCalled()
+  })
+
   it('rejects when the account is not owned', async () => {
     queryMock.mockResolvedValueOnce(result([], 0))
 

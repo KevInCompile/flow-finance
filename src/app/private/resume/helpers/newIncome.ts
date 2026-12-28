@@ -10,6 +10,12 @@ export const handleIncomeHelper = async (
   setIncomes: React.Dispatch<React.SetStateAction<IncomeModel[]>>,
   addNewValue: (type: string) => void
 ) => {
+  const accountId = Number(data.accountid)
+  if (!Number.isInteger(accountId) || accountId <= 0) {
+    toast.error('Debes seleccionar una cuenta')
+    return
+  }
+
   setLoading(true)
   try {
     const [error, response] = await createIncome({
@@ -18,6 +24,10 @@ export const handleIncomeHelper = async (
       typeIncome: data.description,
       date: fecha,
     })
+    if (error || !response?.result) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo crear el ingreso')
+      return
+    }
     setIncomes((prevIncomes) => [...prevIncomes, response.result])
     addNewValue('income')
     toast.success('New income added!')

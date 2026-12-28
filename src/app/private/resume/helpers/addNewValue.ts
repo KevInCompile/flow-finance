@@ -4,7 +4,7 @@ import { AccountModel } from '../../accounts/models/account.model'
 export const addNewValueHelper = (
   type: string,
   accounts: AccountModel[],
-  accountId: number,
+  accountId: number | string,
   value: string,
   setOpen: (v: boolean) => void,
   setData: React.Dispatch<SetStateAction<typeof INITIAL_STATE>>,

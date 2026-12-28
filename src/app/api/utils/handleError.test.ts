@@ -7,6 +7,12 @@ describe('handleError', () => {
     const response = handleError('Account not found')
     expect(response.status).toBe(400)
     await expect(response.json()).resolves.toEqual({ error: 'Account not found' })
+
+    const required = handleError(new Error('Account and category are required'))
+    expect(required.status).toBe(400)
+    await expect(required.json()).resolves.toEqual({
+      error: 'Account and category are required',
+    })
     spy.mockRestore()
   })
 
