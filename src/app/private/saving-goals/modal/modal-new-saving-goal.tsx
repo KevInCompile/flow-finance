@@ -92,7 +92,7 @@ export default function ModalNewSavingGoal(props: Props) {
             <input
               id="goal"
               type="number"
-              step="0.01"
+              step="1"
               name="goal"
               value={data.goal}
               onChange={handleChange}
@@ -108,7 +108,7 @@ export default function ModalNewSavingGoal(props: Props) {
               id="moneySaved"
               type="number"
               value={data.moneySaved}
-              step="0.01"
+              step="1"
               onChange={handleChange}
               name="moneySaved"
               required

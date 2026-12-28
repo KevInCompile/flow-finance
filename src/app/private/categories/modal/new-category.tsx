@@ -21,10 +21,9 @@ export default function ModalNewCategory({
   const handleSubmit = async (formData: FormData) => {
     try {
       setLoading(true)
-      const type = String(formData.get('type') || 'gasto')
       const action = await createCategory(formData)
       toast.success('Categoria creada exitosamente')
-      setCategories((prevCategories) => [...prevCategories, { ...action, type }])
+      setCategories((prevCategories) => [...prevCategories, action])
       formRef.current?.reset()
       setOpen(false)
     } catch (error) {
@@ -65,26 +64,6 @@ export default function ModalNewCategory({
               className={fieldClass}
             />
           </div>
-
-          <fieldset className="space-y-2">
-            <legend className="text-sm text-muted-foreground">Tipo</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md border border-border px-3 text-sm font-medium text-muted-foreground outline-none transition-colors focus-within:ring-2 focus-within:ring-ring has-[:checked]:border-destructive has-[:checked]:bg-[#2b2021] has-[:checked]:text-[#f87171]">
-                <input
-                  type="radio"
-                  name="type"
-                  value="gasto"
-                  defaultChecked
-                  className="sr-only"
-                />
-                Gasto
-              </label>
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md border border-border px-3 text-sm font-medium text-muted-foreground outline-none transition-colors focus-within:ring-2 focus-within:ring-ring has-[:checked]:border-[#4ade80] has-[:checked]:bg-[#1d2821] has-[:checked]:text-[#4ade80]">
-                <input type="radio" name="type" value="ingreso" className="sr-only" />
-                Ingreso
-              </label>
-            </div>
-          </fieldset>
 
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="category-color" className="text-sm text-muted-foreground">

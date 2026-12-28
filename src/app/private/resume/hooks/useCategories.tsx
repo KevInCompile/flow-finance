@@ -7,7 +7,6 @@ export interface Category {
   id: number
   name: string
   color: string
-  type?: 'gasto' | 'ingreso' | string
 }
 
 export default function useCategories() {
