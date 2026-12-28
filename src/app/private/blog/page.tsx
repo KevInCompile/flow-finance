@@ -1,37 +1,54 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Calculator, Home, PiggyBank, Sparkles } from 'lucide-react'
 import { formatCurrency } from '../resume/utils/formatPrice'
+import PageHeader from '@/app/components/PrivateLayout/PageHeader'
 
 const BUCKETS = [
   {
     pct: 50,
     title: 'Necesidades',
-    accent: 'text-success',
-    bar: 'bg-success',
-    body: 'Gastos esenciales: comida, vivienda, salud, servicios públicos y pago de deudas.',
+    bar: 'bg-[#a855f7]',
+    iconBg: 'bg-[#2d2237]',
+    iconColor: 'text-[#a855f7]',
+    Icon: Home,
+    amountKey: 'fifty' as const,
   },
   {
     pct: 30,
     title: 'Deseos',
-    accent: 'text-brand-bright',
-    bar: 'bg-brand-bright',
-    body: 'Gastos no esenciales: gustos, vacaciones, salidas a comer y entretenimiento.',
+    bar: 'bg-[#dcac0a]',
+    iconBg: 'bg-[#3a3214]',
+    iconColor: 'text-[#dcac0a]',
+    Icon: Sparkles,
+    amountKey: 'thirty' as const,
   },
   {
     pct: 20,
     title: 'Ahorro',
-    accent: 'text-primary',
-    bar: 'bg-primary',
-    body: 'Ahorro, inversión y fondo de emergencia para imprevistos.',
+    bar: 'bg-[#4ade80]',
+    iconBg: 'bg-[#203428]',
+    iconColor: 'text-[#4ade80]',
+    Icon: PiggyBank,
+    amountKey: 'twenty' as const,
   },
 ] as const
 
 export default function Blog() {
   const [salary, setSalary] = useState('')
+  const [currency, setCurrency] = useState('COP')
   const [split, setSplit] = useState<{ fifty: number; thirty: number; twenty: number } | null>(
     null,
   )
+
+  useEffect(() => {
+    try {
+      setCurrency(window.localStorage.getItem('userCurrency') || 'COP')
+    } catch {
+      setCurrency('COP')
+    }
+  }, [])
 
   const calculate = () => {
     const amount = Number(salary)
@@ -46,75 +63,98 @@ export default function Blog() {
     })
   }
 
-  const amounts = split
-    ? [split.fifty, split.thirty, split.twenty]
-    : [null, null, null]
-
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-16 sm:px-5">
-      <header className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Blog</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Tip práctico: reparte tu salario neto con la regla 50-30-20.
-        </p>
-      </header>
+    <section className="mb-8 flex flex-col gap-[22px]">
+      <PageHeader
+        title="Blog"
+        subtitle="Herramientas para tomar mejores decisiones con tu dinero."
+      />
 
-      <div className="rounded-[12px] border border-border bg-card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-foreground">Calculadora 50-30-20</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ingresa tu salario mensual neto para ver cuánto destinar a cada bloque.
-        </p>
-
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm text-muted-foreground">
+      <div className="flex flex-col gap-5 lg:flex-row">
+        <div className="flex min-w-0 flex-col gap-4 rounded-[12px] border border-[#343034] bg-[#191919] p-5 lg:w-[390px] lg:shrink-0">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#2d2237] text-[#c994ff]">
+            <Calculator size={20} aria-hidden="true" />
+          </span>
+          <h2 className="text-[26px] font-bold leading-tight text-[#c994ff]">
+            Calculadora de salario 50-30-20
+          </h2>
+          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Salario mensual neto
-            <input
-              type="number"
-              min="1"
-              step="0.01"
-              inputMode="decimal"
-              value={salary}
-              onChange={(event) => setSalary(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') calculate()
-              }}
-              placeholder="0"
-              className="min-h-[44px] w-full rounded-md border-2 border-input bg-transparent px-3 text-foreground tabular-nums outline-none [color-scheme:dark] placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-            />
+            <span className="relative block">
+              <input
+                type="number"
+                min="1"
+                step="0.01"
+                inputMode="decimal"
+                value={salary}
+                onChange={(event) => setSalary(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') calculate()
+                }}
+                placeholder="0"
+                className="min-h-11 w-full rounded-[8px] border border-input bg-[#242424] py-2 pl-3 pr-14 text-[#f5f2f6] tabular-nums outline-none [color-scheme:dark] placeholder:text-[#766d7c] focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-medium text-[#b7b0bc]">
+                {currency}
+              </span>
+            </span>
           </label>
           <button
             type="button"
             onClick={calculate}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#161209] transition-colors hover:bg-[#e5b81a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Calcular distribución
           </button>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {BUCKETS.map((bucket, index) => (
-            <article
-              key={bucket.pct}
-              className="rounded-[12px] border border-border bg-secondary/40 p-4"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <p className={`text-2xl font-semibold tabular-nums ${bucket.accent}`}>
-                  {bucket.pct} %
-                </p>
-                <p className="text-xs font-medium uppercase tracking-wide text-caption-foreground">
-                  {bucket.title}
-                </p>
-              </div>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className={`h-full ${bucket.bar}`} style={{ width: `${bucket.pct}%` }} />
-              </div>
-              <p className="mt-3 text-lg font-semibold tabular-nums text-foreground">
-                {amounts[index] != null ? formatCurrency(amounts[index] as number) : '—'}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{bucket.body}</p>
-            </article>
-          ))}
+        <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-[12px] border border-[#343034] bg-[#191919] p-5">
+          <h2 className="text-[18px] font-semibold text-[#c994ff]">Tu distribución mensual</h2>
+
+          <div className="flex h-[10px] w-full overflow-hidden rounded-full">
+            <div className="h-full bg-[#a855f7]" style={{ width: '50%' }} />
+            <div className="h-full bg-[#dcac0a]" style={{ width: '30%' }} />
+            <div className="h-full bg-[#4ade80]" style={{ width: '20%' }} />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {BUCKETS.map((bucket) => {
+              const amount = split?.[bucket.amountKey]
+              const Icon = bucket.Icon
+              return (
+                <div
+                  key={bucket.pct}
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-[10px] bg-[#242424] p-3.5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] ${bucket.iconBg} ${bucket.iconColor}`}
+                    >
+                      <Icon size={18} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold tabular-nums text-[#f5f2f6]">
+                        {bucket.pct}%
+                      </p>
+                      <p className="truncate text-sm text-[#b7b0bc]">{bucket.title}</p>
+                    </div>
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums text-[#f5f2f6]">
+                    {amount != null ? formatCurrency(amount) : '—'}
+                  </p>
+                </div>
+              )
+            })}
+          </div>
         </div>
+      </div>
+
+      <div className="rounded-[12px] border border-[#343034] bg-[#191919] p-5">
+        <h2 className="text-[18px] font-semibold text-[#c994ff]">Una guía, no una regla fija</h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#b7b0bc]">
+          El 50-30-20 es un punto de partida. Ajústalo a tu ciudad, deudas y metas. Si tus
+          necesidades superan el 50%, reduce deseos o sube ingresos antes de forzar el ahorro.
+        </p>
       </div>
     </section>
   )

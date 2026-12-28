@@ -7,6 +7,7 @@ import AccountSection from './AccountSection'
 import AiSection from './AiSection'
 import GmailSection from './GmailSection'
 import MoneySection from './MoneySection'
+import PageHeader from '@/app/components/PrivateLayout/PageHeader'
 
 export default function SettingsPage() {
   const { status } = useSession()
@@ -17,13 +18,11 @@ export default function SettingsPage() {
   }, [status, router])
 
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pb-16 sm:px-5">
-      <header className="mb-2 min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Configuración</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Cuenta, dinero, inteligencia artificial y Gmail.
-        </p>
-      </header>
+    <section className="mb-8 flex max-w-[820px] flex-col gap-4">
+      <PageHeader
+        title="Configuración"
+        subtitle="Administra tu perfil y tus preferencias financieras."
+      />
       {status === 'authenticated' ? (
         <>
           <AccountSection />
@@ -32,7 +31,7 @@ export default function SettingsPage() {
           <GmailSection />
         </>
       ) : (
-        <div className="h-64 animate-pulse rounded-[12px] border border-border bg-card" />
+        <div className="h-64 animate-pulse rounded-[12px] border border-[#343034] bg-[#191919]" />
       )}
     </section>
   )

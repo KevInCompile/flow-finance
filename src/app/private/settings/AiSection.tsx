@@ -1,7 +1,7 @@
 'use client'
 
 import { AI_PROVIDERS, findProvider, type ProviderId } from '@/lib/ai/providers'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Sparkles } from 'lucide-react'
 import { FormEvent, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -22,7 +22,7 @@ const EMPTY: PublicSettings = {
 }
 
 const fieldClass =
-  'min-h-[44px] w-full rounded-md border-2 border-input bg-transparent px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card'
+  'min-h-11 w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function AiSection() {
   const [settings, setSettings] = useState<PublicSettings>(EMPTY)
@@ -101,33 +101,36 @@ export default function AiSection() {
   }
 
   if (loading) {
-    return <div className="h-64 animate-pulse rounded-[12px] border border-border bg-card" />
+    return <div className="h-64 animate-pulse rounded-[12px] border border-[#343034] bg-[#191919]" />
   }
 
   return (
-    <section className="rounded-[12px] border border-border bg-card p-6">
-      <h2 className="text-lg font-semibold text-foreground">Inteligencia artificial</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <section className="rounded-[12px] border border-[#343034] bg-[#191919] p-6">
+      <div className="flex items-center gap-2">
+        <Sparkles className="h-5 w-5 shrink-0 text-[#c994ff]" aria-hidden="true" />
+        <h2 className="text-[18px] font-semibold text-[#c994ff]">Inteligencia artificial</h2>
+      </div>
+      <p className="mt-1 text-sm text-[#b7b0bc]">
         La clave se guarda cifrada y solo se usa en el servidor para el consejo del mes y el
         registro por frase.
       </p>
       <form onSubmit={save} className="mt-5 flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
           Proveedor
           <select
-            className="selectField min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            className="selectField min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={settings.provider}
             onChange={(event) => onProvider(event.target.value as ProviderId)}
           >
             {AI_PROVIDERS.map((provider) => (
-              <option key={provider.id} value={provider.id} className="bg-card text-foreground">
+              <option key={provider.id} value={provider.id} className="bg-[#191919] text-[#f5f2f6]">
                 {provider.label}
               </option>
             ))}
           </select>
         </label>
         {settings.provider === 'compatible' && (
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             URL base
             <input
               className={fieldClass}
@@ -140,7 +143,7 @@ export default function AiSection() {
             />
           </label>
         )}
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
           Modelo
           <input
             className={fieldClass}
@@ -151,7 +154,7 @@ export default function AiSection() {
             required
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
           API key
           <div className="flex gap-2">
             <input
@@ -167,7 +170,7 @@ export default function AiSection() {
               type="button"
               onClick={() => setShowKey((current) => !current)}
               aria-label={showKey ? 'Ocultar clave' : 'Mostrar clave'}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border border-input bg-[#242424] text-[#b7b0bc] transition-colors hover:bg-white/5 hover:text-[#f5f2f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {showKey ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
             </button>
@@ -178,18 +181,18 @@ export default function AiSection() {
             <button
               type="button"
               onClick={remove}
-              className="min-h-[44px] text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              className="min-h-11 text-sm text-[#b7b0bc] underline underline-offset-4 hover:text-[#f5f2f6]"
             >
               Quitar clave
             </button>
           ) : (
-            <span className="text-sm text-caption-foreground">
+            <span className="text-sm text-[#766d7c]">
               Sin clave, el consejo y el registro por frase quedan apagados.
             </span>
           )}
           <button
             disabled={saving}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-[#242424] px-4 text-sm font-semibold text-[#f5f2f6] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           >
             {saving ? 'Guardando…' : 'Guardar clave'}
           </button>
