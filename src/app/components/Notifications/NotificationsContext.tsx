@@ -108,6 +108,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     void refresh({ limit: 20 })
   }, [refresh])
 
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refresh({ limit: 20 })
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [refresh])
+
   const markRead = useCallback(async (id: number) => {
     const previous = itemsRef.current.find((item) => item.id === id)
     if (!previous || previous.read_at !== null) return

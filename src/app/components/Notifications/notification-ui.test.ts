@@ -50,6 +50,11 @@ describe('notification visual mapping', () => {
     expect(getNotificationVisual('fixed_expense_charged').icon).toBe('Wallet')
     expect(getNotificationVisual('fixed_expense_pending').ctaLabel).toBe('Confirmar cobro')
     expect(getNotificationVisual('fixed_expense_failed').icon).toBe('MailWarning')
+    expect(getNotificationVisual('shortcut_pending')).toEqual({
+      icon: 'Wallet',
+      chipClass: 'bg-[#213126] text-[#4ade80]',
+      ctaLabel: 'Revisar',
+    })
     expect(getNotificationVisual('unknown_type')).toEqual({
       icon: 'Bell',
       chipClass: 'bg-[#242424] text-[#c4bec8]',
