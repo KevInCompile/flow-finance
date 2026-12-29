@@ -25,7 +25,6 @@ import {
 } from '@/lib/news'
 import { APP_VERSION } from '@/lib/version'
 import {
-  formatCurrencyDisplay,
   getSectionFromPath,
   isNavActive,
   QUICK_LINKS,
@@ -139,9 +138,6 @@ export function PrivateShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-[10px]">
               <NewsButton />
               <NotificationsBell />
-              <div className="rounded-[8px] bg-[#242424] px-3 py-1.5 text-xs font-medium text-[#c4bec8]">
-                {formatCurrencyDisplay(currency)}
-              </div>
             </div>
           </header>
 
