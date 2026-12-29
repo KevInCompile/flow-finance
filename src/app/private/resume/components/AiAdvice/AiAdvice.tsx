@@ -17,9 +17,11 @@ type Movement = {
 export default function AiAdvice({
   transactions,
   monthName,
+  isCustomPeriod = false,
 }: {
   transactions: Movement[]
   monthName: string
+  isCustomPeriod?: boolean
 }) {
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
@@ -48,7 +50,11 @@ export default function AiAdvice({
       }))
 
     if (sum(expenses) === 0 && sum(incomes) === 0) {
-      return toast.error('Este mes todavía no tiene movimientos')
+      return toast.error(
+        isCustomPeriod
+          ? 'Este periodo todavía no tiene movimientos'
+          : 'Este mes todavía no tiene movimientos',
+      )
     }
 
     setLoading(true)
@@ -59,6 +65,7 @@ export default function AiAdvice({
       body: JSON.stringify({
         currency: localStorage.getItem('userCurrency') || 'COP',
         month: monthName,
+        isCustomPeriod,
         incomeTotal: sum(incomes),
         expenseTotal: sum(expenses),
         byCategory,
@@ -77,7 +84,7 @@ export default function AiAdvice({
       <div className="flex items-center gap-2">
         <Sparkles className="h-4 w-4 shrink-0 text-[#c58bff]" aria-hidden="true" />
         <h2 className="bg-gradient-to-r from-[#c58bff] via-[#f5a5cf] to-[#a2baff] bg-clip-text text-[16px] font-semibold text-transparent">
-          Consejo de {monthName}
+          {isCustomPeriod ? 'Consejo del periodo' : `Consejo de ${monthName}`}
         </h2>
       </div>
 

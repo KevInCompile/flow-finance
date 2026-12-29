@@ -44,6 +44,17 @@ const MONTHS_SHORT = [
 /** Static product news — newest first after sorting. */
 export const NEWS_ITEMS: NewsItem[] = [
   {
+    id: 'custom-period-start',
+    version: '1.18.0',
+    date: '2026-12-29',
+    kind: 'feature',
+    title: 'Elige el día en que empieza tu mes',
+    body: 'Si te pagan el 28 o el 15, el Resumen puede seguir tu ciclo real: saldo, actividad, transacciones y consejo del periodo.',
+    where: 'Configuración › Dinero',
+    href: '/private/settings',
+    cta: 'Probar',
+  },
+  {
     id: 'review-inbox',
     version: '1.16.0',
     date: '2026-12-29',

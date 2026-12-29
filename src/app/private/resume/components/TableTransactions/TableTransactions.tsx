@@ -86,16 +86,9 @@ export default function TableTransactions(props: Transactions) {
       .reduce((acc: any, item: any) => acc + parseFloat(item.value), 0)
   }
 
-  const monthRows = (items: DataAgruped[]) =>
-    items.filter((item) => {
-      if (typeof item.date_register !== 'string') return false
-      const [year, month, day] = item.date_register.split('-').map(Number)
-      const dateExpense = new Date(year, month - 1, day)
-      return props.monthCurrent === dateExpense.getMonth()
-    })
-
-  const groupedRows = monthRows(gastosAgrupados)
-  const flatRows = monthRows([...props.data].sort((a, b) => b.value - a.value))
+  // Resume already filters by calendar month or custom period range.
+  const groupedRows = gastosAgrupados
+  const flatRows = [...props.data].sort((a, b) => b.value - a.value)
 
   return (
     <>

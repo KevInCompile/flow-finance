@@ -85,11 +85,11 @@ describe('news catalog', () => {
     expect(sorted.map((item) => item.id)).toEqual(['c', 'a', 'b'])
   })
 
-  it('exposes featured 1.16.0 review inbox and history without a news-page entry', () => {
+  it('exposes featured 1.18.0 custom period and history without a news-page entry', () => {
     const featured = getFeaturedNews()
-    expect(featured?.version).toBe('1.16.0')
-    expect(featured?.href).toBe('/private/review')
-    expect(getLatestNewsVersion()).toBe('1.16.0')
+    expect(featured?.version).toBe('1.18.0')
+    expect(featured?.href).toBe('/private/settings')
+    expect(getLatestNewsVersion()).toBe('1.18.0')
     expect(getNewsHistory()).toHaveLength(NEWS_ITEMS.length - 1)
     expect(getSortedNews().some((item) => /novedades/i.test(item.title))).toBe(
       false,
