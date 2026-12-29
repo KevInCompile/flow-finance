@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 
 type Connection = {
@@ -179,12 +180,12 @@ export default function GmailSection() {
         Conecta tu Gmail para detectar notificaciones de bancos colombianos (Davivienda, Nequi,
         Bancolombia). Los movimientos llegan a Por revisar y solo se registran cuando los confirmas.
         El inicio de sesión normal no pide acceso a tu correo.{' '}
-        <a
+        <Link
           href="/private/review"
-          className="font-medium text-[#d9b2ff] underline-offset-4 hover:underline"
+          className="inline-flex min-h-[44px] items-center font-medium text-[#d9b2ff] underline-offset-4 hover:underline"
         >
           Ver Por revisar
-        </a>
+        </Link>
       </p>
 
       {!connection.connected ? (

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { decideDedupe } from './dedupe'
 
 describe('decideDedupe', () => {
-  it('skips exact cross-source merchant matches', () => {
+  it('flags exact cross-source merchant matches (never silent-skip)', () => {
     const decision = decideDedupe({
       source: 'gmail',
       merchantKey: 'exito',
@@ -11,7 +11,7 @@ describe('decideDedupe', () => {
       ],
     })
     expect(decision).toEqual({
-      action: 'skip',
+      action: 'flag',
       matchId: 1,
       reason: 'exact_cross_source',
     })
@@ -63,6 +63,17 @@ describe('decideDedupe', () => {
         candidates: [
           { id: 5, source: 'shortcut', merchant_key: 'exito', status: 'discarded' },
         ],
+      }),
+    ).toEqual({ action: 'create' })
+  })
+
+  it('pairs 1:1 — callers exclude already-claimed match ids from candidates', () => {
+    // After one gmail claimed shortcut#1, a second gmail with same key sees empty candidates.
+    expect(
+      decideDedupe({
+        source: 'gmail',
+        merchantKey: 'starbucks',
+        candidates: [],
       }),
     ).toEqual({ action: 'create' })
   })

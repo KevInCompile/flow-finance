@@ -1,5 +1,12 @@
-export { normalizeMerchantKey, extractMerchantFromDescription } from './merchant'
-export { decideDedupe, merchantKeyFromFields } from './dedupe'
+export {
+  normalizeMerchantKey,
+  extractMerchantFromDescription,
+  merchantKeyFromFields,
+  isGenericMerchantKey,
+} from './merchant'
+export { decideDedupe } from './dedupe'
+export { dateColumnToYmd } from './date-column'
+export { parseWalletCopAmountText } from './wallet-amount'
 export {
   suggestCategory,
   rememberMerchantCategory,
@@ -11,11 +18,10 @@ export {
   stagePendingMovement,
   listPendingMovements,
   countPendingMovements,
-  getPendingMovement,
   updatePendingMovement,
   discardPendingMovement,
   confirmPendingMovement,
-  toPendingPublic,
+  resolveShortcutAccountId,
 } from './service'
 export { isPendingSchemaMissing } from './schema'
 export {

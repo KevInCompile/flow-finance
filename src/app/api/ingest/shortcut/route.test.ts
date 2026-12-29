@@ -4,18 +4,19 @@ import { resetRateLimitStore, RATE_LIMITS } from '@/lib/rate-limit'
 const authenticateMock = vi.fn()
 const stagePendingMovementMock = vi.fn()
 const countPendingMovementsMock = vi.fn()
-const sqlMock = vi.fn()
+const resolveShortcutAccountIdMock = vi.fn()
 
-vi.mock('@/lib/pending-movements', () => ({
-  authenticatePersonalApiToken: (...args: unknown[]) => authenticateMock(...args),
-  stagePendingMovement: (...args: unknown[]) => stagePendingMovementMock(...args),
-  countPendingMovements: (...args: unknown[]) => countPendingMovementsMock(...args),
-  MAX_PENDING_PER_USER: 200,
-}))
-
-vi.mock('@/lib/db', () => ({
-  sql: (...args: unknown[]) => sqlMock(...args),
-}))
+vi.mock('@/lib/pending-movements', async () => {
+  const { parseWalletCopAmountText } = await import('@/lib/pending-movements/wallet-amount')
+  return {
+    authenticatePersonalApiToken: (...args: unknown[]) => authenticateMock(...args),
+    stagePendingMovement: (...args: unknown[]) => stagePendingMovementMock(...args),
+    countPendingMovements: (...args: unknown[]) => countPendingMovementsMock(...args),
+    resolveShortcutAccountId: (...args: unknown[]) => resolveShortcutAccountIdMock(...args),
+    parseWalletCopAmountText,
+    MAX_PENDING_PER_USER: 200,
+  }
+})
 
 describe('POST /api/ingest/shortcut', () => {
   beforeEach(() => {
@@ -24,10 +25,10 @@ describe('POST /api/ingest/shortcut', () => {
     authenticateMock.mockReset()
     stagePendingMovementMock.mockReset()
     countPendingMovementsMock.mockReset()
-    sqlMock.mockReset()
+    resolveShortcutAccountIdMock.mockReset()
     authenticateMock.mockResolvedValue({ userId: 'user-a', tokenId: 1 })
     countPendingMovementsMock.mockResolvedValue(0)
-    sqlMock.mockResolvedValue({ rows: [{ id: 3 }], rowCount: 1 })
+    resolveShortcutAccountIdMock.mockResolvedValue(3)
     stagePendingMovementMock.mockResolvedValue({
       kind: 'created',
       row: {
@@ -113,17 +114,35 @@ describe('POST /api/ingest/shortcut', () => {
     )
   })
 
-  it('rejects negative text amounts with 400 (does not stage)', async () => {
+  it('rejects negative, USD, and letter-junk amount text with 400', async () => {
+    const { POST } = await import('./route')
+    for (const amount of ['-$18.000', '-18.000', 'abc12', 'US$12.99']) {
+      const response = await POST(
+        new Request('http://localhost/api/ingest/shortcut', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer gf_token' },
+          body: JSON.stringify({ amount, merchant: 'Exito' }),
+        }),
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(stagePendingMovementMock).not.toHaveBeenCalled()
+  })
+
+  it('leaves account empty when resolveShortcutAccountId returns null', async () => {
+    resolveShortcutAccountIdMock.mockResolvedValueOnce(null)
     const { POST } = await import('./route')
     const response = await POST(
       new Request('http://localhost/api/ingest/shortcut', {
         method: 'POST',
         headers: { Authorization: 'Bearer gf_token' },
-        body: JSON.stringify({ amount: '-18.000', merchant: 'Exito' }),
+        body: JSON.stringify({ amount: '$18.000', merchant: 'Exito', card: 'Visa *11' }),
       }),
     )
-    expect(response.status).toBe(400)
-    expect(stagePendingMovementMock).not.toHaveBeenCalled()
+    expect(response.status).toBe(201)
+    expect(stagePendingMovementMock).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: null, cardHint: 'Visa *11' }),
+    )
   })
 
   it('rejects oversized bodies before staging', async () => {

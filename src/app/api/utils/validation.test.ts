@@ -182,6 +182,7 @@ describe('zod API validation', () => {
   it('pendingAmountSchema enforces min 0.01, max 2 decimals, and NUMERIC(15,2) cap', () => {
     expect(parseOrThrow(pendingAmountSchema, 0.01)).toBe(0.01)
     expect(parseOrThrow(pendingAmountSchema, PENDING_AMOUNT_MAX)).toBe(PENDING_AMOUNT_MAX)
+    expect(parseOrThrow(pendingAmountSchema, 581061376.93)).toBe(581061376.93)
     expect(() => parseOrThrow(pendingAmountSchema, 0)).toThrow(/invalid amount|Validation failed/)
     expect(() => parseOrThrow(pendingAmountSchema, -18)).toThrow(/invalid amount|Validation failed/)
     expect(() => parseOrThrow(pendingAmountSchema, 1.234)).toThrow(/invalid amount|Validation failed/)

@@ -59,7 +59,8 @@ describe('gmail sync without default category', () => {
     parseBankEmailMock.mockReturnValue({
       direction: 'expense',
       amount: 18000,
-      description: 'Exito',
+      description: 'Compra Exito',
+      merchant: 'Exito',
       date: '2024-06-10',
     })
 
@@ -98,6 +99,8 @@ describe('gmail sync without default category', () => {
         defaultCategoryId: null,
         source: 'gmail',
         externalId: 'm1',
+        merchant: 'Exito',
+        description: 'Compra Exito',
       }),
     )
   })

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import PageHeader from '@/app/components/PrivateLayout/PageHeader'
 import SectionBar from '@/app/components/PrivateLayout/SectionBar'
+import { parseColombianAmount } from '@/lib/gmail/parser/amount'
 import useAccounts from '@/app/private/accounts/hooks/useAccounts'
 import useCategories, { type Category } from '@/app/private/resume/hooks/useCategories'
 import { formatCurrency } from '@/app/private/resume/utils/formatPrice'
@@ -14,6 +15,14 @@ import ReviewList from './components/ReviewList'
 import usePendingMovements from './hooks/usePendingMovements'
 import Loading from './loading'
 import type { CorrectForm, PendingItem } from './types'
+
+function parseCorrectAmount(raw: string): number | null {
+  const parsed = parseColombianAmount(String(raw).trim())
+  if (parsed == null) return null
+  if (Number(parsed.toFixed(2)) !== parsed) return null
+  if (parsed < 0.01) return null
+  return parsed
+}
 
 export default function ReviewPage() {
   const { items, setItems, loading, error, refresh } = usePendingMovements()
@@ -67,6 +76,8 @@ export default function ReviewPage() {
       return
     }
     if (!options.patch && needsCorrection(item)) {
+      setDuplicateItem(null)
+      setDuplicateBusy(false)
       setHighlightMissing(true)
       setCorrectItem(item)
       return
@@ -77,7 +88,12 @@ export default function ReviewPage() {
       const body: Record<string, unknown> = {}
       if (options.acceptPossibleDuplicate) body.acceptPossibleDuplicate = true
       if (options.patch) {
-        body.amount = Number(String(options.patch.amount).replace(/,/g, ''))
+        const amount = parseCorrectAmount(options.patch.amount)
+        if (amount == null) {
+          toast.error('Monto inválido')
+          return
+        }
+        body.amount = amount
         body.description = options.patch.description
         body.movementDate = options.patch.movementDate
         body.accountId = Number(options.patch.accountId)
@@ -106,6 +122,8 @@ export default function ReviewPage() {
         !response.ok &&
         (data?.error === 'Account not found' || data?.error === 'Category not found')
       ) {
+        setDuplicateItem(null)
+        setDuplicateBusy(false)
         setHighlightMissing(true)
         setCorrectItem(item)
         return
@@ -156,11 +174,16 @@ export default function ReviewPage() {
 
   const saveChanges = async (form: CorrectForm) => {
     if (!correctItem) return
+    const amount = parseCorrectAmount(form.amount)
+    if (amount == null) {
+      toast.error('Monto inválido. Usa formato colombiano, por ejemplo 18.000 o 12,5.')
+      return
+    }
     const response = await fetch(`/api/pending-movements/${correctItem.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        amount: Number(String(form.amount).replace(/,/g, '')),
+        amount,
         description: form.description,
         movementDate: form.movementDate,
         accountId: form.accountId ? Number(form.accountId) : null,
@@ -193,8 +216,13 @@ export default function ReviewPage() {
       )
       return
     }
+    const amount = parseCorrectAmount(form.amount)
+    if (amount == null) {
+      toast.error('Monto inválido. Usa formato colombiano, por ejemplo 18.000 o 12,5.')
+      return
+    }
     await confirmItem(correctItem, {
-      patch: form,
+      patch: { ...form, amount: String(amount) },
       acceptPossibleDuplicate: correctItem.possibleDuplicateOf != null,
     })
   }
@@ -281,7 +309,10 @@ export default function ReviewPage() {
         busy={duplicateBusy}
         formatAmount={formatAmount}
         onOpenChange={(open) => {
-          if (!open) setDuplicateItem(null)
+          if (!open) {
+            setDuplicateItem(null)
+            setDuplicateBusy(false)
+          }
         }}
         onDiscard={() => {
           if (!duplicateItem) return
@@ -290,8 +321,10 @@ export default function ReviewPage() {
         }}
         onRegisterAnyway={() => {
           if (!duplicateItem) return
-          setDuplicateBusy(true)
-          void confirmItem(duplicateItem, { acceptPossibleDuplicate: true })
+          const item = duplicateItem
+          setDuplicateItem(null)
+          setDuplicateBusy(false)
+          void confirmItem(item, { acceptPossibleDuplicate: true })
         }}
       />
     </section>

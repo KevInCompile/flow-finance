@@ -1,10 +1,10 @@
 import type { Sql } from '@/lib/db'
-import { normalizeMerchantKey } from './merchant'
+import { dateColumnToYmd } from './date-column'
+import { merchantKeyFromFields } from './merchant'
 import type { MovementDirection, PendingMovementRow, PendingSource } from './types'
 
 export type DedupeDecision =
-  | { action: 'skip'; matchId: number; reason: 'exact_cross_source' }
-  | { action: 'flag'; matchId: number; reason: 'ambiguous' }
+  | { action: 'flag'; matchId: number; reason: 'exact_cross_source' | 'ambiguous' }
   | { action: 'create' }
 
 type Candidate = {
@@ -15,10 +15,12 @@ type Candidate = {
 }
 
 /**
- * Conservative cross-source dedupe:
- * - Same amount + same date + same merchant_key + different source → skip (same purchase).
- * - Same amount + same date but merchant missing/different → flag as possible duplicate.
- * - Otherwise create normally.
+ * Conservative cross-source dedupe (1:1):
+ * - Same amount + date + merchant_key + different source → flag as possible duplicate
+ *   against an *unclaimed* candidate (not already referenced by possible_duplicate_of).
+ * - Same amount + date but merchant missing/different → flag ambiguous (unclaimed).
+ * - Never silent-skip: that hid real second purchases after one Shortcut match.
+ * - Do not use created_at windows.
  */
 export function decideDedupe(input: {
   source: PendingSource
@@ -33,7 +35,7 @@ export function decideDedupe(input: {
       (c) => c.merchant_key === input.merchantKey && c.source !== input.source,
     )
     if (exact) {
-      return { action: 'skip', matchId: exact.id, reason: 'exact_cross_source' }
+      return { action: 'flag', matchId: exact.id, reason: 'exact_cross_source' }
     }
   }
 
@@ -58,15 +60,23 @@ export async function findDedupeCandidates(
     movementDate: string
   },
 ): Promise<Candidate[]> {
+  // Exclude rows already claimed as possible_duplicate_of (1:1 pairing).
   const result = await query`
-    SELECT id, source, merchant_key, status
-    FROM pending_movements
-    WHERE user_id = ${input.userId}
-      AND direction = ${input.direction}
-      AND amount = ${input.amount}
-      AND movement_date = ${input.movementDate}
-      AND status IN ('pending', 'confirmed')
-    ORDER BY id ASC
+    SELECT p.id, p.source, p.merchant_key, p.status
+    FROM pending_movements p
+    WHERE p.user_id = ${input.userId}
+      AND p.direction = ${input.direction}
+      AND p.amount = ${input.amount}
+      AND p.movement_date = ${input.movementDate}::date
+      AND p.status IN ('pending', 'confirmed')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM pending_movements claimed
+        WHERE claimed.user_id = ${input.userId}
+          AND claimed.possible_duplicate_of = p.id
+          AND claimed.status IN ('pending', 'confirmed')
+      )
+    ORDER BY p.id ASC
     LIMIT 20
   `
   return result.rows.map((row) => ({
@@ -77,12 +87,7 @@ export async function findDedupeCandidates(
   }))
 }
 
-export function merchantKeyFromFields(
-  merchant: string | null | undefined,
-  description: string,
-): string | null {
-  return normalizeMerchantKey(merchant) ?? normalizeMerchantKey(description)
-}
+export { merchantKeyFromFields }
 
 export function mapPendingRow(row: Record<string, unknown>): PendingMovementRow {
   return {
@@ -93,11 +98,11 @@ export function mapPendingRow(row: Record<string, unknown>): PendingMovementRow 
     description: String(row.description ?? ''),
     merchant: row.merchant == null ? null : String(row.merchant),
     merchant_key: row.merchant_key == null ? null : String(row.merchant_key),
-    movement_date: String(row.movement_date).slice(0, 10),
+    movement_date: dateColumnToYmd(row.movement_date),
     account_id: row.account_id == null ? null : Number(row.account_id),
     category_id: row.category_id == null ? null : Number(row.category_id),
     category_source: (row.category_source as PendingMovementRow['category_source']) ?? null,
-    source: row.source as PendingMovementRow['source'],
+    source: row.source as PendingSource,
     external_id: row.external_id == null ? null : String(row.external_id),
     card_hint: row.card_hint == null ? null : String(row.card_hint),
     status: row.status as PendingMovementRow['status'],

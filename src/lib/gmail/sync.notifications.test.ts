@@ -210,4 +210,53 @@ describe('gmail sync notification hooks', () => {
     const { syncGmailForUser } = await import('./sync')
     await expect(syncGmailForUser('user-1')).rejects.toThrow(/boom/)
   })
+
+  it('does not report ok when pending_limit is hit', async () => {
+    getGmailConnectionMock.mockResolvedValue(connection())
+    parseBankEmailMock.mockReturnValue({
+      direction: 'expense',
+      amount: 10000,
+      description: 'Compra',
+      merchant: 'Cafe',
+      date: '2024-06-10',
+    })
+    stagePendingMovementMock.mockResolvedValue({
+      kind: 'skipped',
+      reason: 'pending_limit',
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ messages: [{ id: 'm1' }] }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            id: 'm1',
+            payload: {
+              headers: [
+                { name: 'From', value: 'davivienda@example.com' },
+                { name: 'Subject', value: 'Compra' },
+              ],
+              mimeType: 'text/plain',
+              body: { data: Buffer.from('body').toString('base64url') },
+            },
+          }),
+        }),
+    )
+
+    const { syncGmailForUser } = await import('./sync')
+    const result = await syncGmailForUser('user-1')
+    expect(result.imported).toBe(0)
+    expect(result.failed).toBe(1)
+    expect(updateGmailSyncResultMock).toHaveBeenCalledWith(
+      'user-1',
+      'error',
+      expect.stringMatching(/pendientes/i),
+    )
+  })
 })

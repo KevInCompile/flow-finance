@@ -171,7 +171,7 @@ export const pendingAmountSchema = z
   .finite()
   .min(0.01, 'Validation failed: invalid amount')
   .max(PENDING_AMOUNT_MAX, 'Validation failed: invalid amount')
-  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, {
+  .refine((value) => Number(value.toFixed(2)) === value, {
     message: 'Validation failed: invalid amount',
   })
 

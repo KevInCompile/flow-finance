@@ -5,6 +5,8 @@ export type ParsedBankTransaction = {
   amount: number
   date: string
   description: string
+  /** Clean commerce / counterparty when known; never a generic bank label. */
+  merchant: string | null
   bank: 'davivienda' | 'nequi' | 'bancolombia' | 'unknown'
   confidence: 'high' | 'medium' | 'low'
 }

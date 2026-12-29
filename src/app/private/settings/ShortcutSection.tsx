@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -123,12 +124,12 @@ export default function ShortcutSection() {
     <section className="rounded-[12px] border border-[#343034] bg-[#191919] p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[18px] font-semibold text-[#c994ff]">Atajo de iPhone</h2>
-        <a
+        <Link
           href="/private/review"
-          className="text-sm font-medium text-[#d9b2ff] underline-offset-4 hover:underline"
+          className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#d9b2ff] underline-offset-4 hover:underline"
         >
           Ver Por revisar
-        </a>
+        </Link>
       </div>
       <p className="mt-1 text-sm text-[#b7b0bc]">
         Envía a Por revisar los pagos que detecte una automatización de Atajos. Nada se registra
@@ -208,7 +209,7 @@ export default function ShortcutSection() {
       ) : null}
 
       <details className="mt-5 rounded-[8px] border border-[#343034] bg-[#242424]/30 p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#f5f2f6]">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#f5f2f6]">
           Cómo crear la automatización
         </summary>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[#b7b0bc]">
@@ -227,7 +228,7 @@ export default function ShortcutSection() {
             <button
               type="button"
               onClick={() => void copyUrl()}
-              className="font-medium text-[#d9b2ff] underline-offset-2 hover:underline"
+              className="inline-flex min-h-[44px] items-center font-medium text-[#d9b2ff] underline-offset-2 hover:underline"
             >
               Copiar URL
             </button>

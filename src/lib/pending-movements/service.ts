@@ -10,6 +10,7 @@ import {
   mapPendingRow,
   merchantKeyFromFields,
 } from './dedupe'
+import { dateColumnToYmd } from './date-column'
 import { extractMerchantFromDescription } from './merchant'
 import { isPendingSchemaMissing } from './schema'
 import type {
@@ -85,10 +86,6 @@ function toPublic(
   }
 }
 
-export function toPendingPublic(row: PendingMovementRow): PendingMovementPublic {
-  return toPublic(row)
-}
-
 async function loadNameExtras(
   query: Sql,
   row: PendingMovementRow,
@@ -121,7 +118,7 @@ async function loadNameExtras(
 
   if (row.possible_duplicate_of != null) {
     const dup = await query`
-      SELECT id, description, amount, movement_date, status
+      SELECT id, description, amount, movement_date::text AS movement_date, status
       FROM pending_movements
       WHERE id = ${row.possible_duplicate_of} AND user_id = ${row.user_id}
       LIMIT 1
@@ -131,7 +128,7 @@ async function loadNameExtras(
         id: Number(dup.rows[0].id),
         description: String(dup.rows[0].description ?? ''),
         amount: Number(dup.rows[0].amount),
-        movementDate: String(dup.rows[0].movement_date).slice(0, 10),
+        movementDate: dateColumnToYmd(dup.rows[0].movement_date),
         status: String(dup.rows[0].status) as PendingMovementRow['status'],
       }
     } else {
@@ -196,7 +193,7 @@ export async function stagePendingMovement(
 
 function isValidPendingAmount(amount: number): boolean {
   if (!Number.isFinite(amount) || amount < 0.01 || amount > PENDING_AMOUNT_MAX) return false
-  return Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-6
+  return Number(amount.toFixed(2)) === amount
 }
 
 async function stagePendingMovementInner(
@@ -210,8 +207,8 @@ async function stagePendingMovementInner(
   const merchant =
     (input.merchant && String(input.merchant).trim().slice(0, 100)) ||
     extractMerchantFromDescription(description)
-  const merchantKey = merchantKeyFromFields(merchant, description)
-  const movementDate = String(input.movementDate).slice(0, 10)
+  const merchantKey = merchantKeyFromFields(merchant)
+  const movementDate = dateColumnToYmd(input.movementDate)
   if (!isPendingMovementDateInRange(movementDate)) {
     return { kind: 'skipped', reason: 'invalid' }
   }
@@ -228,6 +225,7 @@ async function stagePendingMovementInner(
 
   // Resolve category outside the write transaction so AI never holds a DB lock.
   // Caller-provided categoryId is never overwritten.
+  // Skipped above for external_id / pending_limit so AI quota is not spent on no-ops.
   let categoryId = input.categoryId ?? null
   let categorySource = input.categorySource ?? null
   if (categoryId == null) {
@@ -261,9 +259,6 @@ async function stagePendingMovementInner(
       merchantKey,
       candidates,
     })
-    if (decision.action === 'skip') {
-      return { kind: 'skipped', reason: 'duplicate' }
-    }
 
     const possibleDuplicateOf = decision.action === 'flag' ? decision.matchId : null
 
@@ -290,7 +285,11 @@ async function stagePendingMovementInner(
           ${input.cardHint?.slice(0, 32) ?? null},
           ${possibleDuplicateOf}
         )
-        RETURNING *
+        RETURNING
+          id, user_id, direction, amount, description, merchant, merchant_key,
+          movement_date::text AS movement_date, account_id, category_id, category_source,
+          source, external_id, card_hint, status, possible_duplicate_of,
+          confirmed_expense_id, confirmed_income_id, created_at, updated_at, resolved_at
       `
       const row = mapPendingRow(inserted.rows[0] as Record<string, unknown>)
       if (possibleDuplicateOf != null) {
@@ -317,13 +316,16 @@ export async function listPendingMovements(
       status === 'all'
         ? await sql`
             SELECT
-              p.*,
+              p.id, p.user_id, p.direction, p.amount, p.description, p.merchant, p.merchant_key,
+              p.movement_date::text AS movement_date, p.account_id, p.category_id, p.category_source,
+              p.source, p.external_id, p.card_hint, p.status, p.possible_duplicate_of,
+              p.confirmed_expense_id, p.confirmed_income_id, p.created_at, p.updated_at, p.resolved_at,
               a.name AS account_name,
               c.name AS category_name,
               d.id AS dup_id,
               d.description AS dup_description,
               d.amount AS dup_amount,
-              d.movement_date AS dup_movement_date,
+              d.movement_date::text AS dup_movement_date,
               d.status AS dup_status
             FROM pending_movements p
             LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
@@ -336,13 +338,16 @@ export async function listPendingMovements(
           `
         : await sql`
             SELECT
-              p.*,
+              p.id, p.user_id, p.direction, p.amount, p.description, p.merchant, p.merchant_key,
+              p.movement_date::text AS movement_date, p.account_id, p.category_id, p.category_source,
+              p.source, p.external_id, p.card_hint, p.status, p.possible_duplicate_of,
+              p.confirmed_expense_id, p.confirmed_income_id, p.created_at, p.updated_at, p.resolved_at,
               a.name AS account_name,
               c.name AS category_name,
               d.id AS dup_id,
               d.description AS dup_description,
               d.amount AS dup_amount,
-              d.movement_date AS dup_movement_date,
+              d.movement_date::text AS dup_movement_date,
               d.status AS dup_status
             FROM pending_movements p
             LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
@@ -364,7 +369,7 @@ export async function listPendingMovements(
             id: Number(raw.dup_id),
             description: String(raw.dup_description ?? ''),
             amount: Number(raw.dup_amount),
-            movementDate: String(raw.dup_movement_date).slice(0, 10),
+            movementDate: dateColumnToYmd(raw.dup_movement_date),
             status: String(raw.dup_status) as PendingMovementRow['status'],
           }
         } else {
@@ -406,18 +411,6 @@ export async function countPendingMovements(userId: string): Promise<number> {
   }
 }
 
-export async function getPendingMovement(
-  id: number,
-  userId: string,
-): Promise<PendingMovementRow | null> {
-  const result = await sql`
-    SELECT * FROM pending_movements
-    WHERE id = ${id} AND user_id = ${userId}
-  `
-  if (!result.rows[0]) return null
-  return mapPendingRow(result.rows[0] as Record<string, unknown>)
-}
-
 export type UpdatePendingInput = {
   amount?: number
   description?: string
@@ -434,7 +427,12 @@ export async function updatePendingMovement(
 ): Promise<PendingMovementPublic> {
   return withTransaction(async (query) => {
     const existing = await query`
-      SELECT * FROM pending_movements
+      SELECT
+        id, user_id, direction, amount, description, merchant, merchant_key,
+        movement_date::text AS movement_date, account_id, category_id, category_source,
+        source, external_id, card_hint, status, possible_duplicate_of,
+        confirmed_expense_id, confirmed_income_id, created_at, updated_at, resolved_at
+      FROM pending_movements
       WHERE id = ${id} AND user_id = ${userId}
       FOR UPDATE
     `
@@ -456,8 +454,8 @@ export async function updatePendingMovement(
 
     const movementDate =
       patch.movementDate != null
-        ? String(patch.movementDate).slice(0, 10)
-        : String(row.movement_date).slice(0, 10)
+        ? dateColumnToYmd(patch.movementDate)
+        : dateColumnToYmd(row.movement_date)
     if (!isPendingMovementDateInRange(movementDate)) {
       throw new Error('Validation failed: Invalid date')
     }
@@ -505,7 +503,7 @@ export async function updatePendingMovement(
         : row.merchant == null
           ? null
           : String(row.merchant)
-    const merchantKey = merchantKeyFromFields(merchant, description)
+    const merchantKey = merchantKeyFromFields(merchant)
 
     if (patch.categoryId != null && merchantKey) {
       await rememberMerchantCategory(query, userId, merchantKey, patch.categoryId)
@@ -524,7 +522,11 @@ export async function updatePendingMovement(
         category_source = ${categorySource},
         updated_at = NOW()
       WHERE id = ${id} AND user_id = ${userId}
-      RETURNING *
+      RETURNING
+        id, user_id, direction, amount, description, merchant, merchant_key,
+        movement_date::text AS movement_date, account_id, category_id, category_source,
+        source, external_id, card_hint, status, possible_duplicate_of,
+        confirmed_expense_id, confirmed_income_id, created_at, updated_at, resolved_at
     `
     const mapped = mapPendingRow(updated.rows[0] as Record<string, unknown>)
     const extras = await loadNameExtras(query, mapped)
@@ -538,7 +540,12 @@ export async function discardPendingMovement(
 ): Promise<PendingMovementPublic> {
   return withTransaction(async (query) => {
     const existing = await query`
-      SELECT * FROM pending_movements
+      SELECT
+        id, user_id, direction, amount, description, merchant, merchant_key,
+        movement_date::text AS movement_date, account_id, category_id, category_source,
+        source, external_id, card_hint, status, possible_duplicate_of,
+        confirmed_expense_id, confirmed_income_id, created_at, updated_at, resolved_at
+      FROM pending_movements
       WHERE id = ${id} AND user_id = ${userId}
       FOR UPDATE
     `
@@ -551,7 +558,11 @@ export async function discardPendingMovement(
       UPDATE pending_movements
       SET status = 'discarded', resolved_at = NOW(), updated_at = NOW()
       WHERE id = ${id} AND user_id = ${userId} AND status = 'pending'
-      RETURNING *
+      RETURNING
+        id, user_id, direction, amount, description, merchant, merchant_key,
+        movement_date::text AS movement_date, account_id, category_id, category_source,
+        source, external_id, card_hint, status, possible_duplicate_of,
+        confirmed_expense_id, confirmed_income_id, created_at, updated_at, resolved_at
     `
     if (!updated.rows[0]) throw new Error('Validation failed: movement is not pending')
     const mapped = mapPendingRow(updated.rows[0] as Record<string, unknown>)
@@ -571,7 +582,12 @@ export async function confirmPendingMovement(
 ): Promise<PendingMovementPublic> {
   const confirmed = await withTransaction(async (query) => {
     const existing = await query`
-      SELECT * FROM pending_movements
+      SELECT
+        id, user_id, direction, amount, description, merchant, merchant_key,
+        movement_date::text AS movement_date, account_id, category_id, category_source,
+        source, external_id, card_hint, status, possible_duplicate_of,
+        confirmed_expense_id, confirmed_income_id, created_at, updated_at, resolved_at
+      FROM pending_movements
       WHERE id = ${id} AND user_id = ${userId}
       FOR UPDATE
     `
@@ -600,8 +616,8 @@ export async function confirmPendingMovement(
 
     const movementDate =
       patch.movementDate != null
-        ? String(patch.movementDate).slice(0, 10)
-        : String(row.movement_date).slice(0, 10)
+        ? dateColumnToYmd(patch.movementDate)
+        : dateColumnToYmd(row.movement_date)
     if (!isPendingMovementDateInRange(movementDate)) {
       throw new Error('Validation failed: Invalid date')
     }
@@ -640,7 +656,11 @@ export async function confirmPendingMovement(
           : null
         : categoryId == null
           ? null
-          : row.category_source
+          : ((row.category_source as PendingMovementRow['category_source']) ?? null)
+
+    if (direction === 'expense' && categoryId == null) {
+      throw new Error('Category not found')
+    }
 
     const merchant =
       patch.merchant !== undefined
@@ -650,22 +670,7 @@ export async function confirmPendingMovement(
         : row.merchant == null
           ? null
           : String(row.merchant)
-    const merchantKey = merchantKeyFromFields(merchant, description)
-
-    await query`
-      UPDATE pending_movements
-      SET
-        amount = ${amount},
-        description = ${description},
-        merchant = ${merchant},
-        merchant_key = ${merchantKey},
-        movement_date = ${movementDate},
-        account_id = ${accountId},
-        category_id = ${categoryId},
-        category_source = ${categorySource},
-        updated_at = NOW()
-      WHERE id = ${id} AND user_id = ${userId}
-    `
+    const merchantKey = merchantKeyFromFields(merchant)
 
     const externalId =
       (row.external_id == null ? null : String(row.external_id)) || `pending:${id}`
@@ -674,8 +679,6 @@ export async function confirmPendingMovement(
     let incomeId: number | null = null
 
     if (direction === 'expense') {
-      if (categoryId == null) throw new Error('Category not found')
-
       const inserted = await query`
         INSERT INTO expenses (
           account_id, category_id, user_id, description, value, date_register, external_id
@@ -713,7 +716,7 @@ export async function confirmPendingMovement(
         if (!deducted.rows[0]) throw new Error('Account not found')
       }
 
-      await rememberMerchantCategory(query, userId, merchantKey, categoryId)
+      await rememberMerchantCategory(query, userId, merchantKey, categoryId!)
     } else {
       const incomeType = description.slice(0, 50) || 'Ingreso'
       const inserted = await query`
@@ -760,13 +763,25 @@ export async function confirmPendingMovement(
     const updated = await query`
       UPDATE pending_movements
       SET
+        amount = ${amount},
+        description = ${description},
+        merchant = ${merchant},
+        merchant_key = ${merchantKey},
+        movement_date = ${movementDate},
+        account_id = ${accountId},
+        category_id = ${categoryId},
+        category_source = ${categorySource},
         status = 'confirmed',
         confirmed_expense_id = ${expenseId},
         confirmed_income_id = ${incomeId},
         resolved_at = NOW(),
         updated_at = NOW()
       WHERE id = ${id} AND user_id = ${userId}
-      RETURNING *
+      RETURNING
+        id, user_id, direction, amount, description, merchant, merchant_key,
+        movement_date::text AS movement_date, account_id, category_id, category_source,
+        source, external_id, card_hint, status, possible_duplicate_of,
+        confirmed_expense_id, confirmed_income_id, created_at, updated_at, resolved_at
     `
     const mapped = mapPendingRow(updated.rows[0] as Record<string, unknown>)
     const extras = await loadNameExtras(query, mapped)
@@ -774,4 +789,36 @@ export async function confirmPendingMovement(
   })
 
   return confirmed
+}
+
+/** Resolve Atajo account without guessing among many accounts. */
+export async function resolveShortcutAccountId(
+  userId: string,
+  cardHint: string | null,
+): Promise<number | null> {
+  const accounts = await sql`
+    SELECT id FROM accounts
+    WHERE user_id = ${userId}
+    ORDER BY id ASC
+  `
+  if (accounts.rows.length === 1) {
+    return Number(accounts.rows[0].id)
+  }
+  if (accounts.rows.length === 0) return null
+
+  if (!cardHint) return null
+
+  const linked = await sql`
+    SELECT DISTINCT account_id
+    FROM pending_movements
+    WHERE user_id = ${userId}
+      AND card_hint = ${cardHint}
+      AND account_id IS NOT NULL
+      AND status = 'confirmed'
+    LIMIT 2
+  `
+  if (linked.rows.length === 1 && linked.rows[0].account_id != null) {
+    return Number(linked.rows[0].account_id)
+  }
+  return null
 }

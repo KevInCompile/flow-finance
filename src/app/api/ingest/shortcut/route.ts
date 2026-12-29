@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server'
 import { bogotaDateFromInstant } from '@/lib/gmail/parser/date'
-import { parseColombianAmount } from '@/lib/gmail/parser/amount'
 import {
   authenticatePersonalApiToken,
   countPendingMovements,
   MAX_PENDING_PER_USER,
+  parseWalletCopAmountText,
+  resolveShortcutAccountId,
   stagePendingMovement,
 } from '@/lib/pending-movements'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { getClientIp } from '@/lib/request-ip'
-import { sql } from '@/lib/db'
 import {
   parseOrThrow,
   pendingAmountSchema,
@@ -64,26 +64,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Validation failed' }, { status: 400 })
   }
 
-  // Explicit policy: negative text/number amounts are rejected with 400.
-  // parseColombianAmount (shared with Gmail) strips the sign and returns a positive
-  // magnitude, so we detect leading "-" ourselves and do not change that helper.
-  if (typeof parsed.amount === 'number' && parsed.amount < 0) {
-    return NextResponse.json({ error: 'Validation failed: invalid amount' }, { status: 400 })
-  }
-  if (typeof parsed.amount === 'string') {
-    const signedProbe = parsed.amount
-      .replace(/[\u00A0\u202F\u2007]/g, ' ')
-      .replace(/COP|USD|\$/gi, '')
-      .replace(/\s/g, '')
-    if (signedProbe.startsWith('-')) {
+  let amount: number | null = null
+  if (typeof parsed.amount === 'number') {
+    if (parsed.amount < 0) {
       return NextResponse.json({ error: 'Validation failed: invalid amount' }, { status: 400 })
     }
+    amount = parsed.amount
+  } else {
+    amount = parseWalletCopAmountText(String(parsed.amount))
   }
-
-  const amount =
-    typeof parsed.amount === 'number'
-      ? parsed.amount
-      : parseColombianAmount(String(parsed.amount))
   const amountParsed = pendingAmountSchema.safeParse(amount)
   if (!amountParsed.success) {
     return NextResponse.json({ error: 'Validation failed: invalid amount' }, { status: 400 })
@@ -103,16 +92,9 @@ export async function POST(request: Request) {
       )
     }
 
-    const accounts = await sql`
-      SELECT id FROM accounts
-      WHERE user_id = ${auth.userId}
-      ORDER BY id ASC
-      LIMIT 1
-    `
-    const accountId = accounts.rows[0] ? Number(accounts.rows[0].id) : null
-
     const cardHint = parsed.card ? String(parsed.card).trim().slice(0, 32) : null
     const merchant = parsed.merchant.trim().slice(0, 100)
+    const accountId = await resolveShortcutAccountId(auth.userId, cardHint)
 
     const staged = await stagePendingMovement({
       userId: auth.userId,

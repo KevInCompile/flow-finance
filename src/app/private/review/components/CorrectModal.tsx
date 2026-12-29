@@ -47,20 +47,24 @@ export default function CorrectModal({
   const [form, setForm] = useState<CorrectForm | null>(null)
   const [busy, setBusy] = useState<'save' | 'confirm' | null>(null)
   const firstEmptyRef = useRef<HTMLSelectElement | null>(null)
+  const focusedForIdRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (item && open) setForm(toForm(item))
     if (!open) {
       setForm(null)
       setBusy(null)
+      focusedForIdRef.current = null
     }
   }, [item, open])
 
   useEffect(() => {
-    if (!open || !highlightMissing || !form) return
+    if (!open || !highlightMissing || !item || !form) return
+    if (focusedForIdRef.current === item.id) return
+    focusedForIdRef.current = item.id
     const timer = window.setTimeout(() => firstEmptyRef.current?.focus(), 50)
     return () => window.clearTimeout(timer)
-  }, [open, highlightMissing, form])
+  }, [open, highlightMissing, item, form])
 
   if (!item || !form) return null
 
@@ -142,7 +146,7 @@ export default function CorrectModal({
             />
           </label>
 
-          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Fecha
             <input
               type="date"

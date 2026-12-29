@@ -16,12 +16,66 @@ export function normalizeMerchantKey(raw: string | null | undefined): string | n
   return collapsed.slice(0, 80)
 }
 
+/** Bank fallback labels — never use these for memory or dedupe keys. */
+const GENERIC_MERCHANT_KEYS = new Set([
+  'compra bancolombia',
+  'pago bancolombia',
+  'pago nequi',
+  'transferencia bancolombia',
+  'transferencia nequi',
+  'transferencia davivienda',
+  'abono bancolombia',
+  'abono nequi',
+  'movimiento bancolombia',
+  'movimiento davivienda',
+  'movimiento nequi',
+  'pago pse bancolombia',
+  'pago pse davivienda',
+  'compra davivienda',
+  'pago davivienda',
+  'transferencia bre b',
+  'transferencia bre-b',
+  'bre b',
+  'bancolombia',
+  'davivienda',
+  'nequi',
+])
+
+export function isGenericMerchantKey(key: string | null | undefined): boolean {
+  if (!key) return true
+  if (GENERIC_MERCHANT_KEYS.has(key)) return true
+  // Prefix/suffix-only bank labels: "compra x", "pago x" where x is a bank name
+  if (/^(compra|pago|abono|transferencia|movimiento) (bancolombia|davivienda|nequi)$/.test(key)) {
+    return true
+  }
+  return false
+}
+
 export function extractMerchantFromDescription(description: string): string | null {
   const trimmed = description.trim()
   if (!trimmed) return null
-  // Bank parsers often prefix with bank labels — strip common noise.
   const cleaned = trimmed
-    .replace(/^(compra|pago|transferencia|abono|nequi|davivienda|bancolombia)\s*[-:.]?\s*/i, '')
+    .replace(
+      /^(compra|pago|transferencia|abono|envio a|envío a|bre-b de|bre-b a|pago pse|nequi|davivienda|bancolombia)\s*[-:.]?\s*/i,
+      '',
+    )
     .trim()
-  return cleaned.slice(0, 100) || trimmed.slice(0, 100)
+  const candidate = cleaned.slice(0, 100) || trimmed.slice(0, 100)
+  const key = normalizeMerchantKey(candidate)
+  if (!key || isGenericMerchantKey(key)) return null
+  return candidate
+}
+
+/**
+ * Dedupe / memory key from a real merchant only.
+ * Never falls back to a generic bank description.
+ */
+export function merchantKeyFromFields(
+  merchant: string | null | undefined,
+  _description?: string,
+): string | null {
+  void _description
+  const key = normalizeMerchantKey(merchant)
+  if (!key || isGenericMerchantKey(key)) return null
+  return key
 }

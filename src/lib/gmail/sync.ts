@@ -160,7 +160,7 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
           direction: parsed.direction,
           amount: parsed.amount,
           description: parsed.description.slice(0, 100),
-          merchant: parsed.description.slice(0, 100),
+          merchant: parsed.merchant,
           movementDate: parsed.date,
           accountId: connection.defaultAccountId,
           defaultCategoryId: connection.defaultCategoryId,
@@ -171,6 +171,11 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
 
         if (staged.kind === 'created' || staged.kind === 'duplicate_flagged') {
           result.imported += 1
+        } else if (staged.kind === 'skipped' && staged.reason === 'pending_limit') {
+          result.failed += 1
+          if (result.errors.length < 5) {
+            result.errors.push('Límite de movimientos pendientes alcanzado')
+          }
         } else {
           result.skipped += 1
         }

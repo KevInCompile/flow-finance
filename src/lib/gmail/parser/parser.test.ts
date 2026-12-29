@@ -51,8 +51,10 @@ describe('parseBankEmail', () => {
       direction: 'expense',
       amount: 85900,
       date: '2024-04-12',
+      merchant: expect.stringMatching(/exito/i),
     })
     expect(parsed?.description.toLowerCase()).toContain('exito')
+    expect(parsed?.merchant?.toLowerCase()).not.toContain('compra')
   })
 
   it('parses Davivienda PSE payment', () => {
@@ -120,6 +122,7 @@ describe('parseBankEmail', () => {
       direction: 'expense',
       amount: 42300,
       date: '2024-08-20',
+      merchant: expect.stringMatching(/rappi/i),
     })
 
     const breb = parseBankEmail({
