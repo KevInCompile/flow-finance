@@ -11,8 +11,16 @@ export type ParsedBankTransaction = {
   confidence: 'high' | 'medium' | 'low'
 }
 
+export type ParseOptions = {
+  /** Gmail internalDate (or other received instant) when the body has no Fecha. */
+  receivedAt?: Date
+}
+
 export type BankParser = {
   id: ParsedBankTransaction['bank']
   matches: (input: { from: string; subject: string; body: string }) => boolean
-  parse: (input: { from: string; subject: string; body: string }) => ParsedBankTransaction | null
+  parse: (
+    input: { from: string; subject: string; body: string },
+    options?: ParseOptions,
+  ) => ParsedBankTransaction | null
 }
