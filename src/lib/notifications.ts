@@ -149,9 +149,9 @@ export function shortcutPendingDedupeKey(movementId: number | string): string {
   return `shortcut_pending:${movementId}`
 }
 
-function sanitizeNotificationText(value: string, max: number): string {
+export function sanitizeNotificationText(value: string, max: number): string {
   return String(value || '')
-    .replace(/[<>]/g, '')
+    .replace(/[<>\u0000-\u001f\u007f]/g, '')
     .trim()
     .slice(0, max)
 }

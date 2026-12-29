@@ -19,6 +19,7 @@ import {
   nextDebtPayYmd,
   notifyShortcutPendingMovement,
   sanitizeNotificationHref,
+  sanitizeNotificationText,
   shortcutPendingDedupeKey,
 } from './notifications'
 
@@ -227,7 +228,7 @@ describe('notifyShortcutPendingMovement', () => {
     await notifyShortcutPendingMovement({
       userId: 'user-a',
       movementId: 11,
-      merchant: 'Exito <script>',
+      merchant: 'Exito <script>\u0000\u0007',
       amount: 18000,
     })
 
@@ -249,6 +250,12 @@ describe('notifyShortcutPendingMovement', () => {
     expect(body).toMatch(/Por revisar/)
     expect(body).not.toContain('<')
     expect(body).not.toContain('>')
+    expect(body).not.toMatch(/[\u0000-\u001f\u007f]/)
+  })
+
+  it('strips angle brackets and control characters from notification text', () => {
+    expect(sanitizeNotificationText('Cafe\u0000 <X>\u007f', 80)).toBe('Cafe X')
+    expect(sanitizeNotificationText('  Ok  ', 80)).toBe('Ok')
   })
 
   it('swallows create failures so ingestion is never blocked', async () => {
