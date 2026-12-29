@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { formatPeriodRange, periodContaining } from '@/lib/period'
 import { todayBogota } from '@/lib/fixed-expenses/dates'
 import { CURRENCIES } from './currencies'
+import { savePeriodStartDay } from './savePeriodStart'
 
 const fieldClass =
   'min-h-11 w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 text-[#f5f2f6] outline-none [color-scheme:dark] focus-visible:ring-2 focus-visible:ring-ring'
@@ -93,16 +94,17 @@ export default function MoneySection() {
   const savePeriodStart = async (event: FormEvent) => {
     event.preventDefault()
     setSavingPeriod(true)
-    const response = await fetch('/api/get-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ period_start_day: periodStartDay }),
-    })
-    const data = await response.json()
-    setSavingPeriod(false)
-    if (!response.ok) return toast.error(data.error || 'No se pudo guardar el inicio de mes')
-    setSavedPeriodStartDay(periodStartDay)
-    toast.success(data.message || 'Inicio de mes guardado')
+    try {
+      const result = await savePeriodStartDay(periodStartDay)
+      if (!result.ok) {
+        toast.error(result.message)
+        return
+      }
+      setSavedPeriodStartDay(periodStartDay)
+      toast.success(result.message)
+    } finally {
+      setSavingPeriod(false)
+    }
   }
 
   if (loading) {

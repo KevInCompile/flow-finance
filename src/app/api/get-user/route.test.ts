@@ -125,6 +125,44 @@ describe('get-user preferences', () => {
     expect(queryMock).not.toHaveBeenCalled()
   })
 
+  it('POST rejects coerced or non-integer period_start_day values', async () => {
+    for (const period_start_day of ['28', true, [28], 28.5, null]) {
+      queryMock.mockReset()
+      const response = await POST(
+        new Request('http://localhost/api/get-user', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ period_start_day }),
+        }),
+      )
+      expect(response.status).toBe(400)
+      expect(queryMock).not.toHaveBeenCalled()
+    }
+  })
+
+  it('POST returns 400 for malformed JSON or a null body', async () => {
+    const malformed = await POST(
+      new Request('http://localhost/api/get-user', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{',
+      }),
+    )
+    expect(malformed.status).toBe(400)
+    await expect(malformed.json()).resolves.toEqual({ error: 'Invalid request' })
+
+    const nullBody = await POST(
+      new Request('http://localhost/api/get-user', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: 'null',
+      }),
+    )
+    expect(nullBody.status).toBe(400)
+    await expect(nullBody.json()).resolves.toEqual({ error: 'Invalid request' })
+    expect(queryMock).not.toHaveBeenCalled()
+  })
+
   it('POST period_start_day updates only the session user row', async () => {
     queryMock.mockResolvedValueOnce(result([{ period_start_day: 28 }], 1))
     const response = await POST(

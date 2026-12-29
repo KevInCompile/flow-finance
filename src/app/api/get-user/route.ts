@@ -21,12 +21,23 @@ export const GET = authMiddleware(async (_, session) => {
 
 export const POST = authMiddleware(async (req, session) => {
   try {
-    const body = await req.json()
+    let body: unknown
+    try {
+      body = await req.json()
+    } catch {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    }
+
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    }
+
+    const payload = body as Record<string, unknown>
     const userId = session.user?.id!
 
-    if (Object.prototype.hasOwnProperty.call(body, 'period_start_day')) {
-      const day = Number(body.period_start_day)
-      if (!Number.isInteger(day) || day < 1 || day > 31) {
+    if (Object.prototype.hasOwnProperty.call(payload, 'period_start_day')) {
+      const day = payload.period_start_day
+      if (typeof day !== 'number' || !Number.isInteger(day) || day < 1 || day > 31) {
         return NextResponse.json(
           { error: 'El día de inicio debe ser un entero entre 1 y 31' },
           { status: 400 },
@@ -56,8 +67,8 @@ export const POST = authMiddleware(async (req, session) => {
       }
     }
 
-    const { currency } = body
-    if (!ALLOWED_CURRENCIES.includes(currency)) {
+    const currency = payload.currency
+    if (typeof currency !== 'string' || !ALLOWED_CURRENCIES.includes(currency)) {
       return NextResponse.json({ error: 'Elige una divisa de la lista' }, { status: 400 })
     }
 

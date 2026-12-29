@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useAccounts from "../accounts/hooks/useAccounts";
 import useExpenses from "./hooks/useExpenses";
 import { monthNames } from "@/app/utils/months";
@@ -34,14 +34,28 @@ const BentoInformation = dynamic(
 const focus =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export default function Resume() {
+function initialAnchor(periodStartDay: number) {
+  const day = normalizePeriodStartDay(periodStartDay);
+  if (day === 1) {
+    const now = new Date();
+    return { month: now.getMonth(), year: now.getFullYear() };
+  }
+  const containing = periodContaining(todayBogota(), day);
+  return { month: containing.anchorMonth - 1, year: containing.anchorYear };
+}
+
+export default function Resume({
+  periodStartDay: periodStartDayProp = 1,
+}: {
+  periodStartDay?: number;
+}) {
+  const periodStartDay = normalizePeriodStartDay(periodStartDayProp);
   const { data: accounts, loading: loadingAccounts, setData: setAccounts } = useAccounts();
   const { expenses, loading: loadingExpenses, setExpenses, deleteExpense } = useExpenses();
-  const [periodStartDay, setPeriodStartDay] = useState(1);
   const { salary, loading: loadingSalary, setRefetching } = useSalary(periodStartDay);
   const { data: incomes, deleteIncome, setData: setIncomes } = useIncomes();
-  const [mesActual, setMesActual] = useState(() => new Date().getMonth());
-  const [anioActual, setAnioActual] = useState(() => new Date().getFullYear());
+  const [mesActual, setMesActual] = useState(() => initialAnchor(periodStartDay).month);
+  const [anioActual, setAnioActual] = useState(() => initialAnchor(periodStartDay).year);
   const [tour, setTour] = useState(false);
 
   const monthName = monthNames[mesActual];
@@ -49,30 +63,6 @@ export default function Resume() {
   const activePeriod = isCustomPeriod
     ? periodForAnchor(anioActual, mesActual + 1, periodStartDay)
     : null;
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadPeriodDay() {
-      try {
-        const response = await fetch("/api/get-user");
-        const data = await response.json();
-        const day = response.ok ? normalizePeriodStartDay(data.period_start_day) : 1;
-        if (cancelled) return;
-        setPeriodStartDay(day);
-        if (day !== 1) {
-          const containing = periodContaining(todayBogota(), day);
-          setMesActual(containing.anchorMonth - 1);
-          setAnioActual(containing.anchorYear);
-        }
-      } catch {
-        if (!cancelled) setPeriodStartDay(1);
-      }
-    }
-    loadPeriodDay();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const transactions = [
     ...(Array.isArray(expenses) ? expenses : []),
