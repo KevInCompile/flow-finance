@@ -10,7 +10,7 @@ import { useBoot } from "@/app/components/BootScreen/BootScreen";
 import FinanceEntrance from "@/app/components/FinanceEntrance/FinanceEntrance";
 
 export default function ValidateUser() {
-  const { currency, loading: loadingGetUser, setDataSaved } = useGetUser();
+  const { currency, periodStartDay, loading: loadingGetUser, setDataSaved } = useGetUser();
   const { status } = useSession();
   const router = useRouter();
   const { covered, markProfileReady } = useBoot();
@@ -36,5 +36,5 @@ export default function ValidateUser() {
   if (status !== "authenticated") return null;
   if (loadingGetUser) return covered ? null : <FinanceEntrance leaving={false} />;
   if (!currency) return <ChooseCurrency setDataSaved={setDataSaved} />;
-  return <Resume />;
+  return <Resume periodStartDay={periodStartDay} />;
 }
