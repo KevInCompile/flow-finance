@@ -44,6 +44,17 @@ const MONTHS_SHORT = [
 /** Static product news — newest first after sorting. */
 export const NEWS_ITEMS: NewsItem[] = [
   {
+    id: 'shared-iphone-shortcut',
+    version: '1.19.0',
+    date: '2026-12-29',
+    kind: 'feature',
+    title: 'Instala el atajo de iPhone listo para usar',
+    body: 'Con un token activo puedes instalar el atajo compartido, pegar tu token y activar la automatización de Wallet para enviar pagos en tienda a Por revisar.',
+    where: 'Configuración › Atajo de iPhone',
+    href: '/private/settings',
+    cta: 'Probar',
+  },
+  {
     id: 'custom-period-start',
     version: '1.18.0',
     date: '2026-12-29',
