@@ -13,6 +13,7 @@ export const NOTIFICATION_TYPES = [
   'fixed_expense_charged',
   'fixed_expense_pending',
   'fixed_expense_failed',
+  'shortcut_pending',
 ] as const
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
@@ -142,6 +143,46 @@ export function gmailErrorDedupeKey(now: Date = new Date()): string {
 
 export function goalReachedDedupeKey(goalId: number | string): string {
   return `goal_reached:${goalId}`
+}
+
+export function shortcutPendingDedupeKey(movementId: number | string): string {
+  return `shortcut_pending:${movementId}`
+}
+
+function sanitizeNotificationText(value: string, max: number): string {
+  return String(value || '')
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, max)
+}
+
+function formatCopAmount(amount: number): string {
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
+
+/** Notify owner that a shortcut-staged movement awaits review. Never throws. */
+export async function notifyShortcutPendingMovement(input: {
+  userId: string
+  movementId: number | string
+  merchant: string | null | undefined
+  amount: number
+}): Promise<void> {
+  try {
+    const merchant = sanitizeNotificationText(input.merchant || 'Comercio', 80) || 'Comercio'
+    const amountLabel = formatCopAmount(Number(input.amount) || 0)
+    await createNotification({
+      userId: input.userId,
+      type: 'shortcut_pending',
+      title: 'Movimiento por revisar',
+      body: `${merchant} · ${amountLabel}. Revísalo en Por revisar.`,
+      href: '/private/review',
+      dedupeKey: shortcutPendingDedupeKey(input.movementId),
+    })
+  } catch {}
 }
 
 export async function createNotification(input: CreateNotificationInput): Promise<NotificationRow | null> {

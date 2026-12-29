@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { bogotaDateFromInstant } from '@/lib/gmail/parser/date'
+import { notifyShortcutPendingMovement } from '@/lib/notifications'
 import {
   authenticatePersonalApiToken,
   countPendingMovements,
@@ -121,6 +122,13 @@ export async function POST(request: Request) {
         { status: 200 },
       )
     }
+
+    await notifyShortcutPendingMovement({
+      userId: auth.userId,
+      movementId: staged.row.id,
+      merchant: staged.row.merchant ?? merchant,
+      amount: Number(staged.row.amount),
+    })
 
     return NextResponse.json(
       {
