@@ -30,6 +30,10 @@ export const PRIVATE_PAGE_META = {
     title: 'Por revisar',
     breadcrumb: 'Por revisar',
   },
+  '/private/news': {
+    title: 'Novedades',
+    breadcrumb: 'Novedades',
+  },
 } as const
 
 export const QUICK_LINKS = [

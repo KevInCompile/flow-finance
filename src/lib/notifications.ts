@@ -1,5 +1,8 @@
 import { sql } from '@/lib/db'
 import { bogotaDateFromInstant } from '@/lib/gmail/parser/date'
+import { isSafeInternalHref } from '@/lib/safe-href'
+
+export { isSafeInternalHref }
 
 export const NOTIFICATION_TYPES = [
   'debt_due',
@@ -37,7 +40,6 @@ export type NotificationRow = {
 
 const TITLE_MAX = 200
 const BODY_MAX = 1000
-const HREF_MAX = 500
 const DEDUPE_MAX = 200
 const TYPE_MAX = 50
 
@@ -53,18 +55,6 @@ function assertPlainText(label: string, value: string, max: number): string {
   if (trimmed.length > max) throw new Error(`Validation failed: ${label} is too long`)
   if (/[<>]/.test(trimmed)) throw new Error(`Validation failed: ${label} must be plain text`)
   return trimmed
-}
-
-const SAFE_INTERNAL_HREF_RE = /^\/private\/[a-zA-Z0-9/_-]*(\?[a-zA-Z0-9_=&%.-]*)?$/
-
-/** Strict internal href whitelist: only `/private/...` paths (no open redirects). */
-export function isSafeInternalHref(href: string): boolean {
-  if (href.length === 0 || href.length > HREF_MAX) return false
-  if (/[\x00-\x1f\x7f]/.test(href)) return false
-  if (/%2e|%2f|%5c/i.test(href)) return false
-  if (!SAFE_INTERNAL_HREF_RE.test(href)) return false
-  if (href.includes('//') || href.includes('..')) return false
-  return true
 }
 
 export function sanitizeNotificationHref(href: string | null | undefined): string | null {
