@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import TableTransactions from './TableTransactions'
 import SkeletonTable from '@/app/loaders/SkeletonTable'
 import { Search } from 'lucide-react'
+import { filterTransactionsBySearch } from './filterTransactionsBySearch'
 
 interface WrapperTableProps {
   loadingExpenses: boolean
@@ -27,15 +28,10 @@ export default function WrapperTable({
   const [isDataAgruped, setIsDataAgruped] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
 
-  const filteredTransactions = transactionsFilterForDate.filter((transaction) => {
-    if (searchTerm === '') return true
-    const term = searchTerm.toLowerCase()
-    const byDescription =
-      transaction?.description?.toLowerCase()?.includes(term) ?? false
-    const byCategory =
-      transaction?.categoryname?.toLowerCase()?.includes(term) ?? false
-    return byDescription || byCategory
-  })
+  const filteredTransactions = filterTransactionsBySearch(
+    transactionsFilterForDate,
+    searchTerm,
+  )
 
   const handleAgruped = (e: any) => {
     const value = e.target.checked
