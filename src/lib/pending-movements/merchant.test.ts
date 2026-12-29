@@ -44,4 +44,12 @@ describe('merchantKeyFromFields', () => {
     expect(isGenericMerchantKey('compra bancolombia')).toBe(true)
     expect(isGenericMerchantKey('starbucks')).toBe(false)
   })
+
+  it('treats Davivienda channels as generic', () => {
+    expect(isGenericMerchantKey('app davivienda')).toBe(true)
+    expect(isGenericMerchantKey('llaves bre b')).toBe(true)
+    expect(merchantKeyFromFields('App Davivienda')).toBeNull()
+    expect(merchantKeyFromFields('Llaves Bre-B')).toBeNull()
+    expect(merchantKeyFromFields('PSE P.A. TIENDA EJEMPLO')).toBeTruthy()
+  })
 })

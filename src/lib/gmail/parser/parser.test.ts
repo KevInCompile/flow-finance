@@ -13,8 +13,10 @@ describe('parseColombianAmount', () => {
     expect(parseColombianAmount('$12.500,50')).toBe(12500.5)
   })
 
-  it('parses US-style decimals', () => {
+  it('parses US-style decimals and thousands', () => {
     expect(parseColombianAmount('$1,250.00')).toBe(1250)
+    expect(parseColombianAmount('$104,000')).toBe(104000)
+    expect(parseColombianAmount('$1,525,000')).toBe(1525000)
   })
 
   it('tolerates Wallet-style currency spacing (NBSP / COP)', () => {

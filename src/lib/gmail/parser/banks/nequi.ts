@@ -16,12 +16,12 @@ export const nequiParser: BankParser = {
     const hay = `${from} ${subject} ${body}`.toLowerCase()
     return hay.includes('nequi') || from.toLowerCase().includes('@nequi')
   },
-  parse({ from, subject, body }) {
+  parse({ from, subject, body }, options) {
     const text = `${subject}\n${body}`
     const amount = extractAmount(text)
     if (amount == null) return null
 
-    const date = extractBogotaDate(text)
+    const date = extractBogotaDate(text, options?.receivedAt)
     let direction: ParsedBankTransaction['direction'] = 'expense'
     let description = 'Movimiento Nequi'
     let merchant: string | null = null

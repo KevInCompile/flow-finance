@@ -1,6 +1,6 @@
 /**
  * Parse Colombian-style money strings into a positive number.
- * Accepts: $45.000 | $45.000,50 | COP 1.250.000 | 25000 | 25,000.50
+ * Accepts: $45.000 | $45.000,50 | COP 1.250.000 | $125,000 | 25000 | 25,000.50
  */
 export function parseColombianAmount(raw: string): number | null {
   let text = raw.trim()
@@ -31,8 +31,13 @@ export function parseColombianAmount(raw: string): number | null {
       normalized = text.replace(/,/g, '')
     }
   } else if (lastComma > -1) {
-    const decimals = text.length - lastComma - 1
-    normalized = decimals <= 2 ? text.replace(',', '.') : text.replace(/,/g, '')
+    // US thousands: 125,000 or 1,525,000 — groups of 3 after commas
+    if (/^\d{1,3}(,\d{3})+$/.test(text)) {
+      normalized = text.replace(/,/g, '')
+    } else {
+      const decimals = text.length - lastComma - 1
+      normalized = decimals <= 2 ? text.replace(',', '.') : text.replace(/,/g, '')
+    }
   } else if (lastDot > -1) {
     const decimals = text.length - lastDot - 1
     // Colombian thousands: 45.000 or 1.250.000
@@ -52,13 +57,22 @@ export function parseColombianAmount(raw: string): number | null {
   return negative ? value : value
 }
 
-/** Prefer full Colombian thousands groups before shorter digit runs. */
+/**
+ * Prefer full thousands groups (dot or comma) before short decimal runs.
+ * The old `$` + `\d+(?:,\d{1,2})?` pattern truncated `$125,000` → `125,00` → 125.
+ */
 const AMOUNT_PATTERNS: RegExp[] = [
+  // US-style thousands with $ / COP: $1,525,000 | $104,000 | $238,041.50
+  /(?:COP|\$)\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)/gi,
+  /(?:valor(?:\s+transacci[oó]n)?|monto|por|de)\s*:?\s*(?:de\s+)?(?:COP|\$)?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)/gi,
+  // Colombian thousands with $ / COP: $45.000 | COP 1.250.000
   /(?:COP|\$)\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/gi,
-  /(?:valor|monto|por|de)\s*(?:de\s+)?(?:COP|\$)?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/gi,
+  /(?:valor(?:\s+transacci[oó]n)?|monto|por|de)\s*:?\s*(?:de\s+)?(?:COP|\$)?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/gi,
+  /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)/g,
   /(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/g,
-  /(?:COP|\$)\s*(\d+(?:,\d{1,2})?(?:\.\d{1,2})?)/gi,
-  /(?:valor|monto|por|de)\s*(?:de\s+)?(?:COP|\$)?\s*(\d+(?:[.,]\d{1,2})?)/gi,
+  // Shorter amounts without thousands groups: $12.50 | $12,5 | 25000
+  /(?:COP|\$)\s*(\d+(?:[.,]\d{1,2})?)/gi,
+  /(?:valor(?:\s+transacci[oó]n)?|monto|por|de)\s*:?\s*(?:de\s+)?(?:COP|\$)?\s*(\d+(?:[.,]\d{1,2})?)/gi,
 ]
 
 export function extractAmount(text: string): number | null {

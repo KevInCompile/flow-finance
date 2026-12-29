@@ -36,18 +36,26 @@ const GENERIC_MERCHANT_KEYS = new Set([
   'transferencia bre b',
   'transferencia bre-b',
   'bre b',
+  'llaves bre b',
+  'llaves bre-b',
+  'app davivienda',
+  'internet',
+  'en internet',
   'bancolombia',
   'davivienda',
   'nequi',
+  'daviplata',
 ])
 
 export function isGenericMerchantKey(key: string | null | undefined): boolean {
   if (!key) return true
   if (GENERIC_MERCHANT_KEYS.has(key)) return true
   // Prefix/suffix-only bank labels: "compra x", "pago x" where x is a bank name
-  if (/^(compra|pago|abono|transferencia|movimiento) (bancolombia|davivienda|nequi)$/.test(key)) {
+  if (/^(compra|pago|abono|transferencia|movimiento|descuento) (bancolombia|davivienda|nequi)$/.test(key)) {
     return true
   }
+  if (/^(app|llaves) (davivienda|bre b|bre-b)$/.test(key)) return true
+  if (/^llaves bre[\s-]?b$/.test(key)) return true
   return false
 }
 
