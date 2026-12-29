@@ -17,12 +17,12 @@ const sample = [
     value: 14500,
   },
   {
-    id: 3,
+    id: 1,
     type_income: 'Salario',
     value: 3200000,
   },
   {
-    id: 4,
+    id: 2,
     type_income: 'Freelance',
     value: 450000,
   },
@@ -33,20 +33,17 @@ const sample = [
     categoryname: 'Casa',
     value: 210000,
   },
-  {
-    id: 6,
-    type_income: 'Venta casa playa',
-    value: 120000,
-  },
 ]
 
 describe('filterTransactionsBySearch', () => {
   it('hides non-matching incomes when searching an expense category', () => {
     const filtered = filterTransactionsBySearch(sample, 'casa')
 
-    expect(filtered.map((item) => item.id)).toEqual([1, 5, 6])
-    expect(filtered.some((item) => item.type_income === 'Salario')).toBe(false)
-    expect(filtered.some((item) => item.type_income === 'Freelance')).toBe(false)
+    expect(filtered).toEqual([
+      expect.objectContaining({ id: 1, type: 'expense', categoryname: 'Casa' }),
+      expect.objectContaining({ id: 5, type: 'expense', categoryname: 'Casa' }),
+    ])
+    expect(filtered.some((item) => item.type_income)).toBe(false)
   })
 
   it('keeps incomes whose name matches the search term', () => {
