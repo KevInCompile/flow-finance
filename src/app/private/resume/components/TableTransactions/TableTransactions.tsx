@@ -12,6 +12,7 @@ import { formatCurrency } from '../../utils/formatPrice'
 import { DataAgruped } from '../../models/ExpensesIncomesModel'
 import { Transactions } from './models'
 import { handleDeleteTransaction } from '../function/handleDeleteTransaction'
+import { transactionRowKey } from './transactionRowKey'
 
 const SHORT_MONTHS = [
   'ene',
@@ -123,7 +124,7 @@ export default function TableTransactions(props: Transactions) {
               const name = isExpense ? item?.categoryname : 'Ingresos'
               const movements = item?.details?.length ?? 1
               return (
-                <div className="listTable border-b border-[#343034] last:border-b-0" key={item.id}>
+                <div className="listTable border-b border-[#343034] last:border-b-0" key={transactionRowKey(item)}>
                   <Dialog>
                     <DialogTrigger asChild>
                       <button
@@ -182,7 +183,7 @@ export default function TableTransactions(props: Transactions) {
                             detalle.description ?? detalle.type_income ?? 'Movimiento'
                           return (
                             <div
-                              key={detalle.id}
+                              key={transactionRowKey(detalle)}
                               className="flex items-center justify-between gap-3 border-b border-[#343034] pb-2 last:border-0"
                             >
                               <div className="min-w-0">
@@ -249,7 +250,7 @@ export default function TableTransactions(props: Transactions) {
               return (
                 <div
                   className="border-b border-[#343034] last:border-b-0"
-                  key={item.id}
+                  key={transactionRowKey(item)}
                 >
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 md:grid-cols-4 md:gap-3">
                     <div className="flex min-w-0 items-center gap-2">

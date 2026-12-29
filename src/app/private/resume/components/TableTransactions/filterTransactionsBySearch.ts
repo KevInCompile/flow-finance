@@ -8,8 +8,7 @@ function fieldMatches(value: string | null | undefined, term: string): boolean {
   return value?.toLowerCase().includes(term) ?? false
 }
 
-/** Match the same fields the transactions list shows for name/category. */
-export function transactionMatchesSearch(
+function transactionMatchesSearch(
   transaction: SearchableTransaction,
   searchTerm: string,
 ): boolean {
