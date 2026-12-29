@@ -214,7 +214,7 @@ export default function ShortcutSection() {
             href="https://www.icloud.com/shortcuts/cfbe3bfa84674d7ea3a5c0df05e97a80"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] w-fit items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309]"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309] transition-colors hover:bg-[#e5b81a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-fit"
           >
             Instalar atajo
           </a>
@@ -226,13 +226,13 @@ export default function ShortcutSection() {
               bloque de Texto por tu token.
             </li>
             <li>
-              Expande el disparador de arriba, activa la automatización (las compartidas llegan
-              apagadas) y deja la confirmación antes de ejecutar desactivada.
+              Toca la flecha del bloque «Cuando se use…» y activa la automatización. Llega apagada.
+              Si te ofrece pedir confirmación antes de ejecutar, déjala desactivada.
             </li>
           </ol>
           <p className="text-sm text-[#b7b0bc]">
-            Ejecutarlo a mano falla porque no hay un pago. El disparador se activa con pagos en
-            tienda (tap).
+            Funciona con los pagos que haces acercando el iPhone al datáfono. Si lo ejecutas a mano
+            va a dar error, porque no hay un pago.
           </p>
         </div>
       ) : null}
