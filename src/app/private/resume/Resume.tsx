@@ -16,6 +16,15 @@ import AiAdvice from "./components/AiAdvice/AiAdvice";
 import ReviewBanner from "./components/ReviewBanner";
 import NewsWelcomeBanner from "./components/NewsWelcomeBanner";
 import VisualizerSavingGoals from "../saving-goals/components/visualizer-resume";
+import { todayBogota } from "@/lib/fixed-expenses/dates";
+import {
+  formatPeriodRange,
+  isDateInPeriod,
+  normalizePeriodStartDay,
+  periodContaining,
+  periodForAnchor,
+  shiftPeriod,
+} from "@/lib/period";
 
 const BentoInformation = dynamic(
   () => import("./components/BentoInformation/BentoInformation"),
@@ -28,17 +37,41 @@ const focus =
 export default function Resume() {
   const { data: accounts, loading: loadingAccounts, setData: setAccounts } = useAccounts();
   const { expenses, loading: loadingExpenses, setExpenses, deleteExpense } = useExpenses();
-  const { salary, loading: loadingSalary, setRefetching } = useSalary();
+  const [periodStartDay, setPeriodStartDay] = useState(1);
+  const { salary, loading: loadingSalary, setRefetching } = useSalary(periodStartDay);
   const { data: incomes, deleteIncome, setData: setIncomes } = useIncomes();
-  const [mesActual, setMesActual] = useState(0);
-  const [anioActual, setAnioActual] = useState(new Date().getFullYear());
+  const [mesActual, setMesActual] = useState(() => new Date().getMonth());
+  const [anioActual, setAnioActual] = useState(() => new Date().getFullYear());
   const [tour, setTour] = useState(false);
 
-  const currentDate = new Date();
   const monthName = monthNames[mesActual];
+  const isCustomPeriod = periodStartDay !== 1;
+  const activePeriod = isCustomPeriod
+    ? periodForAnchor(anioActual, mesActual + 1, periodStartDay)
+    : null;
 
   useEffect(() => {
-    setMesActual(currentDate.getMonth());
+    let cancelled = false;
+    async function loadPeriodDay() {
+      try {
+        const response = await fetch("/api/get-user");
+        const data = await response.json();
+        const day = response.ok ? normalizePeriodStartDay(data.period_start_day) : 1;
+        if (cancelled) return;
+        setPeriodStartDay(day);
+        if (day !== 1) {
+          const containing = periodContaining(todayBogota(), day);
+          setMesActual(containing.anchorMonth - 1);
+          setAnioActual(containing.anchorYear);
+        }
+      } catch {
+        if (!cancelled) setPeriodStartDay(1);
+      }
+    }
+    loadPeriodDay();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const transactions = [
@@ -49,48 +82,73 @@ export default function Resume() {
   const transactionsFilterForDate = transactions
     .filter((gasto) => {
       if (typeof gasto.date_register !== "string") return false;
-      const [year, month] = gasto.date_register.split("-");
-      return parseInt(year) === anioActual && parseInt(month) - 1 === mesActual;
-    })
-    .sort(
-      (a, b) =>
-        new Date(b.date_register).getTime() - new Date(a.date_register).getTime(),
-    );
-
-  const cambiarMes = (direccion: string) => {
-    setMesActual((prevMes) => {
-      if (direccion === "anterior") {
-        return prevMes === 0 ? 11 : prevMes - 1;
-      } else {
-        return prevMes === 11 ? 0 : prevMes + 1;
+      if (!isCustomPeriod) {
+        const [year, month] = gasto.date_register.split("-");
+        return parseInt(year) === anioActual && parseInt(month) - 1 === mesActual;
       }
+      if (!activePeriod) return false;
+      return isDateInPeriod(gasto.date_register, activePeriod.start, activePeriod.end);
+    })
+    .sort((a, b) => {
+      const left = String(a.date_register).slice(0, 10);
+      const right = String(b.date_register).slice(0, 10);
+      return right.localeCompare(left);
     });
-    if (mesActual === 0 && direccion === "anterior") {
-      setAnioActual((prevAnio) => prevAnio - 1);
-    } else if (mesActual === 11 && direccion === "siguiente") {
-      setAnioActual((prevAnio) => prevAnio + 1);
+
+  const cambiarMes = (direccion: "anterior" | "siguiente") => {
+    if (!isCustomPeriod) {
+      setMesActual((prevMes) => {
+        if (direccion === "anterior") {
+          return prevMes === 0 ? 11 : prevMes - 1;
+        }
+        return prevMes === 11 ? 0 : prevMes + 1;
+      });
+      if (mesActual === 0 && direccion === "anterior") {
+        setAnioActual((prevAnio) => prevAnio - 1);
+      } else if (mesActual === 11 && direccion === "siguiente") {
+        setAnioActual((prevAnio) => prevAnio + 1);
+      }
+      return;
     }
+
+    const next = shiftPeriod(anioActual, mesActual + 1, periodStartDay, direccion);
+    setAnioActual(next.anchorYear);
+    setMesActual(next.anchorMonth - 1);
   };
+
+  const periodLabel = !isCustomPeriod
+    ? `${monthName} ${anioActual}`
+    : activePeriod
+      ? formatPeriodRange(activePeriod.start, activePeriod.end)
+      : `${monthName} ${anioActual}`;
+
+  const prevLabel = isCustomPeriod ? "Periodo anterior" : "Mes anterior";
+  const nextLabel = isCustomPeriod ? "Periodo siguiente" : "Mes siguiente";
+  const adviceLabel = !isCustomPeriod
+    ? monthName
+    : activePeriod
+      ? formatPeriodRange(activePeriod.start, activePeriod.end)
+      : monthName;
 
   const periodControls = (
     <div className="flex shrink-0 items-center">
       <button
         type="button"
         className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-[10px] text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] lg:min-h-[38px] lg:min-w-0 ${focus}`}
-        title="Mes anterior"
-        aria-label="Mes anterior"
+        title={prevLabel}
+        aria-label={prevLabel}
         onClick={() => cambiarMes("anterior")}
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
-      <span className="px-3 text-[13px] font-semibold tabular-nums text-[#f5f2f6]">
-        {monthName} {anioActual}
+      <span className="max-w-[200px] truncate px-3 text-center text-[13px] font-semibold tabular-nums text-[#f5f2f6] sm:max-w-none">
+        {periodLabel}
       </span>
       <button
         type="button"
         className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-[10px] text-[#f5f2f6] transition-colors hover:bg-[#2e2e2e] lg:min-h-[38px] lg:min-w-0 ${focus}`}
-        title="Mes siguiente"
-        aria-label="Mes siguiente"
+        title={nextLabel}
+        aria-label={nextLabel}
         onClick={() => cambiarMes("siguiente")}
       >
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -106,7 +164,7 @@ export default function Resume() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="text-[30px] font-bold leading-[1.12] tracking-[-0.03em] text-[#f5f2f6] lg:text-[36px]">
-                  Balance de {monthName}
+                  {isCustomPeriod ? "Tu balance" : `Balance de ${monthName}`}
                 </h1>
                 <button
                   type="button"
@@ -137,7 +195,9 @@ export default function Resume() {
             <div className="hidden lg:block">{periodControls}</div>
           </div>
 
-          <div className="flex justify-between lg:hidden">{periodControls}</div>
+          <div className={`flex lg:hidden ${isCustomPeriod ? "justify-center" : "justify-between"}`}>
+            {periodControls}
+          </div>
         </div>
 
         <ReviewBanner />
@@ -153,6 +213,7 @@ export default function Resume() {
                 setAccounts={setAccounts}
                 loadingAccounts={loadingAccounts}
                 setExpenses={setExpenses}
+                periodStartDay={periodStartDay}
               />
             </div>
             <div className="order-3 min-w-0 lg:order-none">
@@ -175,7 +236,8 @@ export default function Resume() {
             <div className="order-4 min-w-0 lg:order-none">
               <AiAdvice
                 transactions={transactionsFilterForDate}
-                monthName={monthName}
+                monthName={adviceLabel}
+                isCustomPeriod={isCustomPeriod}
               />
             </div>
           </div>
