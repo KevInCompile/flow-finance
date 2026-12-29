@@ -49,6 +49,11 @@ const TYPE_VISUALS: Record<string, NotificationVisual> = {
     chipClass: 'bg-[#2b2021] text-[#f87171]',
     ctaLabel: 'Revisar gasto fijo',
   },
+  shortcut_pending: {
+    icon: 'Wallet',
+    chipClass: 'bg-[#213126] text-[#4ade80]',
+    ctaLabel: 'Revisar',
+  },
 }
 
 const FALLBACK_VISUAL: NotificationVisual = {

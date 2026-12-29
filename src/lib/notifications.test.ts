@@ -17,7 +17,10 @@ import {
   isWithinDebtDueWindow,
   materializeUpcomingDebtNotifications,
   nextDebtPayYmd,
+  notifyShortcutPendingMovement,
   sanitizeNotificationHref,
+  sanitizeNotificationText,
+  shortcutPendingDedupeKey,
 } from './notifications'
 
 function result(rows: unknown[] = [], rowCount = rows.length) {
@@ -68,6 +71,7 @@ describe('debt due window and dedupe', () => {
     expect(debtDueDedupeKey(7, '2024-06-12')).toBe('debt_due:7:2024-06')
     expect(goalReachedDedupeKey(3)).toBe('goal_reached:3')
     expect(gmailErrorDedupeKey(new Date('2024-06-10T17:00:00Z'))).toBe('gmail_error:2024-06-10')
+    expect(shortcutPendingDedupeKey(11)).toBe('shortcut_pending:11')
   })
 
   it('materializes debt_due only once per debt/month via ON CONFLICT', async () => {
@@ -210,5 +214,59 @@ describe('createNotification validation', () => {
     expect(row).toBeNull()
     const text = queryMock.mock.calls[0][0].join('?')
     expect(text).toMatch(/ON CONFLICT \(user_id, dedupe_key\) WHERE dedupe_key IS NOT NULL/)
+  })
+})
+
+describe('notifyShortcutPendingMovement', () => {
+  beforeEach(() => {
+    queryMock.mockReset()
+  })
+
+  it('creates a Spanish review notification with sanitized merchant and per-movement dedupe', async () => {
+    queryMock.mockResolvedValueOnce(result([{ id: 1, type: 'shortcut_pending' }]))
+
+    await notifyShortcutPendingMovement({
+      userId: 'user-a',
+      movementId: 11,
+      merchant: 'Exito <script>\u0000\u0007',
+      amount: 18000,
+    })
+
+    const insertCall = queryMock.mock.calls[0]
+    const sqlText = insertCall[0].join('?')
+    expect(sqlText).toContain('ON CONFLICT')
+    expect(insertCall.slice(1)).toEqual(
+      expect.arrayContaining([
+        'user-a',
+        'shortcut_pending',
+        'Movimiento por revisar',
+        expect.stringMatching(/Exito script/),
+        '/private/review',
+        'shortcut_pending:11',
+      ]),
+    )
+    const body = insertCall[4] as string
+    expect(body).toContain('18.000')
+    expect(body).toMatch(/Por revisar/)
+    expect(body).not.toContain('<')
+    expect(body).not.toContain('>')
+    expect(body).not.toMatch(/[\u0000-\u001f\u007f]/)
+  })
+
+  it('strips angle brackets and control characters from notification text', () => {
+    expect(sanitizeNotificationText('Cafe\u0000 <X>\u007f', 80)).toBe('Cafe X')
+    expect(sanitizeNotificationText('  Ok  ', 80)).toBe('Ok')
+  })
+
+  it('swallows create failures so ingestion is never blocked', async () => {
+    queryMock.mockRejectedValueOnce(new Error('db down'))
+    await expect(
+      notifyShortcutPendingMovement({
+        userId: 'user-a',
+        movementId: 11,
+        merchant: 'Exito',
+        amount: 18000,
+      }),
+    ).resolves.toBeUndefined()
   })
 })

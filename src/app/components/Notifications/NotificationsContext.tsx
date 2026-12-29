@@ -11,15 +11,16 @@ import {
   type ReactNode,
 } from 'react'
 import type { NotificationRow } from '@/lib/notifications'
+import {
+  BACKGROUND_REFRESH_MIN_INTERVAL_MS,
+  shouldApplyBackgroundResult,
+  shouldSkipBackgroundRefresh,
+  type RefreshOptions,
+} from './notifications-refresh'
 
 type NotificationsResponse = {
   items: NotificationRow[]
   unreadCount: number
-}
-
-type RefreshOptions = {
-  unreadOnly?: boolean
-  limit?: number
 }
 
 type NotificationsContextValue = {
@@ -35,6 +36,8 @@ type NotificationsContextValue = {
 const NotificationsContext = createContext<NotificationsContextValue | null>(
   null,
 )
+
+const DEFAULT_OPTIONS: RefreshOptions = { limit: 20 }
 
 async function fetchNotifications(
   options: RefreshOptions = {},
@@ -67,6 +70,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const requestIdRef = useRef(0)
   const itemsRef = useRef(items)
   const unreadCountRef = useRef(unreadCount)
+  const lastOptionsRef = useRef<RefreshOptions>({ ...DEFAULT_OPTIONS })
+  const foregroundInFlightRef = useRef(false)
+  const lastBackgroundAtRef = useRef(0)
 
   useEffect(() => {
     mountedRef.current = true
@@ -84,11 +90,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [unreadCount])
 
   const refresh = useCallback(async (options?: RefreshOptions) => {
+    const resolved = options ?? lastOptionsRef.current
+    lastOptionsRef.current = { ...resolved }
     const requestId = ++requestIdRef.current
+    foregroundInFlightRef.current = true
     setLoading(true)
     setError(null)
     try {
-      const data = await fetchNotifications(options)
+      const data = await fetchNotifications(resolved)
       if (!mountedRef.current || requestId !== requestIdRef.current) return
       setItems(data.items)
       itemsRef.current = data.items
@@ -98,15 +107,64 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       if (!mountedRef.current || requestId !== requestIdRef.current) return
       setError(err instanceof Error ? err.message : 'Error desconocido')
     } finally {
+      if (requestId === requestIdRef.current) {
+        foregroundInFlightRef.current = false
+      }
       if (mountedRef.current && requestId === requestIdRef.current) {
         setLoading(false)
       }
     }
   }, [])
 
+  const refreshInBackground = useCallback(async () => {
+    const now = Date.now()
+    if (
+      shouldSkipBackgroundRefresh({
+        foregroundInFlight: foregroundInFlightRef.current,
+        lastBackgroundAt: lastBackgroundAtRef.current,
+        now,
+        minIntervalMs: BACKGROUND_REFRESH_MIN_INTERVAL_MS,
+      })
+    ) {
+      return
+    }
+    lastBackgroundAtRef.current = now
+    const startRequestId = requestIdRef.current
+    const options = { ...lastOptionsRef.current }
+    try {
+      const data = await fetchNotifications(options)
+      if (
+        !shouldApplyBackgroundResult({
+          mounted: mountedRef.current,
+          startRequestId,
+          currentRequestId: requestIdRef.current,
+          foregroundInFlight: foregroundInFlightRef.current,
+        })
+      ) {
+        return
+      }
+      setItems(data.items)
+      itemsRef.current = data.items
+      unreadCountRef.current = data.unreadCount
+      setUnreadCount(data.unreadCount)
+    } catch {
+      // Keep the current list and error state on background failure.
+    }
+  }, [])
+
   useEffect(() => {
-    void refresh({ limit: 20 })
+    void refresh({ ...DEFAULT_OPTIONS })
   }, [refresh])
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshInBackground()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [refreshInBackground])
 
   const markRead = useCallback(async (id: number) => {
     const previous = itemsRef.current.find((item) => item.id === id)

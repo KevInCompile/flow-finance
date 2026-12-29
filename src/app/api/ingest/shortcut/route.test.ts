@@ -5,6 +5,7 @@ const authenticateMock = vi.fn()
 const stagePendingMovementMock = vi.fn()
 const countPendingMovementsMock = vi.fn()
 const resolveShortcutAccountIdMock = vi.fn()
+const notifyShortcutPendingMovementMock = vi.fn()
 
 vi.mock('@/lib/pending-movements', async () => {
   const { parseWalletCopAmountText } = await import('@/lib/pending-movements/wallet-amount')
@@ -18,6 +19,11 @@ vi.mock('@/lib/pending-movements', async () => {
   }
 })
 
+vi.mock('@/lib/notifications', () => ({
+  notifyShortcutPendingMovement: (...args: unknown[]) =>
+    notifyShortcutPendingMovementMock(...args),
+}))
+
 describe('POST /api/ingest/shortcut', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -26,6 +32,8 @@ describe('POST /api/ingest/shortcut', () => {
     stagePendingMovementMock.mockReset()
     countPendingMovementsMock.mockReset()
     resolveShortcutAccountIdMock.mockReset()
+    notifyShortcutPendingMovementMock.mockReset()
+    notifyShortcutPendingMovementMock.mockResolvedValue(undefined)
     authenticateMock.mockResolvedValue({ userId: 'user-a', tokenId: 1 })
     countPendingMovementsMock.mockResolvedValue(0)
     resolveShortcutAccountIdMock.mockResolvedValue(3)
@@ -112,6 +120,59 @@ describe('POST /api/ingest/shortcut', () => {
         cardHint: 'Apple Pay *1234',
       }),
     )
+    expect(notifyShortcutPendingMovementMock).toHaveBeenCalledWith({
+      userId: 'user-a',
+      movementId: 11,
+      merchant: 'Exito',
+      amount: 18000,
+    })
+  })
+
+  it('notifies on possible duplicates and skips notification when staging is skipped', async () => {
+    stagePendingMovementMock.mockResolvedValueOnce({
+      kind: 'duplicate_flagged',
+      row: {
+        id: 22,
+        amount: 5000,
+        merchant: 'Cafe',
+        movement_date: '2024-06-11',
+        status: 'pending',
+        possible_duplicate_of: 9,
+      },
+    })
+    const { POST } = await import('./route')
+    const flagged = await POST(
+      new Request('http://localhost/api/ingest/shortcut', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer gf_token' },
+        body: JSON.stringify({ amount: '5000', merchant: 'Cafe' }),
+      }),
+    )
+    expect(flagged.status).toBe(201)
+    expect(await flagged.json()).toEqual(
+      expect.objectContaining({ message: 'possible_duplicate' }),
+    )
+    expect(notifyShortcutPendingMovementMock).toHaveBeenCalledWith({
+      userId: 'user-a',
+      movementId: 22,
+      merchant: 'Cafe',
+      amount: 5000,
+    })
+
+    notifyShortcutPendingMovementMock.mockClear()
+    stagePendingMovementMock.mockResolvedValueOnce({
+      kind: 'skipped',
+      reason: 'external_id',
+    })
+    const skipped = await POST(
+      new Request('http://localhost/api/ingest/shortcut', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer gf_token' },
+        body: JSON.stringify({ amount: '5000', merchant: 'Cafe' }),
+      }),
+    )
+    expect(skipped.status).toBe(200)
+    expect(notifyShortcutPendingMovementMock).not.toHaveBeenCalled()
   })
 
   it('rejects negative, USD, and letter-junk amount text with 400', async () => {
