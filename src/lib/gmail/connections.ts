@@ -163,7 +163,8 @@ export async function updateGmailSettings(
 
   if (categoryId != null) {
     const { rows } = await sql`
-      SELECT id FROM categories WHERE id = ${categoryId} AND user_id = ${userId}
+      SELECT id FROM categories
+      WHERE id = ${categoryId} AND user_id = ${userId} AND type = 'expense'
     `
     if (!rows[0]) throw new Error('La categoría no pertenece a este usuario')
   }

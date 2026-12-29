@@ -40,6 +40,7 @@ describe('notification visual mapping', () => {
       chipClass: 'bg-[#213126] text-[#4ade80]',
       ctaLabel: 'Ver movimientos',
     })
+    expect(getNotificationVisual('gmail_sync', '/private/review').ctaLabel).toBe('Revisar')
     expect(getNotificationVisual('gmail_error')).toEqual({
       icon: 'MailWarning',
       chipClass: 'bg-[#2b2021] text-[#f87171]',

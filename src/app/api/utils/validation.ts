@@ -216,6 +216,70 @@ export const fixedExpenseConfirmSchema = z.object({
   amount: finitePositive.optional(),
 })
 
+export const pendingMovementUpdateSchema = z
+  .object({
+    amount: finitePositive.optional(),
+    description: z
+      .string()
+      .trim()
+      .max(100)
+      .refine((value) => !/[<>]/.test(value), { message: 'Invalid description' })
+      .optional(),
+    movementDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
+      .refine(isRealCalendarYmd, { message: 'Invalid date' })
+      .optional(),
+    accountId: z.coerce.number().int().positive().nullable().optional(),
+    categoryId: z.coerce.number().int().positive().nullable().optional(),
+    merchant: z
+      .string()
+      .trim()
+      .max(100)
+      .nullable()
+      .optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'Empty update' })
+
+export const shortcutIngestSchema = z.object({
+  amount: z.union([z.string().trim().min(1).max(40), z.number()]),
+  merchant: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .refine((value) => !/[<>]/.test(value), { message: 'Invalid merchant' }),
+  card: z.string().trim().max(32).optional().nullable(),
+  date: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
+    .refine(isRealCalendarYmd, { message: 'Invalid date' })
+    .optional()
+    .nullable(),
+})
+
+export const pendingMovementConfirmSchema = z.object({
+  amount: finitePositive.optional(),
+  description: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((value) => !/[<>]/.test(value), { message: 'Invalid description' })
+    .optional(),
+  movementDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
+    .refine(isRealCalendarYmd, { message: 'Invalid date' })
+    .optional(),
+  accountId: z.coerce.number().int().positive().optional(),
+  categoryId: z.coerce.number().int().positive().nullable().optional(),
+  merchant: z.string().trim().max(100).nullable().optional(),
+  acceptPossibleDuplicate: z.boolean().optional(),
+})
+
 export function parseOrThrow<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data)
   if (!result.success) {

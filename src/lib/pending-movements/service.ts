@@ -1,0 +1,693 @@
+import { sql, withTransaction, type Sql } from '@/lib/db'
+import { rememberMerchantCategory, suggestCategory } from './category'
+import {
+  decideDedupe,
+  findDedupeCandidates,
+  mapPendingRow,
+  merchantKeyFromFields,
+} from './dedupe'
+import { extractMerchantFromDescription } from './merchant'
+import type {
+  PendingMovementPublic,
+  PendingMovementRow,
+  PossibleDuplicateInfo,
+  StageMovementInput,
+  StageMovementResult,
+} from './types'
+
+function toPublic(
+  row: PendingMovementRow,
+  extras: {
+    accountName?: string | null
+    categoryName?: string | null
+    possibleDuplicate?: PossibleDuplicateInfo | null
+  } = {},
+): PendingMovementPublic {
+  return {
+    id: row.id,
+    direction: row.direction,
+    amount: Number(row.amount),
+    description: row.description,
+    merchant: row.merchant,
+    movementDate: row.movement_date,
+    accountId: row.account_id,
+    accountName: extras.accountName ?? null,
+    categoryId: row.category_id,
+    categoryName: extras.categoryName ?? null,
+    categorySource: row.category_source,
+    source: row.source,
+    cardHint: row.card_hint,
+    status: row.status,
+    possibleDuplicateOf: row.possible_duplicate_of,
+    possibleDuplicate: extras.possibleDuplicate ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function toPendingPublic(row: PendingMovementRow): PendingMovementPublic {
+  return toPublic(row)
+}
+
+async function loadNameExtras(
+  query: Sql,
+  row: PendingMovementRow,
+): Promise<{
+  accountName: string | null
+  categoryName: string | null
+  possibleDuplicate: PossibleDuplicateInfo | null
+}> {
+  let accountName: string | null = null
+  let categoryName: string | null = null
+  let possibleDuplicate: PossibleDuplicateInfo | null = null
+
+  if (row.account_id != null) {
+    const account = await query`
+      SELECT name FROM accounts
+      WHERE id = ${row.account_id} AND user_id = ${row.user_id}
+      LIMIT 1
+    `
+    accountName = account.rows[0] ? String(account.rows[0].name) : null
+  }
+
+  if (row.category_id != null) {
+    const category = await query`
+      SELECT name FROM categories
+      WHERE id = ${row.category_id} AND user_id = ${row.user_id}
+      LIMIT 1
+    `
+    categoryName = category.rows[0] ? String(category.rows[0].name) : null
+  }
+
+  if (row.possible_duplicate_of != null) {
+    const dup = await query`
+      SELECT id, description, amount, movement_date, status
+      FROM pending_movements
+      WHERE id = ${row.possible_duplicate_of} AND user_id = ${row.user_id}
+      LIMIT 1
+    `
+    if (dup.rows[0]) {
+      possibleDuplicate = {
+        id: Number(dup.rows[0].id),
+        description: String(dup.rows[0].description ?? ''),
+        amount: Number(dup.rows[0].amount),
+        movementDate: String(dup.rows[0].movement_date).slice(0, 10),
+        status: String(dup.rows[0].status) as PendingMovementRow['status'],
+      }
+    } else {
+      possibleDuplicate = {
+        id: row.possible_duplicate_of,
+        description: '',
+        amount: 0,
+        movementDate: '',
+        status: 'confirmed',
+      }
+    }
+  }
+
+  return { accountName, categoryName, possibleDuplicate }
+}
+
+async function alreadyKnownExternalId(
+  query: Sql,
+  userId: string,
+  externalId: string,
+): Promise<boolean> {
+  const pending = await query`
+    SELECT id FROM pending_movements
+    WHERE user_id = ${userId} AND external_id = ${externalId}
+    LIMIT 1
+  `
+  if (pending.rows[0]) return true
+
+  const expense = await query`
+    SELECT id FROM expenses
+    WHERE user_id = ${userId} AND external_id = ${externalId}
+    LIMIT 1
+  `
+  if (expense.rows[0]) return true
+
+  const income = await query`
+    SELECT id FROM incomes
+    WHERE user_id = ${userId} AND external_id = ${externalId}
+    LIMIT 1
+  `
+  return Boolean(income.rows[0])
+}
+
+export type StagePendingOptions = StageMovementInput & {
+  defaultCategoryId?: number | null
+}
+
+export async function stagePendingMovement(
+  input: StagePendingOptions,
+): Promise<StageMovementResult> {
+  return withTransaction(async (query) => {
+    if (!Number.isFinite(input.amount) || input.amount <= 0) {
+      return { kind: 'skipped', reason: 'invalid' }
+    }
+
+    const description = String(input.description || '').trim().slice(0, 100)
+    const merchant =
+      (input.merchant && String(input.merchant).trim().slice(0, 100)) ||
+      extractMerchantFromDescription(description)
+    const merchantKey = merchantKeyFromFields(merchant, description)
+    const movementDate = String(input.movementDate).slice(0, 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(movementDate)) {
+      return { kind: 'skipped', reason: 'invalid' }
+    }
+
+    const externalId = input.externalId?.trim() || null
+    if (externalId && (await alreadyKnownExternalId(query, input.userId, externalId))) {
+      return { kind: 'skipped', reason: 'external_id' }
+    }
+
+    const candidates = await findDedupeCandidates(query, {
+      userId: input.userId,
+      direction: input.direction,
+      amount: input.amount,
+      movementDate,
+    })
+    const decision = decideDedupe({
+      source: input.source,
+      merchantKey,
+      candidates,
+    })
+    if (decision.action === 'skip') {
+      return { kind: 'skipped', reason: 'duplicate' }
+    }
+
+    let categoryId = input.categoryId ?? null
+    let categorySource = input.categorySource ?? null
+    if (categoryId == null) {
+      const suggestion = await suggestCategory(query, {
+        userId: input.userId,
+        direction: input.direction,
+        description,
+        merchant,
+        merchantKey,
+        amount: input.amount,
+        defaultCategoryId: input.defaultCategoryId ?? null,
+      })
+      categoryId = suggestion.categoryId
+      categorySource = suggestion.source
+    }
+
+    const possibleDuplicateOf = decision.action === 'flag' ? decision.matchId : null
+
+    try {
+      const inserted = await query`
+        INSERT INTO pending_movements (
+          user_id, direction, amount, description, merchant, merchant_key,
+          movement_date, account_id, category_id, category_source,
+          source, external_id, card_hint, possible_duplicate_of
+        )
+        VALUES (
+          ${input.userId},
+          ${input.direction},
+          ${input.amount},
+          ${description || merchant || 'Movimiento'},
+          ${merchant},
+          ${merchantKey},
+          ${movementDate},
+          ${input.accountId ?? null},
+          ${categoryId},
+          ${categorySource},
+          ${input.source},
+          ${externalId},
+          ${input.cardHint?.slice(0, 32) ?? null},
+          ${possibleDuplicateOf}
+        )
+        RETURNING *
+      `
+      const row = mapPendingRow(inserted.rows[0] as Record<string, unknown>)
+      if (possibleDuplicateOf != null) {
+        return { kind: 'duplicate_flagged', row }
+      }
+      return { kind: 'created', row }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ''
+      if (externalId && /unique|duplicate/i.test(message)) {
+        return { kind: 'skipped', reason: 'external_id' }
+      }
+      throw error
+    }
+  })
+}
+
+export async function listPendingMovements(
+  userId: string,
+  options: { status?: 'pending' | 'all' } = {},
+): Promise<PendingMovementPublic[]> {
+  const status = options.status ?? 'pending'
+  const result =
+    status === 'all'
+      ? await sql`
+          SELECT
+            p.*,
+            a.name AS account_name,
+            c.name AS category_name
+          FROM pending_movements p
+          LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
+          LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+          WHERE p.user_id = ${userId}
+          ORDER BY p.created_at DESC, p.id DESC
+          LIMIT 200
+        `
+      : await sql`
+          SELECT
+            p.*,
+            a.name AS account_name,
+            c.name AS category_name
+          FROM pending_movements p
+          LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
+          LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+          WHERE p.user_id = ${userId} AND p.status = 'pending'
+          ORDER BY p.created_at DESC, p.id DESC
+          LIMIT 200
+        `
+
+  const items: PendingMovementPublic[] = []
+  for (const raw of result.rows) {
+    const row = mapPendingRow(raw as Record<string, unknown>)
+    let possibleDuplicate: PossibleDuplicateInfo | null = null
+    if (row.possible_duplicate_of != null) {
+      const dup = await sql`
+        SELECT id, description, amount, movement_date, status
+        FROM pending_movements
+        WHERE id = ${row.possible_duplicate_of} AND user_id = ${userId}
+        LIMIT 1
+      `
+      if (dup.rows[0]) {
+        possibleDuplicate = {
+          id: Number(dup.rows[0].id),
+          description: String(dup.rows[0].description ?? ''),
+          amount: Number(dup.rows[0].amount),
+          movementDate: String(dup.rows[0].movement_date).slice(0, 10),
+          status: String(dup.rows[0].status) as PendingMovementRow['status'],
+        }
+      } else {
+        possibleDuplicate = {
+          id: row.possible_duplicate_of,
+          description: '',
+          amount: 0,
+          movementDate: '',
+          status: 'confirmed',
+        }
+      }
+    }
+    items.push(
+      toPublic(row, {
+        accountName: raw.account_name == null ? null : String(raw.account_name),
+        categoryName: raw.category_name == null ? null : String(raw.category_name),
+        possibleDuplicate,
+      }),
+    )
+  }
+  return items
+}
+
+export async function countPendingMovements(userId: string): Promise<number> {
+  const result = await sql`
+    SELECT COUNT(*)::int AS count
+    FROM pending_movements
+    WHERE user_id = ${userId} AND status = 'pending'
+  `
+  return Number(result.rows[0]?.count ?? 0)
+}
+
+export async function getPendingMovement(
+  id: number,
+  userId: string,
+): Promise<PendingMovementRow | null> {
+  const result = await sql`
+    SELECT * FROM pending_movements
+    WHERE id = ${id} AND user_id = ${userId}
+  `
+  if (!result.rows[0]) return null
+  return mapPendingRow(result.rows[0] as Record<string, unknown>)
+}
+
+export type UpdatePendingInput = {
+  amount?: number
+  description?: string
+  movementDate?: string
+  accountId?: number | null
+  categoryId?: number | null
+  merchant?: string | null
+}
+
+export async function updatePendingMovement(
+  id: number,
+  userId: string,
+  patch: UpdatePendingInput,
+): Promise<PendingMovementPublic> {
+  return withTransaction(async (query) => {
+    const existing = await query`
+      SELECT * FROM pending_movements
+      WHERE id = ${id} AND user_id = ${userId}
+      FOR UPDATE
+    `
+    const row = existing.rows[0] as Record<string, unknown> | undefined
+    if (!row) throw new Error('Not found')
+    if (String(row.status) !== 'pending') {
+      throw new Error('Validation failed: movement is not pending')
+    }
+
+    const amount = patch.amount != null ? Number(patch.amount) : Number(row.amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error('Validation failed')
+    }
+
+    const description =
+      patch.description != null
+        ? String(patch.description).trim().slice(0, 100)
+        : String(row.description ?? '')
+
+    const movementDate =
+      patch.movementDate != null
+        ? String(patch.movementDate).slice(0, 10)
+        : String(row.movement_date).slice(0, 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(movementDate)) {
+      throw new Error('Validation failed: Invalid date')
+    }
+
+    const accountId =
+      patch.accountId !== undefined
+        ? patch.accountId
+        : row.account_id == null
+          ? null
+          : Number(row.account_id)
+
+    if (accountId != null) {
+      const account = await query`
+        SELECT id FROM accounts WHERE id = ${accountId} AND user_id = ${userId}
+      `
+      if (!account.rows[0]) throw new Error('Account not found')
+    }
+
+    const direction = String(row.direction)
+    let categoryId =
+      patch.categoryId !== undefined
+        ? patch.categoryId
+        : row.category_id == null
+          ? null
+          : Number(row.category_id)
+    let categorySource =
+      (row.category_source as PendingMovementRow['category_source']) ?? null
+
+    if (categoryId != null) {
+      const category = await query`
+        SELECT id, type FROM categories
+        WHERE id = ${categoryId} AND user_id = ${userId}
+      `
+      if (!category.rows[0]) throw new Error('Category not found')
+      if (String(category.rows[0].type) !== direction) {
+        throw new Error('Validation failed: category type mismatch')
+      }
+      if (patch.categoryId !== undefined) {
+        categorySource = 'learned'
+      }
+    }
+
+    const merchant =
+      patch.merchant !== undefined
+        ? patch.merchant
+          ? String(patch.merchant).trim().slice(0, 100)
+          : null
+        : row.merchant == null
+          ? null
+          : String(row.merchant)
+    const merchantKey = merchantKeyFromFields(merchant, description)
+
+    if (patch.categoryId != null && merchantKey) {
+      await rememberMerchantCategory(query, userId, merchantKey, patch.categoryId)
+    }
+
+    const updated = await query`
+      UPDATE pending_movements
+      SET
+        amount = ${amount},
+        description = ${description},
+        merchant = ${merchant},
+        merchant_key = ${merchantKey},
+        movement_date = ${movementDate},
+        account_id = ${accountId},
+        category_id = ${categoryId},
+        category_source = ${categorySource},
+        updated_at = NOW()
+      WHERE id = ${id} AND user_id = ${userId}
+      RETURNING *
+    `
+    const mapped = mapPendingRow(updated.rows[0] as Record<string, unknown>)
+    const extras = await loadNameExtras(query, mapped)
+    return toPublic(mapped, extras)
+  })
+}
+
+export async function discardPendingMovement(
+  id: number,
+  userId: string,
+): Promise<PendingMovementPublic> {
+  return withTransaction(async (query) => {
+    const existing = await query`
+      SELECT * FROM pending_movements
+      WHERE id = ${id} AND user_id = ${userId}
+      FOR UPDATE
+    `
+    if (!existing.rows[0]) throw new Error('Not found')
+    if (String(existing.rows[0].status) !== 'pending') {
+      throw new Error('already_resolved')
+    }
+
+    const updated = await query`
+      UPDATE pending_movements
+      SET status = 'discarded', resolved_at = NOW(), updated_at = NOW()
+      WHERE id = ${id} AND user_id = ${userId} AND status = 'pending'
+      RETURNING *
+    `
+    if (!updated.rows[0]) throw new Error('Validation failed: movement is not pending')
+    const mapped = mapPendingRow(updated.rows[0] as Record<string, unknown>)
+    const extras = await loadNameExtras(query, mapped)
+    return toPublic(mapped, extras)
+  })
+}
+
+export type ConfirmPendingInput = UpdatePendingInput & {
+  acceptPossibleDuplicate?: boolean
+}
+
+export async function confirmPendingMovement(
+  id: number,
+  userId: string,
+  patch: ConfirmPendingInput = {},
+): Promise<PendingMovementPublic> {
+  const confirmed = await withTransaction(async (query) => {
+    const existing = await query`
+      SELECT * FROM pending_movements
+      WHERE id = ${id} AND user_id = ${userId}
+      FOR UPDATE
+    `
+    const row = existing.rows[0] as Record<string, unknown> | undefined
+    if (!row) throw new Error('Not found')
+
+    if (String(row.status) !== 'pending') {
+      throw new Error('already_resolved')
+    }
+
+    if (row.possible_duplicate_of != null && !patch.acceptPossibleDuplicate) {
+      throw new Error('Validation failed: possible_duplicate')
+    }
+
+    const direction = String(row.direction) as 'expense' | 'income'
+
+    const amount = patch.amount != null ? Number(patch.amount) : Number(row.amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error('Validation failed')
+    }
+
+    const description =
+      patch.description != null
+        ? String(patch.description).trim().slice(0, 100)
+        : String(row.description ?? '').slice(0, 100)
+
+    const movementDate =
+      patch.movementDate != null
+        ? String(patch.movementDate).slice(0, 10)
+        : String(row.movement_date).slice(0, 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(movementDate)) {
+      throw new Error('Validation failed: Invalid date')
+    }
+
+    const accountId =
+      patch.accountId !== undefined
+        ? patch.accountId
+        : row.account_id == null
+          ? null
+          : Number(row.account_id)
+    if (accountId == null) throw new Error('Account not found')
+
+    const account = await query`
+      SELECT id, value FROM accounts
+      WHERE id = ${accountId} AND user_id = ${userId}
+      FOR UPDATE
+    `
+    if (!account.rows[0]) throw new Error('Account not found')
+
+    let categoryId =
+      patch.categoryId !== undefined
+        ? patch.categoryId
+        : row.category_id == null
+          ? null
+          : Number(row.category_id)
+
+    const merchant =
+      patch.merchant !== undefined
+        ? patch.merchant
+          ? String(patch.merchant).trim().slice(0, 100)
+          : null
+        : row.merchant == null
+          ? null
+          : String(row.merchant)
+    const merchantKey = merchantKeyFromFields(merchant, description)
+    const categorySource =
+      patch.categoryId !== undefined ? 'learned' : row.category_source
+
+    await query`
+      UPDATE pending_movements
+      SET
+        amount = ${amount},
+        description = ${description},
+        merchant = ${merchant},
+        merchant_key = ${merchantKey},
+        movement_date = ${movementDate},
+        account_id = ${accountId},
+        category_id = ${categoryId},
+        category_source = ${categorySource},
+        updated_at = NOW()
+      WHERE id = ${id} AND user_id = ${userId}
+    `
+
+    const externalId =
+      (row.external_id == null ? null : String(row.external_id)) || `pending:${id}`
+
+    let expenseId: number | null = null
+    let incomeId: number | null = null
+
+    if (direction === 'expense') {
+      if (categoryId == null) throw new Error('Category not found')
+
+      const category = await query`
+        SELECT id, type FROM categories
+        WHERE id = ${categoryId} AND user_id = ${userId}
+      `
+      if (!category.rows[0]) throw new Error('Category not found')
+      if (String(category.rows[0].type) !== 'expense') {
+        throw new Error('Validation failed: category type mismatch')
+      }
+
+      const inserted = await query`
+        INSERT INTO expenses (
+          account_id, category_id, user_id, description, value, date_register, external_id
+        )
+        VALUES (
+          ${accountId},
+          ${categoryId},
+          ${userId},
+          ${description},
+          ${amount},
+          ${movementDate},
+          ${externalId}
+        )
+        ON CONFLICT (user_id, external_id) WHERE external_id IS NOT NULL
+        DO NOTHING
+        RETURNING id
+      `
+
+      expenseId = (inserted.rows[0]?.id as number | undefined) ?? null
+      if (expenseId == null) {
+        const existingExpense = await query`
+          SELECT id FROM expenses
+          WHERE user_id = ${userId} AND external_id = ${externalId}
+          LIMIT 1
+        `
+        expenseId = (existingExpense.rows[0]?.id as number | undefined) ?? null
+        if (expenseId == null) throw new Error('Failed to create expense')
+      } else {
+        const deducted = await query`
+          UPDATE accounts
+          SET value = value - ${amount}
+          WHERE id = ${accountId} AND user_id = ${userId}
+          RETURNING id
+        `
+        if (!deducted.rows[0]) throw new Error('Account not found')
+      }
+
+      await rememberMerchantCategory(query, userId, merchantKey, categoryId)
+    } else {
+      const incomeType = description.slice(0, 50) || 'Ingreso'
+      const inserted = await query`
+        INSERT INTO incomes (
+          user_id, type_income, account_id, value, date, external_id
+        )
+        VALUES (
+          ${userId},
+          ${incomeType},
+          ${accountId},
+          ${amount},
+          ${movementDate},
+          ${externalId}
+        )
+        ON CONFLICT (user_id, external_id) WHERE external_id IS NOT NULL
+        DO NOTHING
+        RETURNING id
+      `
+
+      incomeId = (inserted.rows[0]?.id as number | undefined) ?? null
+      if (incomeId == null) {
+        const existingIncome = await query`
+          SELECT id FROM incomes
+          WHERE user_id = ${userId} AND external_id = ${externalId}
+          LIMIT 1
+        `
+        incomeId = (existingIncome.rows[0]?.id as number | undefined) ?? null
+        if (incomeId == null) throw new Error('Failed to create income')
+      } else {
+        const credited = await query`
+          UPDATE accounts
+          SET value = value + ${amount}
+          WHERE id = ${accountId} AND user_id = ${userId}
+          RETURNING id
+        `
+        if (!credited.rows[0]) throw new Error('Account not found')
+      }
+
+      if (categoryId != null) {
+        const category = await query`
+          SELECT id, type FROM categories
+          WHERE id = ${categoryId} AND user_id = ${userId}
+        `
+        if (category.rows[0] && String(category.rows[0].type) === 'income') {
+          await rememberMerchantCategory(query, userId, merchantKey, categoryId)
+        }
+      }
+    }
+
+    const updated = await query`
+      UPDATE pending_movements
+      SET
+        status = 'confirmed',
+        confirmed_expense_id = ${expenseId},
+        confirmed_income_id = ${incomeId},
+        resolved_at = NOW(),
+        updated_at = NOW()
+      WHERE id = ${id} AND user_id = ${userId}
+      RETURNING *
+    `
+    const mapped = mapPendingRow(updated.rows[0] as Record<string, unknown>)
+    const extras = await loadNameExtras(query, mapped)
+    return toPublic(mapped, extras)
+  })
+
+  return confirmed
+}

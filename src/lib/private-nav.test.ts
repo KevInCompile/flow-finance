@@ -61,11 +61,14 @@ describe('private navigation map', () => {
     expect(getSectionFromPath('/private/notifications').title).toBe(
       'Notificaciones',
     )
+    expect(getSectionFromPath('/private/review').breadcrumb).toBe('Por revisar')
+    expect(getSectionFromPath('/private/review').title).toBe('Por revisar')
   })
 
-  it('does not activate sidebar items on notifications', () => {
+  it('does not activate sidebar items on notifications or review', () => {
     for (const item of PRIVATE_NAV) {
       expect(isNavActive('/private/notifications', item.href)).toBe(false)
+      expect(isNavActive('/private/review', item.href)).toBe(false)
     }
   })
 

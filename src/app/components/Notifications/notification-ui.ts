@@ -57,8 +57,15 @@ const FALLBACK_VISUAL: NotificationVisual = {
   ctaLabel: 'Ver detalle',
 }
 
-export function getNotificationVisual(type: string): NotificationVisual {
-  return TYPE_VISUALS[type] ?? FALLBACK_VISUAL
+export function getNotificationVisual(
+  type: string,
+  href?: string | null,
+): NotificationVisual {
+  const base = TYPE_VISUALS[type] ?? FALLBACK_VISUAL
+  if (type === 'gmail_sync' && href === '/private/review') {
+    return { ...base, ctaLabel: 'Revisar' }
+  }
+  return base
 }
 
 export function isSafeClientHref(href: string | null | undefined): href is string {

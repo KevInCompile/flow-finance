@@ -37,7 +37,7 @@ export default function NotificationCard({ item }: NotificationCardProps) {
   const router = useRouter()
   const { markRead } = useNotifications()
   const unread = item.read_at === null
-  const visual = getNotificationVisual(item.type)
+  const visual = getNotificationVisual(item.type, item.href)
   const Icon = ICONS[visual.icon]
 
   const handleOpen = async () => {

@@ -7,6 +7,7 @@ import AccountSection from './AccountSection'
 import AiSection from './AiSection'
 import GmailSection from './GmailSection'
 import MoneySection from './MoneySection'
+import ShortcutSection from './ShortcutSection'
 import PageHeader from '@/app/components/PrivateLayout/PageHeader'
 
 export default function SettingsPage() {
@@ -29,6 +30,7 @@ export default function SettingsPage() {
           <MoneySection />
           <AiSection />
           <GmailSection />
+          <ShortcutSection />
         </>
       ) : (
         <div className="h-64 animate-pulse rounded-[12px] border border-[#343034] bg-[#191919]" />
