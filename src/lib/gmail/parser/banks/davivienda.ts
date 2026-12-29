@@ -5,28 +5,40 @@ import type { BankParser, ParsedBankTransaction } from '../types'
 function cleanMerchant(raw: string) {
   return raw
     .replace(/\s+/g, ' ')
-    .replace(/[^\wÁÉÍÓÚÑáéíóúñ .,&/\-]/g, '')
+    // Keep * (BOLD SA*CAFE) and strip a leading PSE channel tag.
+    .replace(/[^\wÁÉÍÓÚÑáéíóúñ .,&/*\-]/g, '')
+    .replace(/^PSE\s+/i, '')
     .trim()
     .slice(0, 100)
 }
 
-/** Channels that are not a real commerce for memory / dedupe. */
-function isGenericLugar(raw: string): boolean {
-  const key = raw
+function lugarKey(raw: string) {
+  return raw
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  return (
-    !key ||
+}
+
+/** Channels that are not a real commerce for memory / dedupe. */
+function isGenericLugar(raw: string): boolean {
+  const key = lugarKey(raw)
+  if (!key) return true
+  if (
     key === 'app davivienda' ||
     key === 'llaves bre b' ||
     key === 'internet' ||
     key === 'en internet' ||
+    key === 'daviplata' ||
     /^llaves bre\s*b$/.test(key)
-  )
+  ) {
+    return true
+  }
+  if (/^corresp/.test(key) || /corresponsal/.test(key)) return true
+  if (/pto\s*pago/.test(key) || /punto\s*de\s*pago/.test(key)) return true
+  return false
 }
 
 function fieldValue(text: string, label: RegExp): string | null {
@@ -35,21 +47,42 @@ function fieldValue(text: string, label: RegExp): string | null {
   return match[1].replace(/\s+/g, ' ').trim() || null
 }
 
-function isPromotionalDavivienda(input: { from: string; subject: string; body: string }) {
-  const hay = `${input.from} ${input.subject} ${input.body}`.toLowerCase()
-  const hasLabeledTxn =
-    /valor\s+transacci[oó]n/i.test(input.body) && /clase\s+de\s+movimiento/i.test(input.body)
-  if (hasLabeledTxn) return false
+function looksLabeled(text: string) {
+  return /valor\s+transacci[oó]n/i.test(text) && /clase\s+de\s+movimiento/i.test(text)
+}
 
-  if (/beneficios@|notificaciones\.davivienda|daviplata/i.test(input.from)) {
-    if (/ganar|e\.a\.|ahorra|programa tu ahorro|promoci[oó]n|beneficio/i.test(hay)) {
-      return true
-    }
+function isMarketingSender(from: string) {
+  return /beneficios@|notificaciones\.davivienda|promo(?:ciones)?@|marketing@/i.test(from)
+}
+
+function isNonTransactionalNotice(input: { from: string; subject: string; body: string }) {
+  if (looksLabeled(input.body) || looksLabeled(`${input.subject}\n${input.body}`)) {
+    return false
   }
-  if (/daviplata/i.test(hay) && /ganar|e\.a\.|ahorra|programa tu ahorro/i.test(hay)) {
+  if (isMarketingSender(input.from)) return true
+
+  const hay = `${input.from} ${input.subject} ${input.body}`.toLowerCase()
+  if (/valor\s+transacci[oó]n/i.test(input.body)) return false
+
+  // Card registration / pre-approval / marketing without a transaction amount field.
+  if (
+    /fue registrada|pre-?aprobada|pide hasta|cupo|si desconoce|programa tu ahorro|ganar hasta|e\.a\./i.test(
+      hay,
+    )
+  ) {
     return true
   }
   return false
+}
+
+const INCOME_CLASS = /^(abono|consignaci[oó]n|dep[oó]sito|reverso)\b/i
+const EXPENSE_CLASS = /^(compra|retiro|pago|d[eé]bito|descuento)\b/i
+
+function directionFromClase(clase: string): ParsedBankTransaction['direction'] {
+  if (INCOME_CLASS.test(clase)) return 'income'
+  if (EXPENSE_CLASS.test(clase)) return 'expense'
+  // Unknown labeled class → expense so the user still sees it in the inbox.
+  return 'expense'
 }
 
 function parseLabeledNotice(
@@ -80,22 +113,7 @@ function parseLabeledNotice(
     : extractBogotaDate(text, fallbackInstant)
 
   const clase = claseRaw.replace(/,+\s*$/, '').replace(/\s+/g, ' ').trim()
-  const isAbono = /^\s*Abono\b/i.test(clase)
-  const isDescuento = /^\s*Descuento\b/i.test(clase)
-  if (!isAbono && !isDescuento) return null
-
-  const direction: ParsedBankTransaction['direction'] = isAbono ? 'income' : 'expense'
-  const detail = clase
-    .replace(/^\s*(?:Abono|Descuento)\s*/i, '')
-    .replace(/^,+/, '')
-    .trim()
-
-  let description: string
-  if (detail) {
-    description = `${isAbono ? 'Abono' : 'Descuento'} ${detail}`.slice(0, 100)
-  } else {
-    description = isAbono ? 'Abono Davivienda' : 'Descuento Davivienda'
-  }
+  const direction = directionFromClase(clase)
 
   const lugarRaw = fieldValue(
     text,
@@ -108,6 +126,9 @@ function parseLabeledNotice(
       merchant = cleaned
     }
   }
+
+  // Confirmed expenses store description; prefer the real commerce when known.
+  const description = (merchant || clase || 'Movimiento Davivienda').slice(0, 100)
 
   return {
     direction,
@@ -128,56 +149,15 @@ export const daviviendaParser: BankParser = {
   },
   parse({ from, subject, body }, options) {
     const fallbackInstant = options?.receivedAt ?? new Date()
-    if (isPromotionalDavivienda({ from, subject, body })) return null
+    if (isNonTransactionalNotice({ from, subject, body })) return null
 
     const text = `${subject}\n${body}`
-    const labeled = parseLabeledNotice(text, from, subject, fallbackInstant)
-    if (labeled) return labeled
 
-    const amount = extractAmount(text)
-    if (amount == null) return null
-
-    const date = extractBogotaDate(text, fallbackInstant)
-
-    let direction: ParsedBankTransaction['direction'] = 'expense'
-    let description = 'Movimiento Davivienda'
-    let merchant: string | null = null
-
-    if (
-      /abon(?:o|ado)|transferencia\s+recibida|recibiste|ingreso|consignaci[oó]n/i.test(text)
-    ) {
-      direction = 'income'
-      const fromMatch = text.match(/(?:de|desde)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)
-      merchant = fromMatch ? cleanMerchant(fromMatch[1]) : null
-      if (merchant && isGenericLugar(merchant)) merchant = null
-      description = merchant ? `Abono de ${merchant}` : 'Abono Davivienda'
-    } else if (/compra|compra\s+aprobada|consumo/i.test(text)) {
-      direction = 'expense'
-      const raw =
-        text.match(/(?:en|comercio)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1] ||
-        text.match(/compra(?:\s+aprobada)?(?:\s+por\s+\$?[\d.,]+)?\s+en\s+([^\n.]{3,60})/i)?.[1]
-      merchant = raw ? cleanMerchant(raw) : null
-      if (merchant && isGenericLugar(merchant)) merchant = null
-      description = merchant ? `Compra ${merchant}` : 'Compra Davivienda'
-    } else if (/pago\s+pse|pse/i.test(text)) {
-      direction = 'expense'
-      const raw = text.match(/(?:a|en|comercio)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
-      merchant = raw ? cleanMerchant(raw) : null
-      if (merchant && isGenericLugar(merchant)) merchant = null
-      description = merchant ? `Pago PSE ${merchant}` : 'Pago PSE Davivienda'
-    } else if (/transferencia|descuento|retiro|pago/i.test(text)) {
-      direction = 'expense'
-      description = /transferencia/i.test(text) ? 'Transferencia Davivienda' : 'Pago Davivienda'
+    // Labeled notices never fall through to heuristics (unknown class stays labeled).
+    if (looksLabeled(text)) {
+      return parseLabeledNotice(text, from, subject, fallbackInstant)
     }
 
-    return {
-      direction,
-      amount,
-      date,
-      description,
-      merchant,
-      bank: 'davivienda',
-      confidence: /davivienda/i.test(`${from} ${subject}`) ? 'high' : 'medium',
-    }
+    return null
   },
 }

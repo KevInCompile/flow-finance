@@ -204,9 +204,13 @@ async function stagePendingMovementInner(
   }
 
   const description = String(input.description || '').trim().slice(0, 100)
+  // Explicit null from parsers must not invent a merchant from the movement class text.
   const merchant =
-    (input.merchant && String(input.merchant).trim().slice(0, 100)) ||
-    extractMerchantFromDescription(description)
+    input.merchant !== undefined
+      ? input.merchant
+        ? String(input.merchant).trim().slice(0, 100)
+        : null
+      : extractMerchantFromDescription(description)
   const merchantKey = merchantKeyFromFields(merchant)
   const movementDate = dateColumnToYmd(input.movementDate)
   if (!isPendingMovementDateInRange(movementDate)) {

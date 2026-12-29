@@ -249,6 +249,57 @@ describe('stagePendingMovement', () => {
     expect(staged.kind).toBe('duplicate_flagged')
   })
 
+  it('does not invent merchant_key from Davivienda class descriptions when merchant is null', async () => {
+    for (const description of [
+      'Descuento Transferencia a una llave',
+      'Descuento Pago Otros Servicios',
+    ]) {
+      queryMock.mockReset()
+      suggestCategoryMock.mockClear()
+      suggestCategoryMock.mockResolvedValue({ categoryId: null, source: null })
+      queryMock.mockResolvedValueOnce(result([{ count: 0 }]))
+      queryMock
+        .mockResolvedValueOnce(result([]))
+        .mockResolvedValueOnce(
+          result([
+            pendingRow({
+              description,
+              merchant: null,
+              merchant_key: null,
+              external_id: null,
+              category_id: null,
+              category_source: null,
+            }),
+          ]),
+        )
+
+      const staged = await stagePendingMovement({
+        userId: 'user-a',
+        direction: 'expense',
+        amount: 60000,
+        description,
+        merchant: null,
+        movementDate: '2024-06-10',
+        source: 'gmail',
+        externalId: null,
+      })
+
+      expect(staged.kind).toBe('created')
+      expect(suggestCategoryMock).toHaveBeenCalledWith(
+        queryMock,
+        expect.objectContaining({ merchantKey: null, merchant: null, description }),
+      )
+      const insertCall = queryMock.mock.calls.find((call) =>
+        String(call[0].join('?')).includes('INSERT INTO pending_movements'),
+      )
+      expect(insertCall).toBeTruthy()
+      // userId, direction, amount, description, merchant, merchant_key, ...
+      expect(insertCall![4]).toBe(description)
+      expect(insertCall![5]).toBeNull()
+      expect(insertCall![6]).toBeNull()
+    }
+  })
+
   it('skips when the user already has too many pending rows without calling AI', async () => {
     mockExternalUnknown()
     queryMock.mockResolvedValueOnce(result([{ count: 200 }]))

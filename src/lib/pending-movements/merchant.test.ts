@@ -25,9 +25,11 @@ describe('extractMerchantFromDescription', () => {
     expect(extractMerchantFromDescription('Nequi - Rappi')).toBe('Rappi')
   })
 
-  it('returns null for generic bank labels', () => {
+  it('returns null for generic bank labels and Davivienda class lines', () => {
     expect(extractMerchantFromDescription('Compra Bancolombia')).toBeNull()
     expect(extractMerchantFromDescription('Pago Nequi')).toBeNull()
+    expect(extractMerchantFromDescription('Descuento Transferencia a una llave')).toBeNull()
+    expect(extractMerchantFromDescription('Descuento Pago Otros Servicios')).toBeNull()
   })
 })
 
@@ -48,8 +50,11 @@ describe('merchantKeyFromFields', () => {
   it('treats Davivienda channels as generic', () => {
     expect(isGenericMerchantKey('app davivienda')).toBe(true)
     expect(isGenericMerchantKey('llaves bre b')).toBe(true)
+    expect(isGenericMerchantKey('daviplata')).toBe(true)
+    expect(isGenericMerchantKey('corresp bancario pto pago')).toBe(true)
     expect(merchantKeyFromFields('App Davivienda')).toBeNull()
     expect(merchantKeyFromFields('Llaves Bre-B')).toBeNull()
-    expect(merchantKeyFromFields('PSE P.A. TIENDA EJEMPLO')).toBeTruthy()
+    expect(merchantKeyFromFields('DAVIPLATA')).toBeNull()
+    expect(merchantKeyFromFields('P.A. TIENDA EJEMPLO')).toBeTruthy()
   })
 })
