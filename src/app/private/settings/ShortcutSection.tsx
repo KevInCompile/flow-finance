@@ -208,9 +208,38 @@ export default function ShortcutSection() {
         </div>
       ) : null}
 
+      {active || freshToken ? (
+        <div className="mt-5 flex flex-col gap-4">
+          <a
+            href="https://www.icloud.com/shortcuts/cfbe3bfa84674d7ea3a5c0df05e97a80"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] w-fit items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309]"
+          >
+            Instalar atajo
+          </a>
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-[#b7b0bc]">
+            <li>Genera y copia el token.</li>
+            <li>Instala el atajo.</li>
+            <li>
+              Ábrelo y reemplaza <code className="text-[#f5f2f6]">PEGA_TU_TOKEN</code> en el primer
+              bloque de Texto por tu token.
+            </li>
+            <li>
+              Expande el disparador de arriba, activa la automatización (las compartidas llegan
+              apagadas) y deja la confirmación antes de ejecutar desactivada.
+            </li>
+          </ol>
+          <p className="text-sm text-[#b7b0bc]">
+            Ejecutarlo a mano falla porque no hay un pago. El disparador se activa con pagos en
+            tienda (tap).
+          </p>
+        </div>
+      ) : null}
+
       <details className="mt-5 rounded-[8px] border border-[#343034] bg-[#242424]/30 p-4">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#f5f2f6]">
-          Cómo crear la automatización
+          Cómo crear la automatización (iOS 26 o anterior)
         </summary>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[#b7b0bc]">
           <li>
