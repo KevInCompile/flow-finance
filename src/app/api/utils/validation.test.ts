@@ -7,8 +7,12 @@ import {
   fixedExpenseCreateSchema,
   fixedExpenseUpdateSchema,
   incomeCreateSchema,
+  isPendingMovementDateInRange,
   paymentCreateSchema,
   parseOrThrow,
+  pendingAmountSchema,
+  pendingMovementConfirmSchema,
+  PENDING_AMOUNT_MAX,
 } from './validation'
 
 describe('zod API validation', () => {
@@ -173,6 +177,33 @@ describe('zod API validation', () => {
         anchorMonth: 6,
       }),
     ).toMatchObject({ frequency: 'yearly', anchorMonth: 6 })
+  })
+
+  it('pendingAmountSchema enforces min 0.01, max 2 decimals, and NUMERIC(15,2) cap', () => {
+    expect(parseOrThrow(pendingAmountSchema, 0.01)).toBe(0.01)
+    expect(parseOrThrow(pendingAmountSchema, PENDING_AMOUNT_MAX)).toBe(PENDING_AMOUNT_MAX)
+    expect(parseOrThrow(pendingAmountSchema, 581061376.93)).toBe(581061376.93)
+    expect(() => parseOrThrow(pendingAmountSchema, 0)).toThrow(/invalid amount|Validation failed/)
+    expect(() => parseOrThrow(pendingAmountSchema, -18)).toThrow(/invalid amount|Validation failed/)
+    expect(() => parseOrThrow(pendingAmountSchema, 1.234)).toThrow(/invalid amount|Validation failed/)
+    expect(() => parseOrThrow(pendingAmountSchema, PENDING_AMOUNT_MAX + 1)).toThrow(
+      /invalid amount|Validation failed/,
+    )
+  })
+
+  it('bounds pending movement dates and rejects confirm arrays', () => {
+    const now = new Date(Date.UTC(2026, 11, 29))
+    expect(isPendingMovementDateInRange('2024-06-10', now)).toBe(true)
+    expect(isPendingMovementDateInRange('2019-01-01', now)).toBe(false)
+    expect(isPendingMovementDateInRange('2028-12-29', now)).toBe(false)
+
+    expect(() =>
+      parseOrThrow(pendingMovementConfirmSchema, { movementDate: '2015-01-01' }),
+    ).toThrow(/Invalid date|Validation failed/)
+
+    expect(parseOrThrow(pendingMovementConfirmSchema, { amount: 12.5 })).toEqual({
+      amount: 12.5,
+    })
   })
 })
 

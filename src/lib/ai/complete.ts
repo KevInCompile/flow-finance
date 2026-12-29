@@ -9,6 +9,10 @@ type CompleteInput = {
   system: string
   prompt: string
   json?: boolean
+  /** Override default 25s fetch timeout. */
+  timeoutMs?: number
+  /** Cap completion length when the provider supports it. */
+  maxTokens?: number
 }
 
 export async function completeText(input: CompleteInput) {
@@ -48,6 +52,7 @@ async function completeOpenAI(
     ],
   }
   if (input.json) body.response_format = { type: 'json_object' }
+  if (input.maxTokens != null) body.max_tokens = input.maxTokens
 
   const response = await fetch(`${safeBase}/chat/completions`, {
     method: 'POST',
@@ -57,7 +62,7 @@ async function completeOpenAI(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(input.timeoutMs ?? 25000),
   })
 
   if (!response.ok && input.json && response.status === 400) {
@@ -91,11 +96,11 @@ async function completeAnthropic(
     },
     body: JSON.stringify({
       model: input.model,
-      max_tokens: 1400,
+      max_tokens: input.maxTokens ?? 1400,
       system: input.system,
       messages: [{ role: 'user', content: input.prompt }],
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(input.timeoutMs ?? 25000),
   })
 
   const payload = await response.json().catch(() => null)

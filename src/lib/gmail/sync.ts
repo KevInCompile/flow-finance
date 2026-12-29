@@ -1,8 +1,11 @@
-import { sql } from '@/lib/db'
 import {
   createNotification,
   gmailErrorDedupeKey,
 } from '@/lib/notifications'
+import {
+  AI_CATEGORY_CALLS_PER_SYNC,
+  stagePendingMovement,
+} from '@/lib/pending-movements'
 import {
   getGmailConnection,
   listEnabledGmailConnections,
@@ -10,6 +13,7 @@ import {
   updateGmailSyncResult,
   type GmailConnection,
 } from './connections'
+import { extractMessageBody, type GmailMessageLike } from './message-body'
 import { fetchGmailProfileEmail, refreshAccessToken, tokenExpiryFromExpiresIn } from './oauth'
 import { parseBankEmail } from './parser'
 
@@ -30,23 +34,9 @@ type GmailListResponse = {
   error?: { message?: string }
 }
 
-type GmailMessage = {
+type GmailMessage = GmailMessageLike & {
   id: string
-  internalDate?: string
-  payload?: {
-    headers?: { name: string; value: string }[]
-    mimeType?: string
-    body?: { data?: string }
-    parts?: GmailMessagePart[]
-  }
   error?: { message?: string }
-}
-
-type GmailMessagePart = {
-  mimeType?: string
-  filename?: string
-  body?: { data?: string }
-  parts?: GmailMessagePart[]
 }
 
 async function ensureFreshAccessToken(connection: GmailConnection): Promise<string> {
@@ -65,97 +55,6 @@ function headerValue(message: GmailMessage, name: string) {
   const headers = message.payload?.headers || []
   const found = headers.find((h) => h.name.toLowerCase() === name.toLowerCase())
   return found?.value || ''
-}
-
-function decodeBase64Url(data: string) {
-  const normalized = data.replace(/-/g, '+').replace(/_/g, '/')
-  return Buffer.from(normalized, 'base64').toString('utf8')
-}
-
-function collectBodies(part: GmailMessagePart | undefined, bags: { text: string[]; html: string[] }) {
-  if (!part) return
-  if (part.body?.data) {
-    const decoded = decodeBase64Url(part.body.data)
-    if ((part.mimeType || '').includes('text/html')) bags.html.push(decoded)
-    else bags.text.push(decoded)
-  }
-  for (const child of part.parts || []) collectBodies(child, bags)
-}
-
-function extractMessageBody(message: GmailMessage) {
-  const bags = { text: [] as string[], html: [] as string[] }
-  collectBodies(message.payload, bags)
-  if (bags.text.length) return bags.text.join('\n')
-  if (bags.html.length) return bags.html.join('\n')
-  return ''
-}
-
-async function alreadyImported(userId: string, externalId: string) {
-  const expense = await sql`
-    SELECT id FROM expenses
-    WHERE user_id = ${userId} AND external_id = ${externalId}
-    LIMIT 1
-  `
-  if (expense.rows[0]) return true
-  const income = await sql`
-    SELECT id FROM incomes
-    WHERE user_id = ${userId} AND external_id = ${externalId}
-    LIMIT 1
-  `
-  return Boolean(income.rows[0])
-}
-
-async function insertParsedMovement(
-  connection: GmailConnection,
-  externalId: string,
-  parsed: NonNullable<ReturnType<typeof parseBankEmail>>,
-) {
-  const accountId = connection.defaultAccountId
-  const categoryId = connection.defaultCategoryId
-  if (accountId == null) throw new Error('Configura una cuenta por defecto para importar')
-
-  const value = parsed.amount
-
-  if (parsed.direction === 'expense') {
-    if (categoryId == null) throw new Error('Configura una categoría por defecto para gastos')
-    const description = parsed.description.slice(0, 100)
-    await sql`
-      INSERT INTO expenses (account_id, category_id, user_id, description, value, date_register, external_id)
-      VALUES (
-        ${accountId},
-        ${categoryId},
-        ${connection.userId},
-        ${description},
-        ${value},
-        ${parsed.date},
-        ${externalId}
-      )
-    `
-    await sql`
-      UPDATE accounts
-      SET value = value - ${value}
-      WHERE id = ${accountId} AND user_id = ${connection.userId}
-    `
-    return
-  }
-
-  const incomeType = parsed.description.slice(0, 50)
-  await sql`
-    INSERT INTO incomes (user_id, type_income, account_id, value, date, external_id)
-    VALUES (
-      ${connection.userId},
-      ${incomeType},
-      ${accountId},
-      ${value},
-      ${parsed.date},
-      ${externalId}
-    )
-  `
-  await sql`
-    UPDATE accounts
-    SET value = value + ${value}
-    WHERE id = ${accountId} AND user_id = ${connection.userId}
-  `
 }
 
 async function fetchRecentMessages(accessToken: string) {
@@ -197,7 +96,6 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
 
   try {
     const accessToken = await ensureFreshAccessToken(connection)
-    // Keep email fresh if Google returns it
     try {
       const email = await fetchGmailProfileEmail(accessToken)
       if (email && email !== connection.gmailEmail) {
@@ -208,31 +106,46 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
     }
 
     const messages = await fetchRecentMessages(accessToken)
+    const aiBudget = { remaining: AI_CATEGORY_CALLS_PER_SYNC }
 
     for (const message of messages) {
       try {
-        if (await alreadyImported(userId, message.id)) {
-          result.skipped += 1
-          continue
-        }
-
         const from = headerValue(message, 'From')
         const subject = headerValue(message, 'Subject')
         const body = extractMessageBody(message)
-        const parsed = parseBankEmail({ from, subject, body })
+        const internalMs = Number(message.internalDate)
+        const receivedAt =
+          Number.isFinite(internalMs) && internalMs > 0 ? new Date(internalMs) : undefined
+        const parsed = parseBankEmail({ from, subject, body }, { receivedAt })
         if (!parsed) {
           result.skipped += 1
           continue
         }
 
-        if (parsed.direction === 'expense' && connection.defaultCategoryId == null) {
-          result.failed += 1
-          result.errors.push('Falta categoría por defecto para importar gastos')
-          continue
-        }
+        const staged = await stagePendingMovement({
+          userId,
+          direction: parsed.direction,
+          amount: parsed.amount,
+          description: parsed.description.slice(0, 100),
+          merchant: parsed.merchant,
+          movementDate: parsed.date,
+          accountId: connection.defaultAccountId,
+          defaultCategoryId: connection.defaultCategoryId,
+          source: 'gmail',
+          externalId: message.id,
+          aiBudget,
+        })
 
-        await insertParsedMovement(connection, message.id, parsed)
-        result.imported += 1
+        if (staged.kind === 'created' || staged.kind === 'duplicate_flagged') {
+          result.imported += 1
+        } else if (staged.kind === 'skipped' && staged.reason === 'pending_limit') {
+          result.failed += 1
+          if (result.errors.length < 5) {
+            result.errors.push('Límite de movimientos pendientes alcanzado')
+          }
+        } else {
+          result.skipped += 1
+        }
       } catch (error) {
         result.failed += 1
         const messageText = error instanceof Error ? error.message : 'Error al importar mensaje'
@@ -256,14 +169,14 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
       try {
         const label =
           result.imported === 1
-            ? 'Se importó 1 movimiento desde Gmail.'
-            : `Se importaron ${result.imported} movimientos desde Gmail.`
+            ? 'Se detectó 1 movimiento desde Gmail. Revísalo en Por revisar.'
+            : `Se detectaron ${result.imported} movimientos desde Gmail. Revísalos en Por revisar.`
         await createNotification({
           userId,
           type: 'gmail_sync',
-          title: 'Gmail sincronizado',
+          title: 'Movimientos por revisar',
           body: label,
-          href: '/private/profile',
+          href: '/private/review',
         })
       } catch {}
     } else if (status === 'error') {

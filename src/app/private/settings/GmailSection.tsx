@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 
 type Connection = {
@@ -15,7 +16,7 @@ type Connection = {
 }
 
 type AccountOption = { id: number; name: string }
-type CategoryOption = { id: number; name: string }
+type CategoryOption = { id: number; name: string; type?: string }
 
 function formatSyncTime(value?: string | null) {
   if (!value) return 'Nunca'
@@ -84,7 +85,11 @@ export default function GmailSection() {
 
     if (categoriesResponse.ok) {
       const rows = (categoriesData.rows || categoriesData.result || []) as CategoryOption[]
-      setCategories(rows.map((row) => ({ id: Number(row.id), name: String(row.name) })))
+      setCategories(
+        rows
+          .filter((row) => (row.type ?? 'expense') === 'expense')
+          .map((row) => ({ id: Number(row.id), name: String(row.name), type: 'expense' })),
+      )
     }
 
     setLoading(false)
@@ -137,7 +142,7 @@ export default function GmailSection() {
     if (!response.ok) return toast.error(data.error || 'No se pudo sincronizar')
     const result = data.result || {}
     toast.success(
-      `Importados ${result.imported ?? 0}. Omitidos ${result.skipped ?? 0}. Fallidos ${result.failed ?? 0}.`,
+      `Enviados a Por revisar: ${result.imported ?? 0}. Omitidos: ${result.skipped ?? 0}. Fallidos: ${result.failed ?? 0}.`,
     )
     await load()
   }
@@ -171,10 +176,16 @@ export default function GmailSection() {
           <StatusBadge tone="warning">Sync pausada</StatusBadge>
         ) : null}
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Conecta tu Gmail para importar automáticamente notificaciones de bancos colombianos
-        (Davivienda, Nequi, Bancolombia) como gastos e ingresos. El inicio de sesión normal no pide
-        acceso a tu correo.
+      <p className="mt-1 text-sm text-[#b7b0bc]">
+        Conecta tu Gmail para detectar notificaciones de bancos colombianos (Davivienda, Nequi,
+        Bancolombia). Los movimientos llegan a Por revisar y solo se registran cuando los confirmas.
+        El inicio de sesión normal no pide acceso a tu correo.{' '}
+        <Link
+          href="/private/review"
+          className="inline-flex min-h-[44px] items-center font-medium text-[#d9b2ff] underline-offset-4 hover:underline"
+        >
+          Ver Por revisar
+        </Link>
       </p>
 
       {!connection.connected ? (
@@ -244,15 +255,14 @@ export default function GmailSection() {
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-              Categoría por defecto (gastos)
+              Categoría de respaldo (gastos, opcional)
               <select
                 className="selectField h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
-                required
               >
                 <option value="" className="bg-card text-foreground">
-                  Elige una categoría
+                  Sin respaldo — elegir al revisar
                 </option>
                 {categories.map((category) => (
                   <option
@@ -264,6 +274,10 @@ export default function GmailSection() {
                   </option>
                 ))}
               </select>
+              <span className="text-[12px] text-[#a9a4ae]">
+                Solo se usa si no hay categoría aprendida para ese comercio ni sugerencia de IA. Con
+                la misma cuenta puedes pagar cosas distintas: déjalo vacío y elige en Por revisar.
+              </span>
             </label>
 
             <label className="flex min-h-[44px] items-center gap-3 text-sm text-foreground">

@@ -13,6 +13,7 @@ import RegisterSalaryModal from "./components/Modals/RegisterSalary";
 import useSalary from "./hooks/useSalary";
 import { formatCurrency } from "./utils/formatPrice";
 import AiAdvice from "./components/AiAdvice/AiAdvice";
+import ReviewBanner from "./components/ReviewBanner";
 import VisualizerSavingGoals from "../saving-goals/components/visualizer-resume";
 
 const BentoInformation = dynamic(
@@ -137,6 +138,8 @@ export default function Resume() {
 
           <div className="flex justify-between lg:hidden">{periodControls}</div>
         </div>
+
+        <ReviewBanner />
 
         <div className="grid grid-cols-1 items-start gap-[20px] lg:grid-cols-[minmax(0,1fr)_332px]">
           <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-[20px]">

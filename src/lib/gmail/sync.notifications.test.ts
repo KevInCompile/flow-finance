@@ -5,7 +5,7 @@ const updateGmailSyncResultMock = vi.fn()
 const createNotificationMock = vi.fn()
 const gmailErrorDedupeKeyMock = vi.fn(() => 'gmail_error:2024-06-10')
 const parseBankEmailMock = vi.fn()
-const sqlMock = vi.fn()
+const stagePendingMovementMock = vi.fn()
 
 vi.mock('./connections', () => ({
   listEnabledGmailConnections: vi.fn(),
@@ -24,8 +24,9 @@ vi.mock('./parser', () => ({
   parseBankEmail: (...args: unknown[]) => parseBankEmailMock(...args),
 }))
 
-vi.mock('@/lib/db', () => ({
-  sql: (...args: unknown[]) => sqlMock(...args),
+vi.mock('@/lib/pending-movements', () => ({
+  stagePendingMovement: (...args: unknown[]) => stagePendingMovementMock(...args),
+  AI_CATEGORY_CALLS_PER_SYNC: 8,
 }))
 
 vi.mock('@/lib/notifications', () => ({
@@ -54,12 +55,15 @@ describe('gmail sync notification hooks', () => {
     createNotificationMock.mockReset()
     gmailErrorDedupeKeyMock.mockClear()
     parseBankEmailMock.mockReset()
-    sqlMock.mockReset()
+    stagePendingMovementMock.mockReset()
     createNotificationMock.mockResolvedValue({ id: 1 })
-    sqlMock.mockResolvedValue({ rows: [], rowCount: 0 })
+    stagePendingMovementMock.mockResolvedValue({
+      kind: 'created',
+      row: { id: 1 },
+    })
   })
 
-  it('creates gmail_sync summary when importing at least one movement', async () => {
+  it('creates gmail_sync summary pointing to pending inbox', async () => {
     getGmailConnectionMock.mockResolvedValue(connection())
     parseBankEmailMock.mockReturnValue({
       direction: 'expense',
@@ -96,11 +100,20 @@ describe('gmail sync notification hooks', () => {
     const result = await syncGmailForUser('user-1')
 
     expect(result.imported).toBe(1)
+    expect(stagePendingMovementMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        source: 'gmail',
+        externalId: 'm1',
+      }),
+    )
     expect(createNotificationMock).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
         type: 'gmail_sync',
-        href: '/private/profile',
+        title: 'Movimientos por revisar',
+        href: '/private/review',
+        body: 'Se detectó 1 movimiento desde Gmail. Revísalo en Por revisar.',
       }),
     )
   })
@@ -143,13 +156,7 @@ describe('gmail sync notification hooks', () => {
       description: 'Compra',
       date: '2024-06-10',
     })
-    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
-      const text = strings.join('?')
-      if (text.includes('INSERT INTO expenses')) {
-        throw new Error('insert boom <internal>')
-      }
-      return { rows: [], rowCount: 0 }
-    })
+    stagePendingMovementMock.mockRejectedValue(new Error('insert boom <internal>'))
 
     vi.stubGlobal(
       'fetch',
@@ -202,5 +209,54 @@ describe('gmail sync notification hooks', () => {
 
     const { syncGmailForUser } = await import('./sync')
     await expect(syncGmailForUser('user-1')).rejects.toThrow(/boom/)
+  })
+
+  it('does not report ok when pending_limit is hit', async () => {
+    getGmailConnectionMock.mockResolvedValue(connection())
+    parseBankEmailMock.mockReturnValue({
+      direction: 'expense',
+      amount: 10000,
+      description: 'Compra',
+      merchant: 'Cafe',
+      date: '2024-06-10',
+    })
+    stagePendingMovementMock.mockResolvedValue({
+      kind: 'skipped',
+      reason: 'pending_limit',
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ messages: [{ id: 'm1' }] }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            id: 'm1',
+            payload: {
+              headers: [
+                { name: 'From', value: 'davivienda@example.com' },
+                { name: 'Subject', value: 'Compra' },
+              ],
+              mimeType: 'text/plain',
+              body: { data: Buffer.from('body').toString('base64url') },
+            },
+          }),
+        }),
+    )
+
+    const { syncGmailForUser } = await import('./sync')
+    const result = await syncGmailForUser('user-1')
+    expect(result.imported).toBe(0)
+    expect(result.failed).toBe(1)
+    expect(updateGmailSyncResultMock).toHaveBeenCalledWith(
+      'user-1',
+      'error',
+      expect.stringMatching(/pendientes/i),
+    )
   })
 })

@@ -21,14 +21,15 @@ export const bancolombiaParser: BankParser = {
       from.toLowerCase().includes('@bancolombia')
     )
   },
-  parse({ from, subject, body }) {
+  parse({ from, subject, body }, options) {
     const text = `${subject}\n${body}`
     const amount = extractAmount(text)
     if (amount == null) return null
 
-    const date = extractBogotaDate(text)
+    const date = extractBogotaDate(text, options?.receivedAt)
     let direction: ParsedBankTransaction['direction'] = 'expense'
     let description = 'Movimiento Bancolombia'
+    let merchant: string | null = null
 
     if (
       /transferencia\s+recibida|abon(?:o|ado)|recibiste|consignaci[oó]n|llave\s+bre-?b.*recib/i.test(
@@ -39,24 +40,29 @@ export const bancolombiaParser: BankParser = {
       direction = 'income'
       if (/bre-?b|llave/i.test(text)) {
         const who = text.match(/(?:de|desde)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
-        description = who ? `Bre-B de ${cleanMerchant(who)}` : 'Transferencia Bre-B recibida'
+        merchant = who ? cleanMerchant(who) : null
+        description = merchant ? `Bre-B de ${merchant}` : 'Transferencia Bre-B recibida'
       } else {
         const who = text.match(/(?:de|desde)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
-        description = who ? `Abono de ${cleanMerchant(who)}` : 'Abono Bancolombia'
+        merchant = who ? cleanMerchant(who) : null
+        description = merchant ? `Abono de ${merchant}` : 'Abono Bancolombia'
       }
     } else if (/compra|consumo/i.test(text)) {
       direction = 'expense'
-      const merchant = text.match(/(?:en|comercio)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
-      description = merchant ? `Compra ${cleanMerchant(merchant)}` : 'Compra Bancolombia'
+      const raw = text.match(/(?:en|comercio)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
+      merchant = raw ? cleanMerchant(raw) : null
+      description = merchant ? `Compra ${merchant}` : 'Compra Bancolombia'
     } else if (/pago\s+pse|pse/i.test(text)) {
       direction = 'expense'
-      const merchant = text.match(/(?:a|en|comercio)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
-      description = merchant ? `Pago PSE ${cleanMerchant(merchant)}` : 'Pago PSE Bancolombia'
+      const raw = text.match(/(?:a|en|comercio)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
+      merchant = raw ? cleanMerchant(raw) : null
+      description = merchant ? `Pago PSE ${merchant}` : 'Pago PSE Bancolombia'
     } else if (/transferencia|descuento|retiro|pago|bre-?b/i.test(text)) {
       direction = 'expense'
       if (/bre-?b|llave/i.test(text)) {
         const who = text.match(/(?:a|para)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&-]{3,60})/i)?.[1]
-        description = who ? `Bre-B a ${cleanMerchant(who)}` : 'Transferencia Bre-B'
+        merchant = who ? cleanMerchant(who) : null
+        description = merchant ? `Bre-B a ${merchant}` : 'Transferencia Bre-B'
       } else {
         description = /transferencia/i.test(text)
           ? 'Transferencia Bancolombia'
@@ -69,6 +75,7 @@ export const bancolombiaParser: BankParser = {
       amount,
       date,
       description,
+      merchant,
       bank: 'bancolombia',
       confidence: /bancolombia|bre-?b/i.test(`${from} ${subject}`) ? 'high' : 'medium',
     }
