@@ -13,8 +13,10 @@ describe('parseColombianAmount', () => {
     expect(parseColombianAmount('$12.500,50')).toBe(12500.5)
   })
 
-  it('parses US-style decimals', () => {
+  it('parses US-style decimals and thousands', () => {
     expect(parseColombianAmount('$1,250.00')).toBe(1250)
+    expect(parseColombianAmount('$104,000')).toBe(104000)
+    expect(parseColombianAmount('$1,525,000')).toBe(1525000)
   })
 
   it('tolerates Wallet-style currency spacing (NBSP / COP)', () => {
@@ -40,49 +42,74 @@ describe('extractBogotaDate', () => {
 })
 
 describe('parseBankEmail', () => {
-  it('parses Davivienda compra as expense', () => {
+  it('parses Davivienda labeled Compra en Establecimiento', () => {
     const parsed = parseBankEmail({
       from: 'alertas@davivienda.com',
-      subject: 'Compra aprobada',
-      body: 'Davivienda: Compra por $85.900 en EXITO CALI el 12/04/2024.',
+      subject: 'DAVIVIENDA',
+      body: `Fecha: 2024/04/12
+Valor Transacción: $85,900
+Clase de Movimiento: Compra en Establecimiento,
+Lugar de Transacción: EXITO CALI
+Atentamente, BANCO DAVIVIENDA S.A.`,
     })
     expect(parsed).toMatchObject({
       bank: 'davivienda',
       direction: 'expense',
       amount: 85900,
       date: '2024-04-12',
-      merchant: expect.stringMatching(/exito/i),
+      merchant: 'EXITO CALI',
+      description: 'EXITO CALI',
     })
-    expect(parsed?.description.toLowerCase()).toContain('exito')
-    expect(parsed?.merchant?.toLowerCase()).not.toContain('compra')
   })
 
-  it('parses Davivienda PSE payment', () => {
+  it('parses Davivienda labeled PSE-style lugar without PSE prefix', () => {
     const parsed = parseBankEmail({
-      from: 'notificaciones@davivienda.com',
-      subject: 'Pago PSE',
-      body: 'Realizaste un pago PSE por $120.000 a EPS SURA el 2024-05-01.',
+      from: 'alertas@davivienda.com',
+      subject: 'DAVIVIENDA',
+      body: `Fecha: 2024/05/01
+Valor Transacción: $120,000
+Clase de Movimiento: Descuento en Internet,
+Lugar de Transacción: PSE EPS SURA
+Atentamente, BANCO DAVIVIENDA S.A.`,
     })
     expect(parsed).toMatchObject({
       bank: 'davivienda',
       direction: 'expense',
       amount: 120000,
       date: '2024-05-01',
+      merchant: 'EPS SURA',
+      description: 'EPS SURA',
     })
   })
 
-  it('parses Davivienda abono as income', () => {
+  it('parses Davivienda labeled Abono as income', () => {
     const parsed = parseBankEmail({
       from: 'alertas@davivienda.com',
-      subject: 'Abono recibido',
-      body: 'Recibiste un abono por $500.000 de NOMINA ACME el 03 de junio de 2024.',
+      subject: 'DAVIVIENDA',
+      body: `Fecha: 2024/06/03
+Valor Transacción: $500,000
+Clase de Movimiento: Abono Pago de Nomina,
+Lugar de Transacción: Portal pyme NOMINA ACME
+Atentamente, BANCO DAVIVIENDA S.A.`,
     })
     expect(parsed).toMatchObject({
       bank: 'davivienda',
       direction: 'income',
       amount: 500000,
       date: '2024-06-03',
+      merchant: 'Portal pyme NOMINA ACME',
+      description: 'Portal pyme NOMINA ACME',
     })
+  })
+
+  it('ignores unlabeled Davivienda free-text (no heuristic fallback)', () => {
+    expect(
+      parseBankEmail({
+        from: 'alertas@davivienda.com',
+        subject: 'Compra aprobada',
+        body: 'Davivienda: Compra por $85.900 en EXITO CALI el 12/04/2024.',
+      }),
+    ).toBeNull()
   })
 
   it('parses Nequi envío and recibo', () => {
