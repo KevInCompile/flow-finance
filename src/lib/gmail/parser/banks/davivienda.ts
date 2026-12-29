@@ -1,11 +1,11 @@
 import { extractAmount, parseColombianAmount } from '../amount'
 import { extractBogotaDate } from '../date'
+import { collapseSpaces, MAX_FIELD_CHARS } from '../limits'
 import type { BankParser, ParsedBankTransaction } from '../types'
 
 function cleanMerchant(raw: string) {
   return raw
     .replace(/\s+/g, ' ')
-    // Keep * (BOLD SA*CAFE) and strip a leading PSE channel tag.
     .replace(/[^\wÁÉÍÓÚÑáéíóúñ .,&/*\-]/g, '')
     .replace(/^PSE\s+/i, '')
     .trim()
@@ -22,7 +22,6 @@ function lugarKey(raw: string) {
     .trim()
 }
 
-/** Channels that are not a real commerce for memory / dedupe. */
 function isGenericLugar(raw: string): boolean {
   const key = lugarKey(raw)
   if (!key) return true
@@ -41,18 +40,66 @@ function isGenericLugar(raw: string): boolean {
   return false
 }
 
-function fieldValue(text: string, label: RegExp): string | null {
-  const match = text.match(label)
-  if (!match?.[1]) return null
-  return match[1].replace(/\s+/g, ' ').trim() || null
+function foldKey(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+function stripTrailingCommas(value: string): string {
+  let out = value
+  while (out.endsWith(',') || out.endsWith(' ')) {
+    out = out.slice(0, -1)
+  }
+  return out.trim()
+}
+
+/** Linear label→value read: indexOf + slice, capped length, no lookahead regex. */
+function fieldAfterLabel(text: string, labels: string[]): string | null {
+  // toLowerCase keeps indices aligned with `text` (unlike NFD fold).
+  const lower = text.toLowerCase()
+  for (const label of labels) {
+    const needle = label.toLowerCase()
+    const idx = lower.indexOf(needle)
+    if (idx === -1) continue
+
+    let start = idx + needle.length
+    while (start < text.length) {
+      const c = text[start]
+      if (c === ':' || c === ' ' || c === '\t' || c === '\r') {
+        start++
+        continue
+      }
+      break
+    }
+
+    let end = start
+    const limit = Math.min(text.length, start + MAX_FIELD_CHARS)
+    while (end < limit && text[end] !== '\n') end++
+
+    const value = stripTrailingCommas(collapseSpaces(text.slice(start, end)))
+    if (value) return value.slice(0, MAX_FIELD_CHARS)
+  }
+  return null
 }
 
 function looksLabeled(text: string) {
-  return /valor\s+transacci[oó]n/i.test(text) && /clase\s+de\s+movimiento/i.test(text)
+  const folded = foldKey(text)
+  return folded.includes('valor transaccion') && folded.includes('clase de movimiento')
 }
 
 function isMarketingSender(from: string) {
   return /beneficios@|notificaciones\.davivienda|promo(?:ciones)?@|marketing@/i.test(from)
+}
+
+function isRejectedClase(clase: string): boolean {
+  const folded = foldKey(clase)
+  return (
+    folded.includes('rechazada') ||
+    folded.includes('fallida') ||
+    folded.includes('declinada')
+  )
 }
 
 function isNonTransactionalNotice(input: { from: string; subject: string; body: string }) {
@@ -62,9 +109,8 @@ function isNonTransactionalNotice(input: { from: string; subject: string; body: 
   if (isMarketingSender(input.from)) return true
 
   const hay = `${input.from} ${input.subject} ${input.body}`.toLowerCase()
-  if (/valor\s+transacci[oó]n/i.test(input.body)) return false
+  if (foldKey(input.body).includes('valor transaccion')) return false
 
-  // Card registration / pre-approval / marketing without a transaction amount field.
   if (
     /fue registrada|pre-?aprobada|pide hasta|cupo|si desconoce|programa tu ahorro|ganar hasta|e\.a\./i.test(
       hay,
@@ -81,7 +127,6 @@ const EXPENSE_CLASS = /^(compra|retiro|pago|d[eé]bito|descuento)\b/i
 function directionFromClase(clase: string): ParsedBankTransaction['direction'] {
   if (INCOME_CLASS.test(clase)) return 'income'
   if (EXPENSE_CLASS.test(clase)) return 'expense'
-  // Unknown labeled class → expense so the user still sees it in the inbox.
   return 'expense'
 }
 
@@ -91,15 +136,12 @@ function parseLabeledNotice(
   subject: string,
   fallbackInstant: Date,
 ): ParsedBankTransaction | null {
-  const valorRaw = fieldValue(
-    text,
-    /Valor\s+Transacci[oó]n\s*:\s*([^\n]+?)(?=\s*(?:Clase\s+de\s+Movimiento|Lugar\s+de\s+Transacci[oó]n|Fecha|Hora|Atentamente|$))/i,
-  )
-  const claseRaw = fieldValue(
-    text,
-    /Clase\s+de\s+Movimiento\s*:\s*([^\n]+?)(?=\s*(?:Lugar\s+de\s+Transacci[oó]n|Fecha|Hora|Atentamente|$))/i,
-  )
+  const valorRaw = fieldAfterLabel(text, ['Valor Transacción', 'Valor Transaccion'])
+  const claseRaw = fieldAfterLabel(text, ['Clase de Movimiento'])
   if (!valorRaw || !claseRaw) return null
+
+  const clase = stripTrailingCommas(collapseSpaces(claseRaw))
+  if (isRejectedClase(clase)) return null
 
   const amount =
     parseColombianAmount(valorRaw) ??
@@ -107,18 +149,14 @@ function parseLabeledNotice(
     extractAmount(valorRaw)
   if (amount == null) return null
 
-  const fechaRaw = fieldValue(text, /Fecha\s*:\s*([^\n]+)/i)
+  const fechaRaw = fieldAfterLabel(text, ['Fecha'])
   const date = fechaRaw
     ? extractBogotaDate(`Fecha: ${fechaRaw}`, fallbackInstant)
     : extractBogotaDate(text, fallbackInstant)
 
-  const clase = claseRaw.replace(/,+\s*$/, '').replace(/\s+/g, ' ').trim()
   const direction = directionFromClase(clase)
 
-  const lugarRaw = fieldValue(
-    text,
-    /Lugar\s+de\s+Transacci[oó]n\s*:\s*([^\n]+?)(?=\s*(?:Atentamente|BANCO\s+DAVIVIENDA|$))/i,
-  )
+  const lugarRaw = fieldAfterLabel(text, ['Lugar de Transacción', 'Lugar de Transaccion'])
   let merchant: string | null = null
   if (lugarRaw) {
     const cleaned = cleanMerchant(lugarRaw)
@@ -127,7 +165,6 @@ function parseLabeledNotice(
     }
   }
 
-  // Confirmed expenses store description; prefer the real commerce when known.
   const description = (merchant || clase || 'Movimiento Davivienda').slice(0, 100)
 
   return {
@@ -153,7 +190,6 @@ export const daviviendaParser: BankParser = {
 
     const text = `${subject}\n${body}`
 
-    // Labeled notices never fall through to heuristics (unknown class stays labeled).
     if (looksLabeled(text)) {
       return parseLabeledNotice(text, from, subject, fallbackInstant)
     }
