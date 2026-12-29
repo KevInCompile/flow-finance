@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signIn, useSession } from 'next-auth/react'
-import { Bell, Menu, X } from 'lucide-react'
+import { Bell, Gift, Menu, X } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -17,9 +17,14 @@ import {
   useNotifications,
 } from '@/app/components/Notifications/NotificationsContext'
 import { formatUnreadBadge } from '@/app/components/Notifications/notification-ui'
+import {
+  NEWS_LAST_SEEN_KEY,
+  NEWS_SEEN_EVENT,
+  getLatestNewsVersion,
+  hasUnreadNews,
+} from '@/lib/news'
 import { APP_VERSION } from '@/lib/version'
 import {
-  formatCurrencyDisplay,
   getSectionFromPath,
   isNavActive,
   QUICK_LINKS,
@@ -131,10 +136,8 @@ export function PrivateShell({ children }: { children: ReactNode }) {
               </span>
             </nav>
             <div className="flex items-center gap-[10px]">
+              <NewsButton />
               <NotificationsBell />
-              <div className="rounded-[8px] bg-[#242424] px-3 py-1.5 text-xs font-medium text-[#c4bec8]">
-                {formatCurrencyDisplay(currency)}
-              </div>
             </div>
           </header>
 
@@ -143,6 +146,7 @@ export function PrivateShell({ children }: { children: ReactNode }) {
               Ghost Finance
             </div>
             <div className="flex items-center gap-[8px]">
+              <NewsButton />
               <NotificationsBell />
               <button
                 ref={menuButtonRef}
@@ -237,6 +241,58 @@ export function PrivateShell({ children }: { children: ReactNode }) {
         </div>
       </div>
     </NotificationsProvider>
+  )
+}
+
+function useUnreadNewsDot() {
+  const [unread, setUnread] = useState(false)
+
+  useEffect(() => {
+    const read = () => {
+      try {
+        const lastSeen = localStorage.getItem(NEWS_LAST_SEEN_KEY)
+        setUnread(hasUnreadNews(lastSeen, getLatestNewsVersion()))
+      } catch {
+        setUnread(false)
+      }
+    }
+    read()
+    window.addEventListener(NEWS_SEEN_EVENT, read)
+    return () => window.removeEventListener(NEWS_SEEN_EVENT, read)
+  }, [])
+
+  return unread
+}
+
+function NewsButton() {
+  const pathname = usePathname()
+  const unread = useUnreadNewsDot()
+  const active = pathname === '/private/news'
+  const ariaLabel = unread
+    ? 'Novedades, hay novedades sin ver'
+    : 'Novedades'
+
+  return (
+    <Link
+      href="/private/news"
+      aria-label={ariaLabel}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'relative inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-3',
+        active
+          ? 'border border-[#60417d] bg-[#2b2037] text-[#d9b2ff]'
+          : 'bg-[#242424] text-[#c4bec8] hover:bg-white/10',
+      )}
+    >
+      <Gift size={19} aria-hidden="true" />
+      <span className="hidden text-[13px] font-medium lg:inline">Novedades</span>
+      {unread ? (
+        <span
+          className="absolute right-[3px] top-[3px] h-[9px] w-[9px] rounded-full border border-[#171717] bg-[#dcac0a]"
+          aria-hidden="true"
+        />
+      ) : null}
+    </Link>
   )
 }
 
