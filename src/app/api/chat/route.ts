@@ -25,24 +25,36 @@ export const POST = authMiddleware(async (request, session) => {
   const body = await request.json().catch(() => null)
   const currency = String(body?.currency ?? 'COP').slice(0, 8)
   const month = String(body?.month ?? '').slice(0, 40)
+  const isCustomPeriod = Boolean(body?.isCustomPeriod)
   const incomeTotal = Number(body?.incomeTotal)
   const expenseTotal = Number(body?.expenseTotal)
   const byCategory = sanitizeCategories(body?.byCategory)
   const largest = sanitizeLargest(body?.largest)
 
   if (!Number.isFinite(incomeTotal) || !Number.isFinite(expenseTotal)) {
-    return NextResponse.json({ error: 'Faltan los totales del mes' }, { status: 400 })
+    return NextResponse.json(
+      { error: isCustomPeriod ? 'Faltan los totales del periodo' : 'Faltan los totales del mes' },
+      { status: 400 },
+    )
   }
   if (incomeTotal === 0 && expenseTotal === 0) {
-    return NextResponse.json({ error: 'No hay movimientos este mes' }, { status: 400 })
+    return NextResponse.json(
+      {
+        error: isCustomPeriod
+          ? 'Este periodo todavía no tiene movimientos'
+          : 'No hay movimientos este mes',
+      },
+      { status: 400 },
+    )
   }
 
+  const scope = isCustomPeriod ? 'periodo' : 'mes'
   const prompt = [
-    `Mes: ${month}`,
+    isCustomPeriod ? `Periodo: ${month}` : `Mes: ${month}`,
     `Moneda: ${currency}`,
-    `Ingresos del mes: ${incomeTotal}`,
-    `Gastos del mes: ${expenseTotal}`,
-    `Saldo del mes (ingresos menos gastos): ${incomeTotal - expenseTotal}`,
+    `Ingresos del ${scope}: ${incomeTotal}`,
+    `Gastos del ${scope}: ${expenseTotal}`,
+    `Saldo del ${scope} (ingresos menos gastos): ${incomeTotal - expenseTotal}`,
     `Gastos por categoría: ${JSON.stringify(byCategory)}`,
     `Gastos más grandes: ${JSON.stringify(largest)}`,
   ].join('\n')

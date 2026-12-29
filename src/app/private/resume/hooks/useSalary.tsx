@@ -1,6 +1,8 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { parseYmd, todayBogota } from "@/lib/fixed-expenses/dates";
+import { periodContaining } from "@/lib/period";
 
 interface Salary {
   salary_net_monthly: number
@@ -17,7 +19,11 @@ const processData = (data: Salary) => {
   }
 }
 
-export default function useSalary() {
+function ymdFromHireDate(hireDate: Date | string): string {
+  return String(hireDate).slice(0, 10)
+}
+
+export default function useSalary(periodStartDay: number = 1) {
   const [loading, setLoading] = useState(true)
   const [salary, setSalary] = useState({} as Salary)
   const [refetching, setRefetching] = useState(false)
@@ -36,16 +42,31 @@ export default function useSalary() {
         const currentDate = new Date();
         currentDate.setHours(0, 0, 0, 0);
 
-        // Inicio del mes actual
-        const startOfMonth = new Date(
-          currentDate.getFullYear(),
-          currentDate.getMonth(),
-          1
-        );
+        let effectiveStartDate: Date
 
-        // Se toma la fecha más reciente entre ingreso y inicio del mes
-        const effectiveStartDate =
-          startDate > startOfMonth ? startDate : startOfMonth;
+        if (periodStartDay === 1) {
+          // Keep calendar day-1 behavior identical to the previous implementation.
+          const startOfMonth = new Date(
+            currentDate.getFullYear(),
+            currentDate.getMonth(),
+            1
+          );
+          effectiveStartDate =
+            startDate > startOfMonth ? startDate : startOfMonth;
+        } else {
+          const period = periodContaining(todayBogota(), periodStartDay)
+          const { year, month, day } = parseYmd(period.start)
+          const startOfPeriod = new Date(year, month - 1, day)
+          startOfPeriod.setHours(0, 0, 0, 0)
+
+          const hireYmd = ymdFromHireDate(infoSalary.hire_date)
+          const hireParts = parseYmd(hireYmd)
+          const hireLocal = new Date(hireParts.year, hireParts.month - 1, hireParts.day)
+          hireLocal.setHours(0, 0, 0, 0)
+
+          effectiveStartDate =
+            hireLocal > startOfPeriod ? hireLocal : startOfPeriod
+        }
 
         if (effectiveStartDate > currentDate) {
           return 0;
@@ -75,7 +96,7 @@ export default function useSalary() {
 
   useEffect(() => {
     fetching()
-  }, [refetching])
+  }, [refetching, periodStartDay])
 
   return {
     salary, loading, setRefetching

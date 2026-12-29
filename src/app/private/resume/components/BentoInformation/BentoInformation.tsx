@@ -8,6 +8,7 @@ import { DataAgruped } from '../../models/ExpensesIncomesModel'
 import { ExpenseModel } from '../../hooks/useExpenses'
 import ModalExchange from '../Modals/ModalExchange'
 import DialogNewExpense from '../Modals/ModalNewExpense'
+import { formatChartDayLabel } from '@/lib/period'
 
 interface Props {
   expenses: any
@@ -16,6 +17,7 @@ interface Props {
   setIncomes: any
   setAccounts: React.Dispatch<SetStateAction<AccountModel[]>>
   setExpenses: React.Dispatch<SetStateAction<ExpenseModel[]>>
+  periodStartDay?: number
 }
 
 function ChartTooltip({ active, payload, label }: any) {
@@ -34,9 +36,18 @@ function ChartTooltip({ active, payload, label }: any) {
 }
 
 export default function BentoInformation(props: Props) {
-  const { expenses, accounts, loadingAccounts, setIncomes, setAccounts, setExpenses } = props
+  const {
+    expenses,
+    accounts,
+    loadingAccounts,
+    setIncomes,
+    setAccounts,
+    setExpenses,
+    periodStartDay = 1,
+  } = props
   const [accountSelected, setAccountSelected] = useState('all')
   const [currency, setCurrency] = useState('COP')
+  const isCustomPeriod = periodStartDay !== 1
 
   useEffect(() => {
     const readCurrency = () => {
@@ -53,19 +64,32 @@ export default function BentoInformation(props: Props) {
 
   const combinedLineData = expenses.reduce((acc: any, expense: DataAgruped) => {
     if (typeof expense.date_register !== 'string') return acc
-    const day = parseInt(expense.date_register.split('-')[2])
+    const ymd = expense.date_register.slice(0, 10)
     const isIncome = expense.type_income
     const key = isIncome ? 'valueincome' : 'value'
 
+    if (isCustomPeriod) {
+      const label = formatChartDayLabel(ymd)
+      if (!acc[ymd]) {
+        acc[ymd] = { day: label, sortKey: ymd }
+      }
+      acc[ymd][key] = (acc[ymd][key] || 0) + Number(expense.value)
+      return acc
+    }
+
+    const day = parseInt(ymd.split('-')[2], 10)
     if (!acc[day]) {
       acc[day] = { day }
     }
-
     acc[day][key] = (acc[day][key] || 0) + Number(expense.value)
     return acc
   }, {})
 
-  const datosLineaArray = Object.values(combinedLineData)
+  const datosLineaArray = isCustomPeriod
+    ? (Object.values(combinedLineData) as { day: string; sortKey: string }[]).sort((a, b) =>
+        a.sortKey.localeCompare(b.sortKey),
+      )
+    : Object.values(combinedLineData)
 
   const incomeTotal = expenses
     .filter((item: DataAgruped) => item.type !== 'expense')
@@ -96,7 +120,9 @@ export default function BentoInformation(props: Props) {
       ) : (
         <>
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <h2 className="shrink-0 text-[14px] font-semibold text-[#d3a5ff]">Saldo del mes</h2>
+            <h2 className="shrink-0 text-[14px] font-semibold text-[#d3a5ff]">
+              {isCustomPeriod ? 'Saldo del periodo' : 'Saldo del mes'}
+            </h2>
             {accounts.length >= 1 ? (
               <select
                 className="native-select h-[44px] w-full min-w-0 max-w-full rounded-[8px] border border-input bg-[#242424] px-3 pr-10 text-[13px] font-semibold leading-normal text-[#f5f2f6] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:max-w-[260px] lg:h-[36px]"
@@ -178,8 +204,14 @@ export default function BentoInformation(props: Props) {
       <div className="grafico flex flex-col gap-3 border-t border-[#343034] pt-[14px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-[14px] font-semibold text-[#f5f2f6]">
-            <span className="sm:hidden">Actividad</span>
-            <span className="hidden sm:inline">Actividad del mes</span>
+            {isCustomPeriod ? (
+              'Actividad del periodo'
+            ) : (
+              <>
+                <span className="sm:hidden">Actividad</span>
+                <span className="hidden sm:inline">Actividad del mes</span>
+              </>
+            )}
           </h3>
           <div className="flex items-center gap-3 text-[11px] text-[#b7b0bc]">
             <span className="inline-flex items-center gap-1.5">

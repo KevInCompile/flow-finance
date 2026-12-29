@@ -103,3 +103,17 @@ describe('migration route uses atomic apply', () => {
     expect(source).toMatch(/for \(const statement of statements\)/)
   })
 })
+
+describe('013_period_start_day migration', () => {
+  it('is numbered, selected by the runner, and adds period_start_day idempotently', () => {
+    const filename = '013_period_start_day.sql'
+    expect(selectMigrationFiles([filename, 'run-migrations.sql'])).toEqual([filename])
+    const sql = readFileSync(
+      path.join(__dirname, '../libs/migrations', filename),
+      'utf8',
+    )
+    expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS period_start_day/)
+    expect(sql).toMatch(/DEFAULT 1/)
+    expect(sql).toMatch(/period_start_day >= 1 AND period_start_day <= 31/)
+  })
+})

@@ -5,6 +5,7 @@ import { getUser } from '../services/get-user.service'
 
 export default function useGetUser() {
   const [currency, setCurrency] = useState<string | null>(null)
+  const [periodStartDay, setPeriodStartDay] = useState(1)
   const [loading, setLoading] = useState(true)
   const [dataSaved, setDataSaved] = useState(false)
 
@@ -16,8 +17,9 @@ export default function useGetUser() {
       for (let attempt = 0; attempt < 3; attempt++) {
         const [error, result] = await getUser()
         if (cancelled) return
-        if (!error) {
-          setCurrency(result ?? null)
+        if (!error && result) {
+          setCurrency(result.currency)
+          setPeriodStartDay(result.periodStartDay)
           setLoading(false)
           return
         }
@@ -32,5 +34,5 @@ export default function useGetUser() {
     }
   }, [dataSaved])
 
-  return { currency, loading, setDataSaved }
+  return { currency, periodStartDay, loading, setDataSaved }
 }
