@@ -14,6 +14,14 @@ describe('parseWalletCopAmountText', () => {
     expect(parseWalletCopAmountText('12,5')).toBe(12.5)
   })
 
+  it('accepts common English Wallet amount text', () => {
+    expect(parseWalletCopAmountText('$18,000.00')).toBe(18000)
+    expect(parseWalletCopAmountText('COP 18,000')).toBe(18000)
+    expect(parseWalletCopAmountText('COP 18,000.00')).toBe(18000)
+    expect(parseWalletCopAmountText('$ 18.000,00')).toBe(18000)
+    expect(parseWalletCopAmountText('COP$18,000.00')).toBe(18000)
+  })
+
   it('rejects USD, signed, and letter-prefixed junk', () => {
     expect(parseWalletCopAmountText('-$18.000')).toBeNull()
     expect(parseWalletCopAmountText('-18.000')).toBeNull()
