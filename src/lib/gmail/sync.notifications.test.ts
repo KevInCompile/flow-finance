@@ -26,6 +26,7 @@ vi.mock('./parser', () => ({
 
 vi.mock('@/lib/pending-movements', () => ({
   stagePendingMovement: (...args: unknown[]) => stagePendingMovementMock(...args),
+  AI_CATEGORY_CALLS_PER_SYNC: 8,
 }))
 
 vi.mock('@/lib/notifications', () => ({

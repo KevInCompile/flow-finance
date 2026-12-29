@@ -96,32 +96,36 @@ export async function authenticatePersonalApiToken(
   const providedHash = hashToken(provided)
   let result
   try {
+    // token_hash is UNIQUE — indexed equality lookup (no prefix scan).
     result = await sql`
       SELECT id, user_id, token_hash
       FROM personal_api_tokens
-      WHERE revoked_at IS NULL AND token_prefix = ${provided.slice(0, 8)}
-      LIMIT 20
+      WHERE revoked_at IS NULL AND token_hash = ${providedHash}
+      LIMIT 1
     `
   } catch (error) {
     if (isPendingSchemaMissing(error)) return null
     throw error
   }
 
-  for (const row of result.rows) {
-    const storedHash = String(row.token_hash)
-    if (!safeEqualHex(storedHash, providedHash)) continue
-
-    const tokenId = Number(row.id)
-    const userId = String(row.user_id)
-    await sql`
-      UPDATE personal_api_tokens
-      SET last_used_at = NOW()
-      WHERE id = ${tokenId} AND user_id = ${userId}
-    `
-    return { userId, tokenId }
+  const row = result.rows[0] as { id: unknown; user_id: unknown; token_hash: unknown } | undefined
+  if (!row) {
+    // Keep a constant-time compare even on miss to reduce timing skew.
+    safeEqualHex(providedHash, providedHash)
+    return null
   }
 
-  return null
+  const storedHash = String(row.token_hash)
+  if (!safeEqualHex(storedHash, providedHash)) return null
+
+  const tokenId = Number(row.id)
+  const userId = String(row.user_id)
+  await sql`
+    UPDATE personal_api_tokens
+    SET last_used_at = NOW()
+    WHERE id = ${tokenId} AND user_id = ${userId}
+  `
+  return { userId, tokenId }
 }
 
 function mapTokenPublic(row: Record<string, unknown>): PersonalTokenPublic {

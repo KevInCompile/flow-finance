@@ -59,6 +59,13 @@ function pendingRow(overrides: Record<string, unknown> = {}) {
   }
 }
 
+function mockExternalUnknown() {
+  queryMock
+    .mockResolvedValueOnce(result([])) // pending
+    .mockResolvedValueOnce(result([])) // expenses
+    .mockResolvedValueOnce(result([])) // incomes
+}
+
 describe('stagePendingMovement', () => {
   beforeEach(() => {
     queryMock.mockReset()
@@ -68,12 +75,12 @@ describe('stagePendingMovement', () => {
     suggestCategoryMock.mockResolvedValue({ categoryId: 2, source: 'default' })
   })
 
-  it('stages a new pending movement with suggested category', async () => {
+  it('stages a new pending movement with suggested category outside the write txn', async () => {
+    mockExternalUnknown()
+    queryMock.mockResolvedValueOnce(result([{ count: 0 }])) // pending count
+    mockExternalUnknown() // re-check inside txn
     queryMock
-      .mockResolvedValueOnce(result([])) // external pending
-      .mockResolvedValueOnce(result([])) // external expenses
-      .mockResolvedValueOnce(result([])) // external incomes
-      .mockResolvedValueOnce(result([])) // dedupe candidates
+      .mockResolvedValueOnce(result([])) // dedupe
       .mockResolvedValueOnce(result([pendingRow()]))
 
     const staged = await stagePendingMovement({
@@ -95,15 +102,44 @@ describe('stagePendingMovement', () => {
       expect(Number(staged.row.amount)).toBe(18000)
     }
     expect(suggestCategoryMock).toHaveBeenCalled()
+    // AI/suggestion runs before the write transaction starts
+    const suggestOrder = suggestCategoryMock.mock.invocationCallOrder[0]
+    const txnOrder = withTransactionMock.mock.invocationCallOrder[0]
+    expect(suggestOrder).toBeLessThan(txnOrder)
+  })
+
+  it('does not call suggestCategory when categoryId is already provided', async () => {
+    mockExternalUnknown()
+    queryMock.mockResolvedValueOnce(result([{ count: 0 }]))
+    mockExternalUnknown()
+    queryMock
+      .mockResolvedValueOnce(result([]))
+      .mockResolvedValueOnce(result([pendingRow({ category_id: 9, category_source: 'learned' })]))
+
+    await stagePendingMovement({
+      userId: 'user-a',
+      direction: 'expense',
+      amount: 18000,
+      description: 'Exito',
+      merchant: 'Exito',
+      movementDate: '2024-06-10',
+      accountId: 1,
+      categoryId: 9,
+      categorySource: 'learned',
+      source: 'gmail',
+      externalId: 'msg-1',
+    })
+
+    expect(suggestCategoryMock).not.toHaveBeenCalled()
   })
 
   it('stages without a default category when nothing is suggested', async () => {
     suggestCategoryMock.mockResolvedValue({ categoryId: null, source: null })
+    mockExternalUnknown()
+    queryMock.mockResolvedValueOnce(result([{ count: 0 }]))
+    mockExternalUnknown()
     queryMock
-      .mockResolvedValueOnce(result([])) // external pending
-      .mockResolvedValueOnce(result([])) // external expenses
-      .mockResolvedValueOnce(result([])) // external incomes
-      .mockResolvedValueOnce(result([])) // dedupe
+      .mockResolvedValueOnce(result([]))
       .mockResolvedValueOnce(
         result([pendingRow({ category_id: null, category_source: null, external_id: 'msg-2' })]),
       )
@@ -145,15 +181,14 @@ describe('stagePendingMovement', () => {
     })
 
     expect(staged).toEqual({ kind: 'skipped', reason: 'external_id' })
+    expect(withTransactionMock).not.toHaveBeenCalled()
   })
 
   it('skips exact cross-source duplicates', async () => {
-    queryMock
-      .mockResolvedValueOnce(
-        result([
-          { id: 7, source: 'shortcut', merchant_key: 'exito', status: 'pending' },
-        ]),
-      )
+    queryMock.mockResolvedValueOnce(result([{ count: 0 }]))
+    queryMock.mockResolvedValueOnce(
+      result([{ id: 7, source: 'shortcut', merchant_key: 'exito', status: 'pending' }]),
+    )
 
     const staged = await stagePendingMovement({
       userId: 'user-a',
@@ -170,11 +205,10 @@ describe('stagePendingMovement', () => {
   })
 
   it('flags ambiguous duplicates instead of hiding them', async () => {
+    queryMock.mockResolvedValueOnce(result([{ count: 0 }]))
     queryMock
       .mockResolvedValueOnce(
-        result([
-          { id: 7, source: 'shortcut', merchant_key: 'rappi', status: 'pending' },
-        ]),
+        result([{ id: 7, source: 'shortcut', merchant_key: 'rappi', status: 'pending' }]),
       )
       .mockResolvedValueOnce(
         result([pendingRow({ possible_duplicate_of: 7, merchant_key: 'exito' })]),
@@ -193,6 +227,24 @@ describe('stagePendingMovement', () => {
 
     expect(staged.kind).toBe('duplicate_flagged')
   })
+
+  it('skips when the user already has too many pending rows', async () => {
+    mockExternalUnknown()
+    queryMock.mockResolvedValueOnce(result([{ count: 200 }]))
+
+    const staged = await stagePendingMovement({
+      userId: 'user-a',
+      direction: 'expense',
+      amount: 18000,
+      description: 'Exito',
+      movementDate: '2024-06-10',
+      source: 'gmail',
+      externalId: 'msg-limit',
+    })
+
+    expect(staged).toEqual({ kind: 'skipped', reason: 'pending_limit' })
+    expect(withTransactionMock).not.toHaveBeenCalled()
+  })
 })
 
 describe('confirmPendingMovement', () => {
@@ -206,8 +258,8 @@ describe('confirmPendingMovement', () => {
     queryMock
       .mockResolvedValueOnce(result([pendingRow()])) // lock pending
       .mockResolvedValueOnce(result([{ id: 1, value: 100000 }])) // account
+      .mockResolvedValueOnce(result([{ id: 2, type: 'expense' }])) // category ownership
       .mockResolvedValueOnce(result([])) // pre-confirm update
-      .mockResolvedValueOnce(result([{ id: 2, type: 'expense' }])) // category
       .mockResolvedValueOnce(result([{ id: 55 }])) // insert expense
       .mockResolvedValueOnce(result([{ id: 1 }])) // debit
       .mockResolvedValueOnce(result([pendingRow({ status: 'confirmed', confirmed_expense_id: 55 })]))
@@ -234,9 +286,7 @@ describe('confirmPendingMovement', () => {
   })
 
   it('blocks confirm of possible duplicates unless explicitly accepted', async () => {
-    queryMock.mockResolvedValueOnce(
-      result([pendingRow({ possible_duplicate_of: 7 })]),
-    )
+    queryMock.mockResolvedValueOnce(result([pendingRow({ possible_duplicate_of: 7 })]))
     await expect(confirmPendingMovement(10, 'user-a')).rejects.toThrow(
       'Validation failed: possible_duplicate',
     )
@@ -251,8 +301,62 @@ describe('confirmPendingMovement', () => {
     queryMock
       .mockResolvedValueOnce(result([pendingRow({ category_id: null })]))
       .mockResolvedValueOnce(result([{ id: 1, value: 100000 }]))
+      .mockResolvedValueOnce(result([])) // update pending with null category
 
     await expect(confirmPendingMovement(10, 'user-a')).rejects.toThrow('Category not found')
+  })
+
+  it('rejects a patched income category that is foreign or wrong type', async () => {
+    queryMock
+      .mockResolvedValueOnce(
+        result([
+          pendingRow({
+            direction: 'income',
+            category_id: null,
+            external_id: 'inc-1',
+          }),
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: 1, value: 100000 }]))
+      .mockResolvedValueOnce(result([])) // category not owned
+
+    await expect(
+      confirmPendingMovement(10, 'user-a', { categoryId: 999 }),
+    ).rejects.toThrow('Category not found')
+  })
+
+  it('clears an invalid stored income category instead of remembering it', async () => {
+    queryMock
+      .mockResolvedValueOnce(
+        result([
+          pendingRow({
+            direction: 'income',
+            category_id: 55,
+            external_id: 'inc-2',
+            description: 'Pago',
+          }),
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: 1, value: 100000 }]))
+      .mockResolvedValueOnce(result([{ id: 55, type: 'expense' }])) // wrong type on row
+      .mockResolvedValueOnce(result([])) // update pending (cleared category)
+      .mockResolvedValueOnce(result([{ id: 77 }])) // insert income
+      .mockResolvedValueOnce(result([{ id: 1 }])) // credit
+      .mockResolvedValueOnce(
+        result([
+          pendingRow({
+            direction: 'income',
+            status: 'confirmed',
+            category_id: null,
+            confirmed_income_id: 77,
+          }),
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ name: 'Nequi' }]))
+
+    const confirmed = await confirmPendingMovement(10, 'user-a')
+    expect(confirmed.status).toBe('confirmed')
+    expect(rememberMock).not.toHaveBeenCalled()
   })
 })
 

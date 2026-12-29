@@ -2,7 +2,10 @@ import {
   createNotification,
   gmailErrorDedupeKey,
 } from '@/lib/notifications'
-import { stagePendingMovement } from '@/lib/pending-movements'
+import {
+  AI_CATEGORY_CALLS_PER_SYNC,
+  stagePendingMovement,
+} from '@/lib/pending-movements'
 import {
   getGmailConnection,
   listEnabledGmailConnections,
@@ -139,6 +142,7 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
     }
 
     const messages = await fetchRecentMessages(accessToken)
+    const aiBudget = { remaining: AI_CATEGORY_CALLS_PER_SYNC }
 
     for (const message of messages) {
       try {
@@ -162,6 +166,7 @@ export async function syncGmailForUser(userId: string): Promise<SyncResult> {
           defaultCategoryId: connection.defaultCategoryId,
           source: 'gmail',
           externalId: message.id,
+          aiBudget,
         })
 
         if (staged.kind === 'created' || staged.kind === 'duplicate_flagged') {

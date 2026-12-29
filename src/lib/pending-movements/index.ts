@@ -1,6 +1,12 @@
 export { normalizeMerchantKey, extractMerchantFromDescription } from './merchant'
 export { decideDedupe, merchantKeyFromFields } from './dedupe'
-export { suggestCategory, rememberMerchantCategory, lookupLearnedCategory } from './category'
+export {
+  suggestCategory,
+  rememberMerchantCategory,
+  lookupLearnedCategory,
+  AI_CATEGORY_CALLS_PER_SYNC,
+} from './category'
+export type { AiCallBudget, CategorySuggestion } from './category'
 export {
   stagePendingMovement,
   listPendingMovements,
@@ -29,6 +35,7 @@ export type {
   PendingStatus,
   CategorySource,
 } from './types'
+export { MAX_PENDING_PER_USER } from './types'
 export type {
   UpdatePendingInput,
   StagePendingOptions,

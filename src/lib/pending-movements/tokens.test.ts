@@ -65,21 +65,25 @@ describe('personal api tokens', () => {
     expect(insertCall?.includes(created.token)).toBe(false)
   })
 
-  it('authenticates active tokens and rejects revoked or foreign hashes', async () => {
+  it('authenticates by token_hash (indexed) and rejects misses', async () => {
     const raw = 'gf_testtokenvalue123456789012345678901234'
     const hash = createHash('sha256').update(raw, 'utf8').digest('hex')
 
     queryMock
-      .mockResolvedValueOnce(
-        result([{ id: 9, user_id: 'user-a', token_hash: hash }]),
-      )
+      .mockResolvedValueOnce(result([{ id: 9, user_id: 'user-a', token_hash: hash }]))
       .mockResolvedValueOnce(result([]))
 
     const auth = await authenticatePersonalApiToken(`Bearer ${raw}`)
     expect(auth).toEqual({ userId: 'user-a', tokenId: 9 })
 
+    const lookup = String(queryMock.mock.calls[0][0].join('?'))
+    expect(lookup).toContain('token_hash')
+    expect(lookup).not.toContain('token_prefix')
+
     queryMock.mockResolvedValueOnce(result([]))
-    expect(await authenticatePersonalApiToken('Bearer gf_wrongtokenvalue00000000000000000000')).toBeNull()
+    expect(
+      await authenticatePersonalApiToken('Bearer gf_wrongtokenvalue00000000000000000000'),
+    ).toBeNull()
     expect(await authenticatePersonalApiToken(null)).toBeNull()
     expect(await authenticatePersonalApiToken('Basic x')).toBeNull()
   })

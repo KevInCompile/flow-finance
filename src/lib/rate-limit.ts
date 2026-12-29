@@ -88,6 +88,8 @@ export const RATE_LIMITS = {
   notifications: { limit: 60, windowMs: 60_000 },
   fixedExpensesProcess: { limit: 10, windowMs: 60_000 },
   shortcutIngest: { limit: 30, windowMs: 60_000 },
+  /** Pre-auth IP limit for /api/ingest/shortcut (Vercel x-forwarded-for). */
+  shortcutIngestIp: { limit: 60, windowMs: 60_000 },
   pendingTokens: { limit: 10, windowMs: 60_000 },
   pendingMovements: { limit: 60, windowMs: 60_000 },
 } as const

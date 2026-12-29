@@ -137,11 +137,43 @@ function isRealCalendarYmd(value: string): boolean {
   )
 }
 
+/** Pending movement dates: real calendar day within 5 years past … 1 year future (UTC). */
+export function isPendingMovementDateInRange(value: string, now = new Date()): boolean {
+  if (!isRealCalendarYmd(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  const dateMs = Date.UTC(year, month - 1, day)
+  const minMs = Date.UTC(now.getUTCFullYear() - 5, now.getUTCMonth(), now.getUTCDate())
+  const maxMs = Date.UTC(now.getUTCFullYear() + 1, now.getUTCMonth(), now.getUTCDate())
+  return dateMs >= minMs && dateMs <= maxMs
+}
+
 const ymdSchema = z
   .string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
   .refine(isRealCalendarYmd, { message: 'Invalid date' })
+
+const pendingMovementDateSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
+  .refine(isPendingMovementDateInRange, { message: 'Invalid date' })
+
+/**
+ * Amounts for pending inbox / confirm / ingest after parsing.
+ * Aligns with NUMERIC(15,2) on pending_movements / expenses / incomes.
+ * Negatives are rejected (min 0.01) — do not use parseColombianAmount's signed return for ingest.
+ */
+export const PENDING_AMOUNT_MAX = 9_999_999_999_999.99
+
+export const pendingAmountSchema = z
+  .number({ invalid_type_error: 'Validation failed' })
+  .finite()
+  .min(0.01, 'Validation failed: invalid amount')
+  .max(PENDING_AMOUNT_MAX, 'Validation failed: invalid amount')
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, {
+    message: 'Validation failed: invalid amount',
+  })
 
 export const fixedExpenseCreateSchema = z
   .object({
@@ -218,19 +250,14 @@ export const fixedExpenseConfirmSchema = z.object({
 
 export const pendingMovementUpdateSchema = z
   .object({
-    amount: finitePositive.optional(),
+    amount: pendingAmountSchema.optional(),
     description: z
       .string()
       .trim()
       .max(100)
       .refine((value) => !/[<>]/.test(value), { message: 'Invalid description' })
       .optional(),
-    movementDate: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
-      .refine(isRealCalendarYmd, { message: 'Invalid date' })
-      .optional(),
+    movementDate: pendingMovementDateSchema.optional(),
     accountId: z.coerce.number().int().positive().nullable().optional(),
     categoryId: z.coerce.number().int().positive().nullable().optional(),
     merchant: z
@@ -244,6 +271,7 @@ export const pendingMovementUpdateSchema = z
 
 export const shortcutIngestSchema = z.object({
   // Wallet may send currency symbols, COP, and non-breaking spaces.
+  // Parsed amount is validated separately with pendingAmountSchema (negatives → 400).
   amount: z.union([z.string().trim().min(1).max(64), z.number()]),
   merchant: z
     .string()
@@ -252,29 +280,18 @@ export const shortcutIngestSchema = z.object({
     .max(100)
     .refine((value) => !/[<>]/.test(value), { message: 'Invalid merchant' }),
   card: z.string().trim().max(32).optional().nullable(),
-  date: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
-    .refine(isRealCalendarYmd, { message: 'Invalid date' })
-    .optional()
-    .nullable(),
+  date: pendingMovementDateSchema.optional().nullable(),
 })
 
 export const pendingMovementConfirmSchema = z.object({
-  amount: finitePositive.optional(),
+  amount: pendingAmountSchema.optional(),
   description: z
     .string()
     .trim()
     .max(100)
     .refine((value) => !/[<>]/.test(value), { message: 'Invalid description' })
     .optional(),
-  movementDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date')
-    .refine(isRealCalendarYmd, { message: 'Invalid date' })
-    .optional(),
+  movementDate: pendingMovementDateSchema.optional(),
   accountId: z.coerce.number().int().positive().optional(),
   categoryId: z.coerce.number().int().positive().nullable().optional(),
   merchant: z.string().trim().max(100).nullable().optional(),

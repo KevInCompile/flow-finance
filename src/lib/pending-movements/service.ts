@@ -1,5 +1,9 @@
 import { sql, withTransaction, type Sql } from '@/lib/db'
-import { rememberMerchantCategory, suggestCategory } from './category'
+import {
+  rememberMerchantCategory,
+  suggestCategory,
+  type AiCallBudget,
+} from './category'
 import {
   decideDedupe,
   findDedupeCandidates,
@@ -15,6 +19,41 @@ import type {
   StageMovementInput,
   StageMovementResult,
 } from './types'
+import { MAX_PENDING_PER_USER } from './types'
+import {
+  isPendingMovementDateInRange,
+  PENDING_AMOUNT_MAX,
+} from '@/app/api/utils/validation'
+
+/**
+ * Rejects a client-sent category that is missing or wrong type.
+ * Clears an invalid category that was already stored on the pending row.
+ */
+async function resolveOwnedCategory(
+  query: Sql,
+  input: {
+    userId: string
+    direction: 'expense' | 'income'
+    categoryId: number | null
+    fromPatch: boolean
+  },
+): Promise<{ categoryId: number | null }> {
+  if (input.categoryId == null) return { categoryId: null }
+
+  const category = await query`
+    SELECT id, type FROM categories
+    WHERE id = ${input.categoryId} AND user_id = ${input.userId}
+  `
+  if (!category.rows[0]) {
+    if (input.fromPatch) throw new Error('Category not found')
+    return { categoryId: null }
+  }
+  if (String(category.rows[0].type) !== input.direction) {
+    if (input.fromPatch) throw new Error('Validation failed: category type mismatch')
+    return { categoryId: null }
+  }
+  return { categoryId: input.categoryId }
+}
 
 function toPublic(
   row: PendingMovementRow,
@@ -138,6 +177,8 @@ async function alreadyKnownExternalId(
 
 export type StagePendingOptions = StageMovementInput & {
   defaultCategoryId?: number | null
+  /** Mutable AI call budget for a sync batch (decremented on each AI attempt). */
+  aiBudget?: AiCallBudget
 }
 
 export async function stagePendingMovement(
@@ -153,25 +194,58 @@ export async function stagePendingMovement(
   }
 }
 
+function isValidPendingAmount(amount: number): boolean {
+  if (!Number.isFinite(amount) || amount < 0.01 || amount > PENDING_AMOUNT_MAX) return false
+  return Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-6
+}
+
 async function stagePendingMovementInner(
   input: StagePendingOptions,
 ): Promise<StageMovementResult> {
+  if (!isValidPendingAmount(input.amount)) {
+    return { kind: 'skipped', reason: 'invalid' }
+  }
+
+  const description = String(input.description || '').trim().slice(0, 100)
+  const merchant =
+    (input.merchant && String(input.merchant).trim().slice(0, 100)) ||
+    extractMerchantFromDescription(description)
+  const merchantKey = merchantKeyFromFields(merchant, description)
+  const movementDate = String(input.movementDate).slice(0, 10)
+  if (!isPendingMovementDateInRange(movementDate)) {
+    return { kind: 'skipped', reason: 'invalid' }
+  }
+
+  const externalId = input.externalId?.trim() || null
+  if (externalId && (await alreadyKnownExternalId(sql, input.userId, externalId))) {
+    return { kind: 'skipped', reason: 'external_id' }
+  }
+
+  const pendingCount = await countPendingMovements(input.userId)
+  if (pendingCount >= MAX_PENDING_PER_USER) {
+    return { kind: 'skipped', reason: 'pending_limit' }
+  }
+
+  // Resolve category outside the write transaction so AI never holds a DB lock.
+  // Caller-provided categoryId is never overwritten.
+  let categoryId = input.categoryId ?? null
+  let categorySource = input.categorySource ?? null
+  if (categoryId == null) {
+    const suggestion = await suggestCategory(sql, {
+      userId: input.userId,
+      direction: input.direction,
+      description,
+      merchant,
+      merchantKey,
+      amount: input.amount,
+      defaultCategoryId: input.defaultCategoryId ?? null,
+      aiBudget: input.aiBudget,
+    })
+    categoryId = suggestion.categoryId
+    categorySource = suggestion.source
+  }
+
   return withTransaction(async (query) => {
-    if (!Number.isFinite(input.amount) || input.amount <= 0) {
-      return { kind: 'skipped', reason: 'invalid' }
-    }
-
-    const description = String(input.description || '').trim().slice(0, 100)
-    const merchant =
-      (input.merchant && String(input.merchant).trim().slice(0, 100)) ||
-      extractMerchantFromDescription(description)
-    const merchantKey = merchantKeyFromFields(merchant, description)
-    const movementDate = String(input.movementDate).slice(0, 10)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(movementDate)) {
-      return { kind: 'skipped', reason: 'invalid' }
-    }
-
-    const externalId = input.externalId?.trim() || null
     if (externalId && (await alreadyKnownExternalId(query, input.userId, externalId))) {
       return { kind: 'skipped', reason: 'external_id' }
     }
@@ -189,22 +263,6 @@ async function stagePendingMovementInner(
     })
     if (decision.action === 'skip') {
       return { kind: 'skipped', reason: 'duplicate' }
-    }
-
-    let categoryId = input.categoryId ?? null
-    let categorySource = input.categorySource ?? null
-    if (categoryId == null) {
-      const suggestion = await suggestCategory(query, {
-        userId: input.userId,
-        direction: input.direction,
-        description,
-        merchant,
-        merchantKey,
-        amount: input.amount,
-        defaultCategoryId: input.defaultCategoryId ?? null,
-      })
-      categoryId = suggestion.categoryId
-      categorySource = suggestion.source
     }
 
     const possibleDuplicateOf = decision.action === 'flag' ? decision.matchId : null
@@ -261,25 +319,39 @@ export async function listPendingMovements(
             SELECT
               p.*,
               a.name AS account_name,
-              c.name AS category_name
+              c.name AS category_name,
+              d.id AS dup_id,
+              d.description AS dup_description,
+              d.amount AS dup_amount,
+              d.movement_date AS dup_movement_date,
+              d.status AS dup_status
             FROM pending_movements p
             LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
             LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+            LEFT JOIN pending_movements d
+              ON d.id = p.possible_duplicate_of AND d.user_id = p.user_id
             WHERE p.user_id = ${userId}
             ORDER BY p.created_at DESC, p.id DESC
-            LIMIT 200
+            LIMIT ${MAX_PENDING_PER_USER}
           `
         : await sql`
             SELECT
               p.*,
               a.name AS account_name,
-              c.name AS category_name
+              c.name AS category_name,
+              d.id AS dup_id,
+              d.description AS dup_description,
+              d.amount AS dup_amount,
+              d.movement_date AS dup_movement_date,
+              d.status AS dup_status
             FROM pending_movements p
             LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
             LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+            LEFT JOIN pending_movements d
+              ON d.id = p.possible_duplicate_of AND d.user_id = p.user_id
             WHERE p.user_id = ${userId} AND p.status = 'pending'
             ORDER BY p.created_at DESC, p.id DESC
-            LIMIT 200
+            LIMIT ${MAX_PENDING_PER_USER}
           `
 
     const items: PendingMovementPublic[] = []
@@ -287,19 +359,13 @@ export async function listPendingMovements(
       const row = mapPendingRow(raw as Record<string, unknown>)
       let possibleDuplicate: PossibleDuplicateInfo | null = null
       if (row.possible_duplicate_of != null) {
-        const dup = await sql`
-          SELECT id, description, amount, movement_date, status
-          FROM pending_movements
-          WHERE id = ${row.possible_duplicate_of} AND user_id = ${userId}
-          LIMIT 1
-        `
-        if (dup.rows[0]) {
+        if (raw.dup_id != null) {
           possibleDuplicate = {
-            id: Number(dup.rows[0].id),
-            description: String(dup.rows[0].description ?? ''),
-            amount: Number(dup.rows[0].amount),
-            movementDate: String(dup.rows[0].movement_date).slice(0, 10),
-            status: String(dup.rows[0].status) as PendingMovementRow['status'],
+            id: Number(raw.dup_id),
+            description: String(raw.dup_description ?? ''),
+            amount: Number(raw.dup_amount),
+            movementDate: String(raw.dup_movement_date).slice(0, 10),
+            status: String(raw.dup_status) as PendingMovementRow['status'],
           }
         } else {
           possibleDuplicate = {
@@ -379,7 +445,7 @@ export async function updatePendingMovement(
     }
 
     const amount = patch.amount != null ? Number(patch.amount) : Number(row.amount)
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!isValidPendingAmount(amount)) {
       throw new Error('Validation failed')
     }
 
@@ -392,7 +458,7 @@ export async function updatePendingMovement(
       patch.movementDate != null
         ? String(patch.movementDate).slice(0, 10)
         : String(row.movement_date).slice(0, 10)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(movementDate)) {
+    if (!isPendingMovementDateInRange(movementDate)) {
       throw new Error('Validation failed: Invalid date')
     }
 
@@ -410,28 +476,25 @@ export async function updatePendingMovement(
       if (!account.rows[0]) throw new Error('Account not found')
     }
 
-    const direction = String(row.direction)
-    let categoryId =
-      patch.categoryId !== undefined
-        ? patch.categoryId
-        : row.category_id == null
-          ? null
-          : Number(row.category_id)
+    const direction = String(row.direction) as 'expense' | 'income'
+    const resolved = await resolveOwnedCategory(query, {
+      userId,
+      direction,
+      categoryId:
+        patch.categoryId !== undefined
+          ? patch.categoryId
+          : row.category_id == null
+            ? null
+            : Number(row.category_id),
+      fromPatch: patch.categoryId !== undefined,
+    })
+    let categoryId = resolved.categoryId
     let categorySource =
       (row.category_source as PendingMovementRow['category_source']) ?? null
-
-    if (categoryId != null) {
-      const category = await query`
-        SELECT id, type FROM categories
-        WHERE id = ${categoryId} AND user_id = ${userId}
-      `
-      if (!category.rows[0]) throw new Error('Category not found')
-      if (String(category.rows[0].type) !== direction) {
-        throw new Error('Validation failed: category type mismatch')
-      }
-      if (patch.categoryId !== undefined) {
-        categorySource = 'learned'
-      }
+    if (patch.categoryId !== undefined) {
+      categorySource = categoryId != null ? 'learned' : null
+    } else if (categoryId == null) {
+      categorySource = null
     }
 
     const merchant =
@@ -526,7 +589,7 @@ export async function confirmPendingMovement(
     const direction = String(row.direction) as 'expense' | 'income'
 
     const amount = patch.amount != null ? Number(patch.amount) : Number(row.amount)
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!isValidPendingAmount(amount)) {
       throw new Error('Validation failed')
     }
 
@@ -539,7 +602,7 @@ export async function confirmPendingMovement(
       patch.movementDate != null
         ? String(patch.movementDate).slice(0, 10)
         : String(row.movement_date).slice(0, 10)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(movementDate)) {
+    if (!isPendingMovementDateInRange(movementDate)) {
       throw new Error('Validation failed: Invalid date')
     }
 
@@ -558,12 +621,26 @@ export async function confirmPendingMovement(
     `
     if (!account.rows[0]) throw new Error('Account not found')
 
-    let categoryId =
+    const resolved = await resolveOwnedCategory(query, {
+      userId,
+      direction,
+      categoryId:
+        patch.categoryId !== undefined
+          ? patch.categoryId
+          : row.category_id == null
+            ? null
+            : Number(row.category_id),
+      fromPatch: patch.categoryId !== undefined,
+    })
+    const categoryId = resolved.categoryId
+    const categorySource =
       patch.categoryId !== undefined
-        ? patch.categoryId
-        : row.category_id == null
+        ? categoryId != null
+          ? 'learned'
+          : null
+        : categoryId == null
           ? null
-          : Number(row.category_id)
+          : row.category_source
 
     const merchant =
       patch.merchant !== undefined
@@ -574,8 +651,6 @@ export async function confirmPendingMovement(
           ? null
           : String(row.merchant)
     const merchantKey = merchantKeyFromFields(merchant, description)
-    const categorySource =
-      patch.categoryId !== undefined ? 'learned' : row.category_source
 
     await query`
       UPDATE pending_movements
@@ -600,15 +675,6 @@ export async function confirmPendingMovement(
 
     if (direction === 'expense') {
       if (categoryId == null) throw new Error('Category not found')
-
-      const category = await query`
-        SELECT id, type FROM categories
-        WHERE id = ${categoryId} AND user_id = ${userId}
-      `
-      if (!category.rows[0]) throw new Error('Category not found')
-      if (String(category.rows[0].type) !== 'expense') {
-        throw new Error('Validation failed: category type mismatch')
-      }
 
       const inserted = await query`
         INSERT INTO expenses (
@@ -687,13 +753,7 @@ export async function confirmPendingMovement(
       }
 
       if (categoryId != null) {
-        const category = await query`
-          SELECT id, type FROM categories
-          WHERE id = ${categoryId} AND user_id = ${userId}
-        `
-        if (category.rows[0] && String(category.rows[0].type) === 'income') {
-          await rememberMerchantCategory(query, userId, merchantKey, categoryId)
-        }
+        await rememberMerchantCategory(query, userId, merchantKey, categoryId)
       }
     }
 

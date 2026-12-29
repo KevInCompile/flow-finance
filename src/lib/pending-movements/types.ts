@@ -73,5 +73,12 @@ export type StageMovementInput = {
 
 export type StageMovementResult =
   | { kind: 'created'; row: PendingMovementRow }
-  | { kind: 'skipped'; reason: 'external_id' | 'duplicate' | 'invalid' | 'schema_missing' }
+  | {
+      kind: 'skipped'
+      reason: 'external_id' | 'duplicate' | 'invalid' | 'schema_missing' | 'pending_limit'
+    }
   | { kind: 'duplicate_flagged'; row: PendingMovementRow }
+
+/** Soft cap of open pending rows per user (ingest + list). */
+export const MAX_PENDING_PER_USER = 200
+
