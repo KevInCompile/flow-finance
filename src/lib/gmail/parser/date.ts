@@ -65,6 +65,13 @@ export function extractBogotaDate(text: string, fallbackInstant: Date = new Date
     if (parsed) return parsed
   }
 
+  // Davivienda labeled notices: Fecha: 2026/12/28
+  const ymdSlash = text.match(/\b(20\d{2})[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/)
+  if (ymdSlash) {
+    const parsed = ymd(Number(ymdSlash[1]), Number(ymdSlash[2]), Number(ymdSlash[3]))
+    if (parsed) return parsed
+  }
+
   const dmySlash = text.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/)
   if (dmySlash) {
     const parsed = ymd(Number(dmySlash[3]), Number(dmySlash[2]), Number(dmySlash[1]))

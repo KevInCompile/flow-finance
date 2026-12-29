@@ -1,13 +1,12 @@
 /**
  * Parse Colombian-style money strings into a positive number.
- * Accepts: $45.000 | $45.000,50 | COP 1.250.000 | 25000 | 25,000.50
+ * Accepts: $45.000 | $45.000,50 | COP 1.250.000 | $125,000 | 25000 | 25,000.50
  */
 export function parseColombianAmount(raw: string): number | null {
   let text = raw.trim()
   if (!text) return null
 
   text = text
-    // Wallet/iOS often uses NBSP (\u00A0) or narrow NBSP between currency and digits.
     .replace(/[\u00A0\u202F\u2007]/g, ' ')
     .replace(/COP|USD|\$/gi, '')
     .replace(/\s/g, '')
@@ -24,18 +23,19 @@ export function parseColombianAmount(raw: string): number | null {
   let normalized: string
   if (lastComma > -1 && lastDot > -1) {
     if (lastComma > lastDot) {
-      // 1.250.000,50
       normalized = text.replace(/\./g, '').replace(',', '.')
     } else {
-      // 1,250,000.50
       normalized = text.replace(/,/g, '')
     }
   } else if (lastComma > -1) {
-    const decimals = text.length - lastComma - 1
-    normalized = decimals <= 2 ? text.replace(',', '.') : text.replace(/,/g, '')
+    if (/^\d{1,3}(,\d{3})+$/.test(text)) {
+      normalized = text.replace(/,/g, '')
+    } else {
+      const decimals = text.length - lastComma - 1
+      normalized = decimals <= 2 ? text.replace(',', '.') : text.replace(/,/g, '')
+    }
   } else if (lastDot > -1) {
     const decimals = text.length - lastDot - 1
-    // Colombian thousands: 45.000 or 1.250.000
     if (decimals === 3 && /^\d{1,3}(\.\d{3})+$/.test(text)) {
       normalized = text.replace(/\./g, '')
     } else if (decimals <= 2) {
@@ -52,13 +52,19 @@ export function parseColombianAmount(raw: string): number | null {
   return negative ? value : value
 }
 
-/** Prefer full Colombian thousands groups before shorter digit runs. */
+/**
+ * Prefer full thousands groups before short decimal runs.
+ * Quantifiers are bounded — no adjacent `\s*` that can backtrack quadratically.
+ */
 const AMOUNT_PATTERNS: RegExp[] = [
-  /(?:COP|\$)\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/gi,
-  /(?:valor|monto|por|de)\s*(?:de\s+)?(?:COP|\$)?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/gi,
+  /(?:COP|\$)\s{0,8}(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)/gi,
+  /(?:valor(?:\s{1,20}transacci[oó]n)?|monto|por|de):?\s{0,8}(?:de\s{1,8})?(?:COP|\$)?\s{0,8}(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)/gi,
+  /(?:COP|\$)\s{0,8}(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/gi,
+  /(?:valor(?:\s{1,20}transacci[oó]n)?|monto|por|de):?\s{0,8}(?:de\s{1,8})?(?:COP|\$)?\s{0,8}(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/gi,
+  /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)/g,
   /(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)/g,
-  /(?:COP|\$)\s*(\d+(?:,\d{1,2})?(?:\.\d{1,2})?)/gi,
-  /(?:valor|monto|por|de)\s*(?:de\s+)?(?:COP|\$)?\s*(\d+(?:[.,]\d{1,2})?)/gi,
+  /(?:COP|\$)\s{0,8}(\d+(?:[.,]\d{1,2})?)/gi,
+  /(?:valor(?:\s{1,20}transacci[oó]n)?|monto|por|de):?\s{0,8}(?:de\s{1,8})?(?:COP|\$)?\s{0,8}(\d+(?:[.,]\d{1,2})?)/gi,
 ]
 
 export function extractAmount(text: string): number | null {

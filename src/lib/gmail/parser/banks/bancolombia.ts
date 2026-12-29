@@ -21,12 +21,12 @@ export const bancolombiaParser: BankParser = {
       from.toLowerCase().includes('@bancolombia')
     )
   },
-  parse({ from, subject, body }) {
+  parse({ from, subject, body }, options) {
     const text = `${subject}\n${body}`
     const amount = extractAmount(text)
     if (amount == null) return null
 
-    const date = extractBogotaDate(text)
+    const date = extractBogotaDate(text, options?.receivedAt)
     let direction: ParsedBankTransaction['direction'] = 'expense'
     let description = 'Movimiento Bancolombia'
     let merchant: string | null = null

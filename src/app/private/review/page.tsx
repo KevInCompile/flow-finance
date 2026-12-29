@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import PageHeader from '@/app/components/PrivateLayout/PageHeader'
 import SectionBar from '@/app/components/PrivateLayout/SectionBar'
-import { parseColombianAmount } from '@/lib/gmail/parser/amount'
 import useAccounts from '@/app/private/accounts/hooks/useAccounts'
 import useCategories, { type Category } from '@/app/private/resume/hooks/useCategories'
 import { formatCurrency } from '@/app/private/resume/utils/formatPrice'
@@ -14,15 +13,8 @@ import DuplicateDialog from './components/DuplicateDialog'
 import ReviewList from './components/ReviewList'
 import usePendingMovements from './hooks/usePendingMovements'
 import Loading from './loading'
+import { parseCorrectAmount } from './parseCorrectAmount'
 import type { CorrectForm, PendingItem } from './types'
-
-function parseCorrectAmount(raw: string): number | null {
-  const parsed = parseColombianAmount(String(raw).trim())
-  if (parsed == null) return null
-  if (Number(parsed.toFixed(2)) !== parsed) return null
-  if (parsed < 0.01) return null
-  return parsed
-}
 
 export default function ReviewPage() {
   const { items, setItems, loading, error, refresh } = usePendingMovements()
