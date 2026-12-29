@@ -184,7 +184,13 @@ export default function ReviewPage() {
     if (!correctItem) return
     if (!form.accountId || (correctItem.direction === 'expense' && !form.categoryId)) {
       setHighlightMissing(true)
-      toast.error('Elige una cuenta y una categoría para confirmar.')
+      toast.error(
+        !form.accountId && correctItem.direction === 'expense' && !form.categoryId
+          ? 'Elige una cuenta y una categoría para confirmar.'
+          : !form.accountId
+            ? 'Elige una cuenta para confirmar.'
+            : 'Elige una categoría para confirmar.',
+      )
       return
     }
     await confirmItem(correctItem, {

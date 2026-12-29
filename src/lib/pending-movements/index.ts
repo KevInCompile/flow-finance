@@ -11,6 +11,7 @@ export {
   confirmPendingMovement,
   toPendingPublic,
 } from './service'
+export { isPendingSchemaMissing } from './schema'
 export {
   createPersonalApiToken,
   listPersonalApiTokens,

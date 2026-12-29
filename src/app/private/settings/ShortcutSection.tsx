@@ -237,12 +237,21 @@ export default function ShortcutSection() {
             Bearer &lt;token&gt; (usa el token que generaste aquí).
           </li>
           <li>
-            En «Solicitar cuerpo» elige JSON y agrega:{' '}
-            <code className="break-all text-[#f5f2f6]">
-              {`{"amount":"<importe>","merchant":"<comercio>","card":"<tarjeta opcional>","date":"AAAA-MM-DD"}`}
-            </code>
-            . Usa el importe y el comercio de la transacción; el monto puede ir como texto
-            colombiano (ej. $18.000).
+            En «Solicitar cuerpo» elige JSON y agrega cada clave en una línea (en iOS el cuerpo se
+            arma campo por campo):
+            <ul className="mt-2 list-none space-y-1 pl-0 font-mono text-[12px] text-[#f5f2f6]">
+              <li>
+                <span className="text-[#b7b0bc]">amount</span> → importe de la transacción (acepta
+                $18.000, COP&nbsp;18.000 o con espacios no separables)
+              </li>
+              <li>
+                <span className="text-[#b7b0bc]">merchant</span> → comercio de la transacción
+              </li>
+              <li>
+                <span className="text-[#b7b0bc]">card</span> → tarjeta (opcional)
+              </li>
+            </ul>
+            Si no envías fecha, el servidor usa la fecha actual en America/Bogota.
           </li>
           <li>
             Toca Listo. En tu próximo pago con Wallet, el gasto debe aparecer en Por revisar.

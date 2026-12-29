@@ -7,6 +7,8 @@ export function parseColombianAmount(raw: string): number | null {
   if (!text) return null
 
   text = text
+    // Wallet/iOS often uses NBSP (\u00A0) or narrow NBSP between currency and digits.
+    .replace(/[\u00A0\u202F\u2007]/g, ' ')
     .replace(/COP|USD|\$/gi, '')
     .replace(/\s/g, '')
     .replace(/[^\d.,-]/g, '')

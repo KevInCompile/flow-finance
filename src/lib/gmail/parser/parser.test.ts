@@ -16,6 +16,13 @@ describe('parseColombianAmount', () => {
   it('parses US-style decimals', () => {
     expect(parseColombianAmount('$1,250.00')).toBe(1250)
   })
+
+  it('tolerates Wallet-style currency spacing (NBSP / COP)', () => {
+    expect(parseColombianAmount('$\u00A018.000')).toBe(18000)
+    expect(parseColombianAmount('COP\u00A018.000')).toBe(18000)
+    expect(parseColombianAmount('COP 18.000')).toBe(18000)
+    expect(parseColombianAmount('$\u202F18.000')).toBe(18000)
+  })
 })
 
 describe('extractBogotaDate', () => {

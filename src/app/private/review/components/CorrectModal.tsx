@@ -46,7 +46,7 @@ export default function CorrectModal({
 }: Props) {
   const [form, setForm] = useState<CorrectForm | null>(null)
   const [busy, setBusy] = useState<'save' | 'confirm' | null>(null)
-  const firstEmptyRef = useRef<HTMLSelectElement | HTMLInputElement | null>(null)
+  const firstEmptyRef = useRef<HTMLSelectElement | null>(null)
 
   useEffect(() => {
     if (item && open) setForm(toForm(item))
@@ -64,15 +64,20 @@ export default function CorrectModal({
 
   if (!item || !form) return null
 
+  const isExpense = item.direction === 'expense'
   const filteredCategories = categories.filter((category) =>
-    item.direction === 'income'
-      ? category.type === 'income'
-      : category.type !== 'income',
+    isExpense ? category.type !== 'income' : category.type === 'income',
   )
 
-  const missingHint =
-    highlightMissing &&
-    (!form.accountId || (item.direction === 'expense' && !form.categoryId))
+  const missingAccount = !form.accountId
+  const missingCategory = isExpense && !form.categoryId
+  const missingHint = highlightMissing && (missingAccount || missingCategory)
+
+  const missingMessage = missingAccount
+    ? missingCategory
+      ? 'Elige una cuenta y una categoría para confirmar.'
+      : 'Elige una cuenta para confirmar.'
+    : 'Elige una categoría para confirmar.'
 
   const submit = async (mode: 'save' | 'confirm') => {
     setBusy(mode)
@@ -85,7 +90,7 @@ export default function CorrectModal({
   }
 
   let emptyRefAssigned = false
-  const assignEmptyRef = (el: HTMLSelectElement | HTMLInputElement | null, empty: boolean) => {
+  const assignEmptyRef = (el: HTMLSelectElement | null, empty: boolean) => {
     if (empty && !emptyRefAssigned) {
       firstEmptyRef.current = el
       emptyRefAssigned = true
@@ -106,19 +111,17 @@ export default function CorrectModal({
 
         {missingHint ? (
           <p className="rounded-[8px] bg-[#342b18] px-3 py-2 text-[12px] text-[#f1cb55]">
-            Elige una cuenta y una categoría para confirmar.
+            {missingMessage}
           </p>
         ) : null}
 
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
+          <div className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Tipo
-            <input
-              className={`${fieldClass} opacity-70`}
-              value={item.direction === 'expense' ? 'Gasto' : 'Ingreso'}
-              readOnly
-            />
-          </label>
+            <p className="text-[16px] text-[#f5f2f6]">
+              {item.direction === 'expense' ? 'Gasto' : 'Ingreso'}
+            </p>
+          </div>
 
           <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Monto
@@ -152,7 +155,7 @@ export default function CorrectModal({
           <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
             Cuenta
             <select
-              ref={(el) => assignEmptyRef(el, !form.accountId)}
+              ref={(el) => assignEmptyRef(el, missingAccount)}
               className={selectClass}
               value={form.accountId}
               onChange={(event) => setForm({ ...form, accountId: event.target.value })}
@@ -166,26 +169,24 @@ export default function CorrectModal({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
-            Categoría{item.direction === 'expense' ? '' : ' (opcional)'}
-            <select
-              ref={(el) =>
-                assignEmptyRef(el, item.direction === 'expense' && !form.categoryId)
-              }
-              className={selectClass}
-              value={form.categoryId}
-              onChange={(event) => setForm({ ...form, categoryId: event.target.value })}
-            >
-              <option value="">
-                {item.direction === 'expense' ? 'Elige una categoría' : 'Sin categoría'}
-              </option>
-              {filteredCategories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isExpense ? (
+            <label className="flex flex-col gap-1.5 text-sm text-[#b7b0bc]">
+              Categoría
+              <select
+                ref={(el) => assignEmptyRef(el, missingCategory)}
+                className={selectClass}
+                value={form.categoryId}
+                onChange={(event) => setForm({ ...form, categoryId: event.target.value })}
+              >
+                <option value="">Elige una categoría</option>
+                {filteredCategories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

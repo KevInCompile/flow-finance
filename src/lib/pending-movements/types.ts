@@ -73,5 +73,5 @@ export type StageMovementInput = {
 
 export type StageMovementResult =
   | { kind: 'created'; row: PendingMovementRow }
-  | { kind: 'skipped'; reason: 'external_id' | 'duplicate' | 'invalid' }
+  | { kind: 'skipped'; reason: 'external_id' | 'duplicate' | 'invalid' | 'schema_missing' }
   | { kind: 'duplicate_flagged'; row: PendingMovementRow }

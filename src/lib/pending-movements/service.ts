@@ -7,6 +7,7 @@ import {
   merchantKeyFromFields,
 } from './dedupe'
 import { extractMerchantFromDescription } from './merchant'
+import { isPendingSchemaMissing } from './schema'
 import type {
   PendingMovementPublic,
   PendingMovementRow,
@@ -142,6 +143,19 @@ export type StagePendingOptions = StageMovementInput & {
 export async function stagePendingMovement(
   input: StagePendingOptions,
 ): Promise<StageMovementResult> {
+  try {
+    return await stagePendingMovementInner(input)
+  } catch (error) {
+    if (isPendingSchemaMissing(error)) {
+      return { kind: 'skipped', reason: 'schema_missing' }
+    }
+    throw error
+  }
+}
+
+async function stagePendingMovementInner(
+  input: StagePendingOptions,
+): Promise<StageMovementResult> {
   return withTransaction(async (query) => {
     if (!Number.isFinite(input.amount) || input.amount <= 0) {
       return { kind: 'skipped', reason: 'invalid' }
@@ -239,81 +253,91 @@ export async function listPendingMovements(
   userId: string,
   options: { status?: 'pending' | 'all' } = {},
 ): Promise<PendingMovementPublic[]> {
-  const status = options.status ?? 'pending'
-  const result =
-    status === 'all'
-      ? await sql`
-          SELECT
-            p.*,
-            a.name AS account_name,
-            c.name AS category_name
-          FROM pending_movements p
-          LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
-          LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-          WHERE p.user_id = ${userId}
-          ORDER BY p.created_at DESC, p.id DESC
-          LIMIT 200
-        `
-      : await sql`
-          SELECT
-            p.*,
-            a.name AS account_name,
-            c.name AS category_name
-          FROM pending_movements p
-          LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
-          LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-          WHERE p.user_id = ${userId} AND p.status = 'pending'
-          ORDER BY p.created_at DESC, p.id DESC
-          LIMIT 200
-        `
+  try {
+    const status = options.status ?? 'pending'
+    const result =
+      status === 'all'
+        ? await sql`
+            SELECT
+              p.*,
+              a.name AS account_name,
+              c.name AS category_name
+            FROM pending_movements p
+            LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
+            LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+            WHERE p.user_id = ${userId}
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT 200
+          `
+        : await sql`
+            SELECT
+              p.*,
+              a.name AS account_name,
+              c.name AS category_name
+            FROM pending_movements p
+            LEFT JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
+            LEFT JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+            WHERE p.user_id = ${userId} AND p.status = 'pending'
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT 200
+          `
 
-  const items: PendingMovementPublic[] = []
-  for (const raw of result.rows) {
-    const row = mapPendingRow(raw as Record<string, unknown>)
-    let possibleDuplicate: PossibleDuplicateInfo | null = null
-    if (row.possible_duplicate_of != null) {
-      const dup = await sql`
-        SELECT id, description, amount, movement_date, status
-        FROM pending_movements
-        WHERE id = ${row.possible_duplicate_of} AND user_id = ${userId}
-        LIMIT 1
-      `
-      if (dup.rows[0]) {
-        possibleDuplicate = {
-          id: Number(dup.rows[0].id),
-          description: String(dup.rows[0].description ?? ''),
-          amount: Number(dup.rows[0].amount),
-          movementDate: String(dup.rows[0].movement_date).slice(0, 10),
-          status: String(dup.rows[0].status) as PendingMovementRow['status'],
-        }
-      } else {
-        possibleDuplicate = {
-          id: row.possible_duplicate_of,
-          description: '',
-          amount: 0,
-          movementDate: '',
-          status: 'confirmed',
+    const items: PendingMovementPublic[] = []
+    for (const raw of result.rows) {
+      const row = mapPendingRow(raw as Record<string, unknown>)
+      let possibleDuplicate: PossibleDuplicateInfo | null = null
+      if (row.possible_duplicate_of != null) {
+        const dup = await sql`
+          SELECT id, description, amount, movement_date, status
+          FROM pending_movements
+          WHERE id = ${row.possible_duplicate_of} AND user_id = ${userId}
+          LIMIT 1
+        `
+        if (dup.rows[0]) {
+          possibleDuplicate = {
+            id: Number(dup.rows[0].id),
+            description: String(dup.rows[0].description ?? ''),
+            amount: Number(dup.rows[0].amount),
+            movementDate: String(dup.rows[0].movement_date).slice(0, 10),
+            status: String(dup.rows[0].status) as PendingMovementRow['status'],
+          }
+        } else {
+          possibleDuplicate = {
+            id: row.possible_duplicate_of,
+            description: '',
+            amount: 0,
+            movementDate: '',
+            status: 'confirmed',
+          }
         }
       }
+      items.push(
+        toPublic(row, {
+          accountName: raw.account_name == null ? null : String(raw.account_name),
+          categoryName: raw.category_name == null ? null : String(raw.category_name),
+          possibleDuplicate,
+        }),
+      )
     }
-    items.push(
-      toPublic(row, {
-        accountName: raw.account_name == null ? null : String(raw.account_name),
-        categoryName: raw.category_name == null ? null : String(raw.category_name),
-        possibleDuplicate,
-      }),
-    )
+    return items
+  } catch (error) {
+    if (isPendingSchemaMissing(error)) return []
+    throw error
   }
-  return items
 }
 
 export async function countPendingMovements(userId: string): Promise<number> {
-  const result = await sql`
-    SELECT COUNT(*)::int AS count
-    FROM pending_movements
-    WHERE user_id = ${userId} AND status = 'pending'
-  `
-  return Number(result.rows[0]?.count ?? 0)
+  try {
+    const result = await sql`
+      SELECT COUNT(*)::int AS count
+      FROM pending_movements
+      WHERE user_id = ${userId} AND status = 'pending'
+    `
+    return Number(result.rows[0]?.count ?? 0)
+  } catch (error) {
+    if (isPendingSchemaMissing(error)) return 0
+    throw error
+  }
 }
 
 export async function getPendingMovement(

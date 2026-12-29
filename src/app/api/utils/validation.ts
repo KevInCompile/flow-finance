@@ -243,7 +243,8 @@ export const pendingMovementUpdateSchema = z
   .refine((value) => Object.keys(value).length > 0, { message: 'Empty update' })
 
 export const shortcutIngestSchema = z.object({
-  amount: z.union([z.string().trim().min(1).max(40), z.number()]),
+  // Wallet may send currency symbols, COP, and non-breaking spaces.
+  amount: z.union([z.string().trim().min(1).max(64), z.number()]),
   merchant: z
     .string()
     .trim()

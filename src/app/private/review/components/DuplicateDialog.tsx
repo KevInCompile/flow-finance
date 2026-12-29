@@ -1,6 +1,7 @@
 'use client'
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { formatMovementDate } from '../formatMovementDate'
 import type { PendingItem } from '../types'
 
 type Props = {
@@ -46,7 +47,7 @@ export default function DuplicateDialog({
               {item.merchant || item.description}
             </p>
             <p className="mt-1 tabular-nums">
-              {formatAmount(item.amount, item.direction)} · {item.movementDate}
+              {formatAmount(item.amount, item.direction)} · {formatMovementDate(item.movementDate)}
             </p>
           </div>
 
@@ -60,7 +61,8 @@ export default function DuplicateDialog({
                   {dup.description}
                 </p>
                 <p className="mt-1 tabular-nums">
-                  {formatAmount(dup.amount, item.direction)} · {dup.movementDate}
+                  {formatAmount(dup.amount, item.direction)} ·{' '}
+                  {formatMovementDate(dup.movementDate)}
                 </p>
               </>
             ) : (
