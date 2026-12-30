@@ -1,7 +1,7 @@
 'use server'
 
 import { getSession } from '@/app/api/session'
-import { sql } from '@/lib/db'
+import { sql, withTransaction, type Sql } from '@/lib/db'
 import {
   categoryInUseMessage,
   isCategoryInUse,
@@ -14,13 +14,13 @@ export type DeleteCategoryResult =
   | { success: string }
   | ({ conflict: true; status: 409; message: string } & CategoryUsage)
 
-async function getCategoryUsage(id: number, userId: string): Promise<CategoryUsage> {
-  const usage = await sql`
+async function getCategoryUsage(query: Sql, id: number, userId: string): Promise<CategoryUsage> {
+  const usage = await query`
     SELECT
       (SELECT COUNT(*)::int FROM expenses
         WHERE category_id = ${id} AND user_id = ${userId}) AS expenses,
       (SELECT COUNT(*)::int FROM fixed_expenses
-        WHERE category_id = ${id} AND user_id = ${userId} AND status = 'active') AS fixed_expenses
+        WHERE category_id = ${id} AND user_id = ${userId}) AS fixed_expenses
   `
   return {
     expenses: Number(usage.rows[0]?.expenses ?? 0),
@@ -42,23 +42,36 @@ export async function deleteCategory(id: number): Promise<DeleteCategoryResult> 
     throw new Error('Validation failed')
   }
 
-  const usage = await getCategoryUsage(id, session.user.id)
-  if (isCategoryInUse(usage)) return conflict(usage)
+  const userId = session.user.id
 
   try {
-    const deleted = await sql`
-      DELETE FROM categories
-      WHERE id = ${id} AND user_id = ${session.user.id}
-    `
-    if (deleted.rowCount === 0) {
-      throw new Error('Category not found')
-    }
+    return await withTransaction(async (query) => {
+      const locked = await query`
+        SELECT id FROM categories
+        WHERE id = ${id} AND user_id = ${userId}
+        FOR UPDATE
+      `
+      if (!locked.rows[0]) {
+        throw new Error('Category not found')
+      }
+
+      const usage = await getCategoryUsage(query, id, userId)
+      if (isCategoryInUse(usage)) return conflict(usage)
+
+      const deleted = await query`
+        DELETE FROM categories
+        WHERE id = ${id} AND user_id = ${userId}
+      `
+      if (deleted.rowCount === 0) {
+        throw new Error('Category not found')
+      }
+
+      return { success: 'Categoria eliminada correctamente' }
+    })
   } catch (error) {
     if ((error as { code?: string } | null)?.code === FOREIGN_KEY_VIOLATION) {
-      return conflict(await getCategoryUsage(id, session.user.id))
+      return conflict(await getCategoryUsage(sql, id, userId))
     }
     throw error
   }
-
-  return { success: 'Categoria eliminada correctamente' }
 }

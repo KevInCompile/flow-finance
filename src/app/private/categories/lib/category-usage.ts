@@ -14,7 +14,7 @@ function countLabel(count: number, singular: string, plural: string) {
 export function categoryInUseMessage({ expenses, fixedExpenses }: CategoryUsage) {
   const prefix = 'No puedes eliminar esta categoría porque tiene'
   const expensesLabel = countLabel(expenses, 'gasto', 'gastos')
-  const fixedLabel = countLabel(fixedExpenses, 'gasto fijo activo', 'gastos fijos activos')
+  const fixedLabel = countLabel(fixedExpenses, 'gasto fijo', 'gastos fijos')
 
   if (expenses > 0 && fixedExpenses > 0) {
     return `${prefix} ${expensesLabel} y ${fixedLabel} asociados. Elimina los gastos y elimina o cambia de categoría los gastos fijos primero.`
