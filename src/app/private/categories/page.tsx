@@ -15,24 +15,62 @@ import { cn } from '@/lib/utils'
 const deleteButtonClass =
   'inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] bg-[#242424] px-[10px] text-[#f87171] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-[44px] max-lg:min-w-[44px]'
 
+function inUseMessage(count: number) {
+  const noun = count === 1 ? 'gasto asociado' : 'gastos asociados'
+  return `No puedes eliminar esta categoría porque tiene ${count} ${noun}. Cámbialos de categoría primero.`
+}
+
+function CategoryDeleteButton({
+  category,
+  onDeleted,
+}: {
+  category: Category
+  onDeleted: (id: number) => void
+}) {
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null)
+  const expenseCount = Number(category.expense_count ?? 0)
+  const inUse = expenseCount > 0
+  const blocked = inUse || conflictMessage != null
+  const message =
+    conflictMessage ??
+    (inUse
+      ? inUseMessage(expenseCount)
+      : 'La categoría dejará de aparecer en tu lista. Esta acción no se puede deshacer.')
+
+  return (
+    <DeleteConfirmation
+      deleteItem={async () => {
+        try {
+          const action = await deleteCategory(category.id)
+          if ('conflict' in action) {
+            setConflictMessage(action.message)
+            return false
+          }
+          toast.success(action.success)
+          onDeleted(category.id)
+        } catch {
+          toast.error('Error al eliminar la categoria')
+          return false
+        }
+      }}
+      message={message}
+      label={`Eliminar categoría ${category.name}`}
+      title="¿Eliminar categoría?"
+      itemCategory="CATEGORÍA"
+      itemName={category.name}
+      confirmLabel="Eliminar categoría"
+      confirmHidden={blocked}
+      className={deleteButtonClass}
+      onOpenChange={(open) => {
+        if (!open) setConflictMessage(null)
+      }}
+    />
+  )
+}
+
 export default function Categories() {
   const { categories, setCategories, loading } = useCategories()
   const [editing, setEditing] = useState<Category | null>(null)
-
-  const handleDelete = async (categoryId: number) => {
-    try {
-      const action = await deleteCategory(categoryId)
-      if (action.success) {
-        toast.success(action.success)
-        setCategories((prevCategories) =>
-          prevCategories.filter((category) => category.id !== categoryId),
-        )
-        if (editing?.id === categoryId) setEditing(null)
-      }
-    } catch {
-      toast.error('Error al eliminar la categoria')
-    }
-  }
 
   return (
     <section className="mb-8 flex flex-col gap-[22px]">
@@ -87,11 +125,14 @@ export default function Categories() {
                     >
                       <Pencil size={16} aria-hidden="true" />
                     </button>
-                    <DeleteConfirmation
-                      deleteItem={() => handleDelete(typed.id)}
-                      message={<p>Se eliminará la categoría y los registros asociados</p>}
-                      label={`Eliminar categoría ${typed.name}`}
-                      className={deleteButtonClass}
+                    <CategoryDeleteButton
+                      category={typed}
+                      onDeleted={(categoryId) => {
+                        setCategories((prevCategories) =>
+                          prevCategories.filter((item) => item.id !== categoryId),
+                        )
+                        if (editing?.id === categoryId) setEditing(null)
+                      }}
                     />
                   </div>
                 </div>

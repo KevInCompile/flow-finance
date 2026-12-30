@@ -17,10 +17,10 @@ export default function useIncomes() {
     const [error, message] = await deleteIncomeService(id)
     if (error) {
       toast.error(error)
-    } else {
-      toast.success(message)
-      setData(data.filter((item) => item.id !== id))
+      return false
     }
+    toast.success(message)
+    setData(data.filter((item) => item.id !== id))
   }
 
   useEffect(() => {

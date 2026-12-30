@@ -22,9 +22,10 @@ export default function SavingGoalCard({
     if (message) {
       toast.success(message)
       setData(data.filter((item) => item.id !== id))
-    } else {
-      toast.error(error)
+      return
     }
+    toast.error(error)
+    return false
   }
 
   if (data.length < 1) return null
@@ -81,7 +82,11 @@ export default function SavingGoalCard({
               />
               <DeleteConfirmation
                 deleteItem={() => handleDelete(item.id)}
-                message="¿Deseas eliminar esta meta de ahorro?"
+                title="¿Eliminar meta de ahorro?"
+                itemCategory="META DE AHORRO"
+                itemName={item.name_goal}
+                message="La meta dejará de aparecer en tu lista de metas. Esta acción no se puede deshacer."
+                confirmLabel="Eliminar meta de ahorro"
                 label={`Eliminar meta ${item.name_goal}`}
                 className={deleteButtonClass}
               />

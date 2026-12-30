@@ -87,12 +87,13 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
       const call = await axios.delete(`/api/payments?id=${idPayment}`)
       if (!call.data?.message) {
         toast.error('Error al eliminar el abono')
-        return
+        return false
       }
       toast.success('Abono eliminado!')
       onRefresh()
     } catch {
       toast.error('Error al eliminar el abono')
+      return false
     }
   }
 
@@ -290,7 +291,7 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
           <DeleteConfirmation
             label={`Eliminar ${description}`}
             deleteItem={deleteDebt}
-            message="¿Está seguro de eliminar esta deuda?"
+            message="La deuda y sus pagos se eliminarán. Esta acción no se puede deshacer."
             title="¿Eliminar deuda?"
             itemCategory="DEUDA"
             itemName={description}
@@ -433,10 +434,10 @@ export default function CardDebt({ data, deleteDebt, onRefresh }: PropsCardDebt)
                     <DeleteConfirmation
                       label={`Eliminar pago del ${FormatDate(pay.pay_day)}`}
                       deleteItem={() => handleDelete(pay.id)}
-                      message="¿Está seguro de eliminar este pago?"
+                      message="El pago se quitará del historial de la deuda. Esta acción no se puede deshacer."
                       title="¿Eliminar pago?"
-                      itemCategory="MOVIMIENTO"
-                      itemName={formatCurrency(safeNumber(pay.pay_value))}
+                      itemCategory="PAGO"
+                      itemName={`${formatCurrency(safeNumber(pay.pay_value))} · ${FormatDate(pay.pay_day)}`}
                       confirmLabel="Eliminar pago"
                       className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border border-[#343034] bg-[#242424] text-[#f87171] transition-colors hover:bg-[#2e2e2e] ${focus}`}
                     />

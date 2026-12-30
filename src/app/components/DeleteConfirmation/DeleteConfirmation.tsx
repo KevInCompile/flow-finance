@@ -1,6 +1,43 @@
-import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+'use client'
+
+import {
+  cloneElement,
+  isValidElement,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
+import { Trash2, X } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
+
+const focus =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+type DeleteConfirmationProps = {
+  deleteItem: () => void | Promise<void | boolean>
+  message: string | ReactNode
+  label?: string
+  className?: string
+  title?: string
+  itemCategory?: string
+  itemName?: string
+  confirmLabel?: string
+  trigger?: ReactElement
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  icon?: ReactNode
+  cancelLabel?: string
+  pendingLabel?: string
+  confirmHidden?: boolean
+}
 
 export default function DeleteConfirmation({
   deleteItem,
@@ -11,136 +48,164 @@ export default function DeleteConfirmation({
   itemCategory,
   itemName,
   confirmLabel,
-}: {
-  deleteItem: () => void
-  message: string | JSX.Element
-  label?: string
-  className?: string
-  title?: string
-  itemCategory?: string
-  itemName?: string
-  confirmLabel?: string
-}) {
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  trigger,
+  open: openProp,
+  onOpenChange,
+  icon,
+  cancelLabel = 'Cancelar',
+  pendingLabel = 'Eliminando…',
+  confirmHidden = false,
+}: DeleteConfirmationProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const pendingRef = useRef(false)
+  const isControlled = openProp !== undefined
+  const open = isControlled ? openProp : uncontrolledOpen
 
-  const handleDeleteConfirmation = () => {
-    setConfirmDelete(true)
+  const setOpen = (next: boolean) => {
+    if (pendingRef.current) return
+    if (!isControlled) setUncontrolledOpen(next)
+    onOpenChange?.(next)
   }
 
-  const handleConfirmDelete = () => {
-    deleteItem()
-    setConfirmDelete(false)
+  const handleConfirm = async () => {
+    if (pendingRef.current || confirmHidden) return
+    pendingRef.current = true
+    setPending(true)
+    try {
+      const result = await deleteItem()
+      if (result === false) return
+      if (!isControlled) setUncontrolledOpen(false)
+      onOpenChange?.(false)
+    } finally {
+      pendingRef.current = false
+      setPending(false)
+    }
   }
 
-  const handleCancelDelete = () => {
-    setConfirmDelete(false)
-  }
+  const defaultTrigger = (
+    <button
+      type="button"
+      aria-label={label}
+      className={
+        className ??
+        `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-destructive-foreground hover:text-destructive ${focus}`
+      }
+    >
+      <Trash2 size={16} aria-hidden="true" />
+    </button>
+  )
 
-  if (label) {
-    const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-    const triggerClass =
-      className ??
-      `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-destructive-foreground hover:text-destructive ${focus}`
-    return (
-      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogTrigger asChild>
-          <button type="button" aria-label={label} className={triggerClass}>
-            <Trash2 size={16} aria-hidden="true" />
-          </button>
-        </DialogTrigger>
-        <DialogContent
-          aria-describedby={undefined}
-          className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-[12px] border border-[#39343b] bg-[#191919] p-[22px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100"
-        >
-          <DialogHeader className="space-y-0 text-left">
-            <div className="mb-1 flex h-[38px] w-[38px] items-center justify-center rounded-[9px] bg-[#382426] p-[10px] text-[#ffa6ab]">
-              <Trash2 size={18} aria-hidden="true" />
-            </div>
-            <DialogTitle className="pr-10 text-left text-xl font-semibold text-[#f5f2f6]">
-              {title ?? '¿Estás seguro?'}
-            </DialogTitle>
-          </DialogHeader>
-          {itemCategory || itemName ? (
-            <div className="rounded-[8px] border border-[#392f3b] bg-[#242124] px-3 py-[9px]">
-              {itemCategory ? (
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#ffa6ab]">
-                  {itemCategory}
-                </p>
-              ) : null}
-              {itemName ? (
-                <p className="break-words text-sm font-medium text-[#f5f2f6] [overflow-wrap:anywhere]">
-                  {itemName}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="min-w-0 break-words text-sm text-[#b7b0bc] [overflow-wrap:anywhere]">
-            {message}
-          </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[#392f3b] bg-[#262427] px-4 text-sm font-medium text-[#f5f2f6] transition-colors hover:bg-[#2e2c2f] ${focus}`}
-              onClick={handleCancelDelete}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[#da6072] bg-[#b92f43] px-4 text-sm font-medium text-white transition-colors hover:bg-[#a5283b] ${focus}`}
-              onClick={handleConfirmDelete}
-            >
-              {confirmLabel ?? 'Sí, elimina'}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    )
-  }
+  const triggerNode = trigger
+    ? isValidElement(trigger)
+      ? cloneElement(trigger as ReactElement<{ className?: string }>, {
+          className: cn(
+            (trigger.props as { className?: string }).className,
+            className,
+          ),
+        })
+      : trigger
+    : label
+      ? defaultTrigger
+      : null
 
   return (
-    <>
-      <button
-        className="text-gray-400 hover:text-red-500"
-        onClick={() => handleDeleteConfirmation()}
+    <Dialog open={open} onOpenChange={setOpen}>
+      {triggerNode ? <DialogTrigger asChild>{triggerNode}</DialogTrigger> : null}
+      <DialogContent
+        className={cn(
+          'grid w-[calc(100%-40px)] max-w-[460px] grid-cols-[minmax(0,1fr)] gap-0 overflow-y-auto rounded-[12px] border border-[#39343b] bg-[#191919] px-4 py-[18px] shadow-none sm:p-[22px]',
+          'max-h-[calc(100dvh-40px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+          '[&>button:last-child]:hidden',
+        )}
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault()
+        }}
+        onPointerDownOutside={(event) => {
+          if (pending) event.preventDefault()
+        }}
+        onInteractOutside={(event) => {
+          if (pending) event.preventDefault()
+        }}
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-4 w-4"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-        >
-          <path
-            fillRule="evenodd"
-            d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-            clipRule="evenodd"
-          />
-        </svg>
-      </button>
-      {confirmDelete && (
-          <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm z-[999]">
-            <div className="bg-[#242424] text-white p-5 rounded-md max-w-md w-full md:w-auto border">
-              <h3 className="font-medium text-xl text-center text-purple-500 mb-2">
-                ¿Estás seguro?
-              </h3>
-              <div className="text-center">{message}</div>
-              <div className="flex pt-5 gap-5 justify-center">
-                <button
-                  className="bg-red-500 hover:bg-red-700 rounded-xl p-2 px-10 text-sm 2xl:text-md"
-                  onClick={handleConfirmDelete}
-                >
-                  Sí, elimina
-                </button>
-                <button
-                  className="border rounded-xl p-2 hover:bg-slate-500 px-10 text-sm 2xl:text-md"
-                  onClick={handleCancelDelete}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
+        <div className="mb-4 flex items-center gap-[10px]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-[#382426] text-[#ffa6ab]">
+            {icon ?? <Trash2 size={16} aria-hidden="true" />}
           </div>
-      )}
-    </>
+          <DialogTitle className="min-w-0 flex-1 text-[19px] font-bold leading-[27px] text-[#f5f2f6] sm:text-[22px] sm:leading-[31px]">
+            {title ?? '¿Estás seguro?'}
+          </DialogTitle>
+          <button
+            type="button"
+            aria-label="Cerrar"
+            disabled={pending}
+            onClick={() => setOpen(false)}
+            className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center text-[#b7b0bc] disabled:opacity-60 ${focus}`}
+          >
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#262427]">
+              <X size={18} aria-hidden="true" />
+            </span>
+          </button>
+        </div>
+
+        {itemCategory || itemName ? (
+          <div className="flex flex-col gap-[3px] rounded-[8px] border border-[#392f3b] bg-[#242124] px-3 py-[9px]">
+            {itemCategory ? (
+              <p className="text-[10px] font-semibold uppercase leading-[14px] text-[#ffa6ab]">
+                {itemCategory}
+              </p>
+            ) : null}
+            {itemName ? (
+              <p className="break-words text-[15px] font-semibold leading-[21px] text-[#f5f2f6] [overflow-wrap:anywhere]">
+                {itemName}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {typeof message === 'string' ? (
+          <DialogDescription
+            className={cn(
+              'min-w-0 break-words text-[14px] leading-[20px] text-[#b7b0bc] [overflow-wrap:anywhere]',
+              itemCategory || itemName ? 'mt-2.5' : 'mt-0',
+            )}
+          >
+            {message}
+          </DialogDescription>
+        ) : (
+          <DialogDescription asChild>
+            <div
+              className={cn(
+                'min-w-0 break-words text-[14px] leading-[20px] text-[#b7b0bc] [overflow-wrap:anywhere]',
+                itemCategory || itemName ? 'mt-2.5' : 'mt-0',
+              )}
+            >
+              {message}
+            </div>
+          </DialogDescription>
+        )}
+
+        <div className="mt-4 flex flex-nowrap justify-end gap-2 max-[320px]:flex-wrap">
+          <button
+            type="button"
+            disabled={pending}
+            className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[#392f3b] bg-[#262427] px-[13px] text-[13px] font-semibold leading-[18px] text-[#f5f2f6] transition-colors hover:bg-[#2e2c2f] disabled:opacity-60 ${focus}`}
+            onClick={() => setOpen(false)}
+          >
+            {cancelLabel}
+          </button>
+          {!confirmHidden ? (
+            <button
+              type="button"
+              disabled={pending}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[#da6072] bg-[#b92f43] px-[13px] text-[13px] font-semibold leading-[18px] text-white transition-colors hover:bg-[#a5283b] disabled:opacity-60 ${focus}`}
+              onClick={() => void handleConfirm()}
+            >
+              {pending ? pendingLabel : (confirmLabel ?? 'Sí, elimina')}
+            </button>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -13,7 +13,7 @@ type Props = {
   busyId: number | null
   onConfirm: (item: PendingItem) => void
   onCorrect: (item: PendingItem) => void
-  onDiscard: (item: PendingItem) => void
+  onDiscard: (item: PendingItem) => void | Promise<void | boolean>
   onReviewDuplicate: (item: PendingItem) => void
 }
 
@@ -74,7 +74,7 @@ function Actions({
   busy: boolean
   onConfirm: () => void
   onCorrect: () => void
-  onDiscard: () => void
+  onDiscard: () => void | Promise<void | boolean>
   onReviewDuplicate: () => void
 }) {
   const primaryLabel = item.possibleDuplicateOf != null ? 'Revisar' : busy ? 'Confirmando…' : 'Confirmar'
@@ -99,9 +99,10 @@ function Actions({
       <DeleteConfirmation
         label="Descartar"
         title="¿Descartar este movimiento?"
-        message="No se registrará en tus movimientos."
-        confirmLabel="Sí, descartar"
+        itemCategory="MOVIMIENTO"
         itemName={item.merchant || item.description}
+        message="No se registrará en tus movimientos."
+        confirmLabel="Descartar movimiento"
         deleteItem={onDiscard}
         className={deleteBtn}
       />

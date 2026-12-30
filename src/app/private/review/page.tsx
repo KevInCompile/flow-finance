@@ -147,17 +147,18 @@ export default function ReviewPage() {
       if (response.status === 409 && data?.error === 'already_resolved') {
         toast.error('Este movimiento ya fue revisado')
         await refresh()
-        return
+        return false
       }
       if (!response.ok) {
         toast.error('No se pudo descartar el movimiento')
-        return
+        return false
       }
       removeItem(item.id)
       toast.success('Movimiento descartado')
       setDuplicateItem(null)
     } catch {
       toast.error('No se pudo descartar el movimiento')
+      return false
     } finally {
       setBusyId(null)
       setDuplicateBusy(false)

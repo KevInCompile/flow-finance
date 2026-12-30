@@ -28,10 +28,11 @@ export default function useDebts() {
   const actionDelete = async (id: number) => {
     const [error, message] = await deleteDebt(id)
     if (error) {
-      return toast.error('Error al eliminar la deuda')
+      toast.error('Error al eliminar la deuda')
+      return false
     }
     setData((prev) => prev.filter((item) => item.id !== id))
-    return toast.success(message)
+    toast.success(message)
   }
 
   useEffect(() => {
