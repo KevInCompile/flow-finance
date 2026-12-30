@@ -114,7 +114,7 @@ export async function createFixedExpense(
     const category = await query`
       SELECT id FROM categories
       WHERE id = ${input.categoryId} AND user_id = ${input.userId}
-      FOR UPDATE
+      FOR KEY SHARE
     `
     if (!category.rows[0]) throw new Error('Category not found')
 
@@ -171,11 +171,14 @@ export async function updateFixedExpense(
       `
       if (!account.rows[0]) throw new Error('Account not found')
     }
-    if (patch.categoryId != null) {
+    if (
+      patch.categoryId != null &&
+      Number(patch.categoryId) !== Number(current.category_id)
+    ) {
       const category = await query`
         SELECT id FROM categories
         WHERE id = ${patch.categoryId} AND user_id = ${userId}
-        FOR UPDATE
+        FOR KEY SHARE
       `
       if (!category.rows[0]) throw new Error('Category not found')
     }
