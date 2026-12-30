@@ -195,7 +195,7 @@ export default function TableTransactions(props: Transactions) {
                                         props,
                                       )
                                     }
-                                    message={`¿Deseas eliminar ${itemName}?`}
+                                    message="El movimiento se quitará de tu historial de transacciones. Esta acción no se puede deshacer."
                                     title="¿Eliminar movimiento?"
                                     itemCategory="MOVIMIENTO"
                                     itemName={itemName}

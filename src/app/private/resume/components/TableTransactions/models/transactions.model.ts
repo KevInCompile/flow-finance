@@ -5,7 +5,7 @@ export interface Transactions {
     monthCurrent: number;
     accounts: AccountModel[];
     isAgruped: boolean;
-    deleteIncome: (id: number) => void;
-    deleteExpense: (id: number) => void;
+    deleteIncome: (id: number) => void | Promise<void | boolean>;
+    deleteExpense: (id: number) => void | Promise<void | boolean>;
     setAccounts: React.Dispatch<React.SetStateAction<AccountModel[]>>;
   }

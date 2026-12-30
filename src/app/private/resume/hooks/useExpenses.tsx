@@ -21,7 +21,10 @@ export default function useExpenses() {
 
   const deleteExpense = async (id: number) => {
     const [error, response] = await serviceDeleteExpense(id)
-    if (error) return toast.error(error)
+    if (error) {
+      toast.error(error)
+      return false
+    }
     setExpenses((prevState) => prevState.filter((item) => item.id !== id))
     toast.success(response)
   }

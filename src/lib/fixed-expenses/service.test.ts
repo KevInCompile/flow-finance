@@ -78,6 +78,82 @@ describe('fixed expense service', () => {
     expect(insertCall?.includes('2026-04-10') || insertCall?.slice(1).includes('2026-04-10')).toBe(
       true,
     )
+    const categoryLock = queryMock.mock.calls.find((call) =>
+      String(call[0].join('?')).includes('FROM categories'),
+    )
+    expect(String(categoryLock?.[0].join('?'))).toContain('FOR KEY SHARE')
+    expect(String(categoryLock?.[0].join('?'))).not.toContain('FOR UPDATE')
+  })
+
+  it('locks the category row when a fixed expense changes category', async () => {
+    queryMock
+      .mockResolvedValueOnce(
+        result([
+          {
+            id: 1,
+            user_id: 'user-a',
+            account_id: 10,
+            category_id: 20,
+            name: 'Gym',
+            amount: 80,
+            amount_mode: 'fixed',
+            frequency: 'monthly',
+            anchor_day: 5,
+            anchor_month: null,
+            start_date: '2025-01-05',
+            end_date: null,
+            auto_debit: true,
+            status: 'paused',
+            next_due_date: '2025-06-05',
+            remind_days_before: 2,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: 21 }]))
+      .mockResolvedValueOnce(result([{ id: 1, category_id: 21, status: 'paused' }]))
+
+    await updateFixedExpense(1, 'user-a', { categoryId: 21 })
+
+    const categoryLock = queryMock.mock.calls.find((call) =>
+      String(call[0].join('?')).includes('FROM categories'),
+    )
+    expect(String(categoryLock?.[0].join('?'))).toContain('FOR KEY SHARE')
+    expect(String(categoryLock?.[0].join('?'))).not.toContain('FOR UPDATE')
+    expect(categoryLock?.slice(1)).toEqual([21, 'user-a'])
+  })
+
+  it('does not recheck the category when the update keeps the same category', async () => {
+    queryMock
+      .mockResolvedValueOnce(
+        result([
+          {
+            id: 1,
+            user_id: 'user-a',
+            account_id: 10,
+            category_id: 20,
+            name: 'Gym',
+            amount: 80,
+            amount_mode: 'fixed',
+            frequency: 'monthly',
+            anchor_day: 5,
+            anchor_month: null,
+            start_date: '2025-01-05',
+            end_date: null,
+            auto_debit: true,
+            status: 'paused',
+            next_due_date: '2025-06-05',
+            remind_days_before: 2,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: 1, category_id: 20, name: 'Gym plus' }]))
+
+    await updateFixedExpense(1, 'user-a', { categoryId: 20, name: 'Gym plus' })
+
+    const categoryChecks = queryMock.mock.calls.filter((call) =>
+      String(call[0].join('?')).includes('FROM categories'),
+    )
+    expect(categoryChecks).toHaveLength(0)
   })
 
   it('resume from paused recalculates next_due from today without retroactive charges', async () => {
