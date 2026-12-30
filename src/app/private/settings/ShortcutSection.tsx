@@ -237,7 +237,7 @@ export default function ShortcutSection() {
         </div>
       ) : null}
 
-      <details className="mt-5 rounded-[8px] border border-[#343034] bg-[#242424]/30 p-4">
+      {/*<details className="mt-5 rounded-[8px] border border-[#343034] bg-[#242424]/30 p-4">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#f5f2f6]">
           Cómo crear la automatización (iOS 26 o anterior)
         </summary>
@@ -287,7 +287,7 @@ export default function ShortcutSection() {
             Toca Listo. En tu próximo pago con Wallet, el gasto debe aparecer en Por revisar.
           </li>
         </ol>
-      </details>
+      </details> */}
 
       <Dialog open={confirm != null} onOpenChange={(open) => !open && setConfirm(null)}>
         <DialogContent
