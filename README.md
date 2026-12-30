@@ -12,7 +12,7 @@
 ### Capturas de pantalla de la Landing Page
 
 <div align="center">
-  <img src='public/preview/preview.png' />
+  <img src='public/landing/panel-desktop.png' />
 </div>
 
 [stars-url]: https://github.com/KevBT/flow-finance/stargazers
