@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { RefreshCw } from 'lucide-react'
@@ -29,6 +29,9 @@ export default function ShortcutSection() {
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<'regenerate' | 'revoke' | null>(null)
   const tokenRef = useRef<HTMLElement | null>(null)
+  const regenerateRef = useRef<HTMLButtonElement>(null)
+  const revokeRef = useRef<HTMLButtonElement>(null)
+  const nextActionRef = useRef<HTMLButtonElement>(null)
 
   const active = tokens.find((token) => token.active) ?? null
   const tokenPreview = active ? `${active.tokenPrefix}…` : ''
@@ -112,6 +115,13 @@ export default function ShortcutSection() {
     }
   }
 
+  // A successful action unmounts the opening button, so focus moves to the button that replaces it.
+  const restoreFocus = (event: Event, opener: RefObject<HTMLButtonElement>) => {
+    event.preventDefault()
+    const target = opener.current ?? nextActionRef.current
+    target?.focus()
+  }
+
   if (loading) {
     return <div className="h-64 animate-pulse rounded-[12px] border border-[#343034] bg-[#191919]" />
   }
@@ -147,6 +157,7 @@ export default function ShortcutSection() {
           </code>
           <div className="flex flex-wrap gap-2">
             <button
+              ref={nextActionRef}
               type="button"
               onClick={() => void copyToken()}
               className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-sm font-semibold text-[#171309]"
@@ -168,6 +179,7 @@ export default function ShortcutSection() {
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm text-[#b7b0bc]">Aún no tienes un token.</span>
           <button
+            ref={nextActionRef}
             type="button"
             disabled={busy}
             onClick={() => void generate()}
@@ -185,6 +197,7 @@ export default function ShortcutSection() {
           </p>
           <div className="flex flex-wrap gap-2">
             <button
+              ref={regenerateRef}
               type="button"
               disabled={busy}
               onClick={() => setConfirm('regenerate')}
@@ -193,6 +206,7 @@ export default function ShortcutSection() {
               Regenerar token
             </button>
             <button
+              ref={revokeRef}
               type="button"
               disabled={busy}
               onClick={() => setConfirm('revoke')}
@@ -238,6 +252,7 @@ export default function ShortcutSection() {
         onOpenChange={(open) => {
           if (!open) setConfirm(null)
         }}
+        onCloseAutoFocus={(event) => restoreFocus(event, revokeRef)}
         title="¿Revocar el token?"
         itemCategory="TOKEN"
         itemName={tokenPreview}
@@ -252,6 +267,7 @@ export default function ShortcutSection() {
         onOpenChange={(open) => {
           if (!open) setConfirm(null)
         }}
+        onCloseAutoFocus={(event) => restoreFocus(event, regenerateRef)}
         title="¿Regenerar el token?"
         itemCategory="TOKEN"
         itemName={tokenPreview}

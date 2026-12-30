@@ -33,6 +33,7 @@ type DeleteConfirmationProps = {
   trigger?: ReactElement
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
   icon?: ReactNode
   cancelLabel?: string
   pendingLabel?: string
@@ -51,6 +52,7 @@ export default function DeleteConfirmation({
   trigger,
   open: openProp,
   onOpenChange,
+  onCloseAutoFocus,
   icon,
   cancelLabel = 'Cancelar',
   pendingLabel = 'Eliminando…',
@@ -118,6 +120,7 @@ export default function DeleteConfirmation({
           'max-h-[calc(100dvh-40px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
           '[&>button:last-child]:hidden',
         )}
+        onCloseAutoFocus={onCloseAutoFocus}
         onEscapeKeyDown={(event) => {
           if (pending) event.preventDefault()
         }}

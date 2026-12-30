@@ -11,14 +11,10 @@ import PageHeader from '@/app/components/PrivateLayout/PageHeader'
 import SectionBar from '@/app/components/PrivateLayout/SectionBar'
 import { Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { categoryInUseMessage, isCategoryInUse } from './lib/category-usage'
 
 const deleteButtonClass =
   'inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] bg-[#242424] px-[10px] text-[#f87171] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-[44px] max-lg:min-w-[44px]'
-
-function inUseMessage(count: number) {
-  const noun = count === 1 ? 'gasto asociado' : 'gastos asociados'
-  return `No puedes eliminar esta categoría porque tiene ${count} ${noun}. Cámbialos de categoría primero.`
-}
 
 function CategoryDeleteButton({
   category,
@@ -28,13 +24,16 @@ function CategoryDeleteButton({
   onDeleted: (id: number) => void
 }) {
   const [conflictMessage, setConflictMessage] = useState<string | null>(null)
-  const expenseCount = Number(category.expense_count ?? 0)
-  const inUse = expenseCount > 0
+  const usage = {
+    expenses: Number(category.expense_count ?? 0),
+    fixedExpenses: Number(category.fixed_expense_count ?? 0),
+  }
+  const inUse = isCategoryInUse(usage)
   const blocked = inUse || conflictMessage != null
   const message =
     conflictMessage ??
     (inUse
-      ? inUseMessage(expenseCount)
+      ? categoryInUseMessage(usage)
       : 'La categoría dejará de aparecer en tu lista. Esta acción no se puede deshacer.')
 
   return (

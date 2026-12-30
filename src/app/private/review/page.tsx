@@ -275,7 +275,7 @@ export default function ReviewPage() {
             setHighlightMissing(false)
             setCorrectItem(item)
           }}
-          onDiscard={(item) => void discardItem(item)}
+          onDiscard={(item) => discardItem(item)}
           onReviewDuplicate={(item) => setDuplicateItem(item)}
         />
       )}
