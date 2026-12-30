@@ -76,7 +76,7 @@ describe('deleting a category', () => {
 
   it.each([
     [{ expense_count: 2, fixed_expense_count: 0 }, /tiene 2 gastos asociados/],
-    [{ expense_count: 0, fixed_expense_count: 1 }, /tiene 1 gasto fijo activo asociado/],
+    [{ expense_count: 0, fixed_expense_count: 1 }, /tiene 1 gasto fijo asociado/],
   ])('offers no delete button when the category is in use: %o', async (counts, message) => {
     const { dialog } = await openDialog(counts)
     within(dialog).getByText(message)

@@ -115,7 +115,6 @@ export default function ShortcutSection() {
     }
   }
 
-  // A successful action unmounts the opening button, so focus moves to the button that replaces it.
   const restoreFocus = (event: Event, opener: RefObject<HTMLButtonElement>) => {
     event.preventDefault()
     const target = opener.current ?? nextActionRef.current

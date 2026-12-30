@@ -14,7 +14,7 @@ export const GET = authMiddleware(async (request, session) => {
       COALESCE((
         SELECT COUNT(*)::int
         FROM fixed_expenses f
-        WHERE f.category_id = c.id AND f.user_id = c.user_id AND f.status = 'active'
+        WHERE f.category_id = c.id AND f.user_id = c.user_id
       ), 0) AS fixed_expense_count
     FROM categories c
     WHERE c.user_id = ${session.user?.id}
