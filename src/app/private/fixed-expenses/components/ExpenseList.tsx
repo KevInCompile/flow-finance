@@ -26,7 +26,7 @@ type Props = {
   formatAmount: (value: number) => string
   onEdit: (expense: FixedExpenseRow) => void
   onTogglePause: (expense: FixedExpenseRow) => void
-  onDelete: (expense: FixedExpenseRow) => void
+  onDelete: (expense: FixedExpenseRow) => void | Promise<void | boolean>
   onConfirm: (expense: FixedExpenseRow, run: FixedExpenseRunRow | null) => void
   onRetry: (expense: FixedExpenseRow, run: FixedExpenseRunRow | null) => void
   onSkip: (run: FixedExpenseRunRow) => void
@@ -82,7 +82,7 @@ function ActionButtons({
   onSkip: () => void
   onEdit: () => void
   onTogglePause: () => void
-  onDelete: () => void
+  onDelete: () => void | Promise<void | boolean>
 }) {
   const automatic = isAutomaticExpense(expense)
   const hasPendingRun = run?.status === 'pending'
@@ -162,11 +162,11 @@ function ActionButtons({
       </button>
       <DeleteConfirmation
         deleteItem={onDelete}
-        message={
-          <p className="break-words [overflow-wrap:anywhere]">
-            Se eliminará el gasto fijo «{expense.name}» y sus cobros pendientes.
-          </p>
-        }
+        title="¿Eliminar gasto fijo?"
+        itemCategory="GASTO FIJO"
+        itemName={expense.name}
+        message="El gasto fijo y sus cobros pendientes se eliminarán. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar gasto fijo"
         label={`Eliminar ${expense.name}`}
         className={deleteBtn}
       />

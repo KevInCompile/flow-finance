@@ -91,11 +91,14 @@ export default function Card({
       })
       if (response.ok) {
         setData((prev) => prev.filter((item) => item.id !== id))
-        return toast.success('Cuenta eliminada')
+        toast.success('Cuenta eliminada')
+        return
       }
       toast.error('Error al eliminar la cuenta')
+      return false
     } catch {
       toast.error('Error al eliminar la cuenta')
+      return false
     }
   }
 
@@ -139,7 +142,7 @@ export default function Card({
             <DeleteConfirmation
               label={`Eliminar ${item.name}`}
               deleteItem={() => deleteItem(item.id)}
-              message="¿Deseas eliminar esta cuenta? Los movimientos asociados se perderán."
+              message="La cuenta y todos sus movimientos (ingresos, gastos, ahorros e intercambios) se eliminarán. Esta acción no se puede deshacer."
               title="¿Eliminar cuenta?"
               itemCategory="CUENTA"
               itemName={item.name}

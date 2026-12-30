@@ -103,12 +103,13 @@ export default function FixedExpensesPage() {
       const body = await response.json().catch(() => null)
       if (!response.ok) {
         toast.error(body?.error || 'No se pudo eliminar')
-        return
+        return false
       }
       toast.success('Gasto fijo eliminado')
       await refresh()
     } catch {
       toast.error('Error al eliminar el gasto fijo')
+      return false
     }
   }
 

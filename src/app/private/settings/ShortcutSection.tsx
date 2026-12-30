@@ -3,12 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { RefreshCw } from 'lucide-react'
+import DeleteConfirmation from '@/app/components/DeleteConfirmation/DeleteConfirmation'
 
 type TokenMeta = {
   id: number
@@ -35,10 +31,7 @@ export default function ShortcutSection() {
   const tokenRef = useRef<HTMLElement | null>(null)
 
   const active = tokens.find((token) => token.active) ?? null
-  const ingestUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/api/ingest/shortcut`
-      : '/api/ingest/shortcut'
+  const tokenPreview = active ? `${active.tokenPrefix}…` : ''
 
   const load = async () => {
     const response = await fetch('/api/pending-tokens')
@@ -53,40 +46,52 @@ export default function ShortcutSection() {
 
   const generate = async () => {
     setBusy(true)
-    const response = await fetch('/api/pending-tokens', { method: 'POST' })
-    const data = await response.json().catch(() => null)
-    setBusy(false)
-    if (!response.ok) {
-      toast.error(data?.error || 'No se pudo generar el token')
-      return
+    try {
+      const response = await fetch('/api/pending-tokens', { method: 'POST' })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) {
+        toast.error(data?.error || 'No se pudo generar el token')
+        return false
+      }
+      setFreshToken(String(data.token))
+      setTokens((current) => {
+        const revoked = current.map((token) =>
+          token.active ? { ...token, active: false, revokedAt: new Date().toISOString() } : token,
+        )
+        return [data.meta as TokenMeta, ...revoked]
+      })
+      setConfirm(null)
+    } catch {
+      toast.error('No se pudo generar el token')
+      return false
+    } finally {
+      setBusy(false)
     }
-    setFreshToken(String(data.token))
-    setTokens((current) => {
-      const revoked = current.map((token) =>
-        token.active ? { ...token, active: false, revokedAt: new Date().toISOString() } : token,
-      )
-      return [data.meta as TokenMeta, ...revoked]
-    })
-    setConfirm(null)
   }
 
   const revoke = async () => {
     setBusy(true)
-    const response = await fetch('/api/pending-tokens', { method: 'DELETE' })
-    const data = await response.json().catch(() => null)
-    setBusy(false)
-    if (!response.ok) {
-      toast.error(data?.error || 'No se pudo revocar el token')
-      return
+    try {
+      const response = await fetch('/api/pending-tokens', { method: 'DELETE' })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) {
+        toast.error(data?.error || 'No se pudo revocar el token')
+        return false
+      }
+      setFreshToken(null)
+      setTokens((current) =>
+        current.map((token) =>
+          token.active ? { ...token, active: false, revokedAt: new Date().toISOString() } : token,
+        ),
+      )
+      setConfirm(null)
+      toast.success('Token revocado')
+    } catch {
+      toast.error('No se pudo revocar el token')
+      return false
+    } finally {
+      setBusy(false)
     }
-    setFreshToken(null)
-    setTokens((current) =>
-      current.map((token) =>
-        token.active ? { ...token, active: false, revokedAt: new Date().toISOString() } : token,
-      ),
-    )
-    setConfirm(null)
-    toast.success('Token revocado')
   }
 
   const copyToken = async () => {
@@ -104,15 +109,6 @@ export default function ShortcutSection() {
         selection?.addRange(range)
       }
       toast.error('No se pudo copiar. Mantén presionado el token y elige Copiar.')
-    }
-  }
-
-  const copyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(ingestUrl)
-      toast.success('URL copiada')
-    } catch {
-      toast.error('No se pudo copiar la URL')
     }
   }
 
@@ -237,95 +233,34 @@ export default function ShortcutSection() {
         </div>
       ) : null}
 
-      {/*<details className="mt-5 rounded-[8px] border border-[#343034] bg-[#242424]/30 p-4">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#f5f2f6]">
-          Cómo crear la automatización (iOS 26 o anterior)
-        </summary>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[#b7b0bc]">
-          <li>
-            Abre Atajos, toca Automatización y luego +. Si aparece, elige «Crear automatización
-            personal».
-          </li>
-          <li>
-            Elige «Transacción» (en algunas versiones de iOS puede llamarse «Wallet») y selecciona
-            tu tarjeta de Wallet.
-          </li>
-          <li>Elige «Ejecutar inmediatamente» y toca Siguiente.</li>
-          <li>
-            Agrega la acción «Obtener contenido de URL» con{' '}
-            <code className="break-all text-[#f5f2f6]">{ingestUrl}</code>.{' '}
-            <button
-              type="button"
-              onClick={() => void copyUrl()}
-              className="inline-flex min-h-[44px] items-center font-medium text-[#d9b2ff] underline-offset-2 hover:underline"
-            >
-              Copiar URL
-            </button>
-          </li>
-          <li>
-            Toca «Mostrar más», cambia el método a POST y agrega el encabezado Authorization con
-            Bearer &lt;token&gt; (usa el token que generaste aquí).
-          </li>
-          <li>
-            En «Solicitar cuerpo» elige JSON y agrega cada clave en una línea (en iOS el cuerpo se
-            arma campo por campo):
-            <ul className="mt-2 list-none space-y-1 pl-0 font-mono text-[12px] text-[#f5f2f6]">
-              <li>
-                <span className="text-[#b7b0bc]">amount</span> → importe de la transacción (acepta
-                $18.000, COP&nbsp;18.000 o con espacios no separables)
-              </li>
-              <li>
-                <span className="text-[#b7b0bc]">merchant</span> → comercio de la transacción
-              </li>
-              <li>
-                <span className="text-[#b7b0bc]">card</span> → tarjeta (opcional)
-              </li>
-            </ul>
-            Si no envías fecha, el servidor usa la fecha actual en America/Bogota.
-          </li>
-          <li>
-            Toca Listo. En tu próximo pago con Wallet, el gasto debe aparecer en Por revisar.
-          </li>
-        </ol>
-      </details> */}
+      <DeleteConfirmation
+        open={confirm === 'revoke'}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null)
+        }}
+        title="¿Revocar el token?"
+        itemCategory="TOKEN"
+        itemName={tokenPreview}
+        message="El Atajo dejará de enviar movimientos hasta que generes uno nuevo."
+        confirmLabel="Revocar token"
+        pendingLabel="Revocando…"
+        deleteItem={revoke}
+      />
 
-      <Dialog open={confirm != null} onOpenChange={(open) => !open && setConfirm(null)}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="grid-cols-[minmax(0,1fr)] gap-4 rounded-[12px] border border-[#39343b] bg-[#191919] p-[22px] [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-md [&>button:last-child]:text-[#f5f2f6] [&>button:last-child]:opacity-100"
-        >
-          <DialogHeader className="space-y-0 text-left">
-            <DialogTitle className="pr-10 text-left text-xl font-semibold text-[#f5f2f6]">
-              {confirm === 'regenerate' ? '¿Regenerar el token?' : '¿Revocar el token?'}
-            </DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-[#b7b0bc]">
-            {confirm === 'regenerate'
-              ? 'El token actual dejará de funcionar y tendrás que actualizar el Atajo.'
-              : 'El Atajo dejará de enviar movimientos hasta que generes uno nuevo.'}
-          </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={() => setConfirm(null)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#242424] px-4 text-[13px] font-semibold text-[#f5f2f6]"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                if (confirm === 'regenerate') void generate()
-                else void revoke()
-              }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#dcac0a] px-4 text-[13px] font-semibold text-[#171309] disabled:opacity-60"
-            >
-              {confirm === 'regenerate' ? 'Sí, regenerar' : 'Sí, revocar'}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmation
+        open={confirm === 'regenerate'}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null)
+        }}
+        title="¿Regenerar el token?"
+        itemCategory="TOKEN"
+        itemName={tokenPreview}
+        message="El token actual dejará de funcionar y tendrás que actualizar el Atajo."
+        confirmLabel="Regenerar token"
+        pendingLabel="Regenerando…"
+        icon={<RefreshCw size={16} aria-hidden="true" />}
+        deleteItem={generate}
+      />
     </section>
   )
 }
