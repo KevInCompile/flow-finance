@@ -23,7 +23,7 @@ import {
   getLatestNewsVersion,
   hasUnreadNews,
 } from '@/lib/news'
-import { APP_VERSION } from '@/lib/version'
+import VersionBadge from '@/app/components/Landing/VersionBadge'
 import {
   getSectionFromPath,
   isNavActive,
@@ -328,33 +328,41 @@ function NotificationsBell() {
   )
 }
 
+const PUBLIC_ACTION_CLASS =
+  '-mr-3 min-h-[44px] items-center rounded-[8px] px-3 text-[13px] font-semibold text-[#cbc2cf] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
 export default function Head() {
   const { data: session } = useSession()
 
   return (
-    <nav className="flex items-center justify-between px-6 py-5 sm:px-10">
-      <div className="flex items-center gap-3">
-        <span className="text-base font-semibold text-foreground">Ghost Finance</span>
-        <span className="rounded-[8px] bg-[#242424] px-2.5 py-1 text-xs font-medium text-nav-foreground">
-          v{APP_VERSION}
+    <header className="border-b border-border px-5">
+      <nav
+        aria-label="Navegación pública"
+        className="mx-auto flex min-h-[64px] w-full max-w-[1088px] items-center justify-between lg:min-h-[77px]"
+      >
+        <span className="bg-gradient-to-r from-primary via-[#e1a881] to-brand bg-clip-text text-[19px] font-bold leading-[1.5] text-transparent">
+          Ghost Finance
         </span>
-      </div>
-      {session ? (
-        <Link
-          href="/private/profile"
-          className="inline-flex min-h-[44px] items-center rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Ir al panel
-        </Link>
-      ) : (
-        <button
-          type="button"
-          className="inline-flex min-h-[44px] items-center gap-1 rounded-[8px] px-4 text-sm font-medium text-nav-foreground transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={() => signIn('google')}
-        >
-          Iniciar sesión ↗
-        </button>
-      )}
-    </nav>
+        <div className="flex items-center gap-1">
+          <VersionBadge className="text-[#cdc4d1]" />
+          {session ? (
+            <Link
+              href="/private/profile"
+              className={cn('inline-flex', PUBLIC_ACTION_CLASS)}
+            >
+              Ir al panel
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={cn('hidden lg:inline-flex', PUBLIC_ACTION_CLASS)}
+              onClick={() => signIn('google')}
+            >
+              Iniciar sesión
+            </button>
+          )}
+        </div>
+      </nav>
+    </header>
   )
 }
