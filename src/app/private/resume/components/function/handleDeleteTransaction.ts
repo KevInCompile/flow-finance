@@ -7,33 +7,17 @@ export const handleDeleteTransaction = async (
   type: string,
   props: Transactions,
 ) => {
-  const newValue = props.accounts.find((item) => item.id === accountid)
-  if (type) {
-    const result = await props.deleteIncome(id)
-    if (result === false) return false
-    const newData = {
-      ...newValue,
-      value:
-        parseFloat(newValue?.value?.toString() || '0') -
-        parseFloat(value.toString()),
-    }
-    const newAccounts = props.accounts.map((account) =>
-      account.id === accountid ? newData : account,
-    )
-    props.setAccounts(newAccounts as any)
-    return
-  }
-
-  const result = await props.deleteExpense(id)
+  const result = await (type ? props.deleteIncome(id) : props.deleteExpense(id))
   if (result === false) return false
-  const newData = {
-    ...newValue,
-    value:
-      parseFloat(newValue?.value?.toString() || '0') +
-      parseFloat(value.toString()),
-  }
-  const newAccounts = props.accounts.map((account) =>
-    account.id === accountid ? newData : account,
+
+  const amount = parseFloat(value.toString())
+  const delta = type ? -amount : amount
+  props.setAccounts(
+    (accounts) =>
+      accounts.map((account) =>
+        account.id === accountid
+          ? { ...account, value: parseFloat(account.value?.toString() || '0') + delta }
+          : account,
+      ) as any,
   )
-  props.setAccounts(newAccounts as any)
 }

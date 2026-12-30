@@ -11,6 +11,7 @@ export interface Category {
   color: string
   type?: CategoryType
   expense_count?: number
+  fixed_expense_count?: number
 }
 
 export default function useCategories() {
